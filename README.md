@@ -5,6 +5,22 @@ A port of the PC game *Hot Wheels Micro Racers* (January 2000) to SDL3, made fro
 
 The game plays as the original did. Everything new is an option.
 
+## Features
+
+- **Runs on today's computers:** Windows, Linux, Steam Deck and Mac, without DirectX or a CD in the drive
+- **Sharp picture:** in the resolution of the screen with the hardware renderer, or the original's software picture in 256 colours
+- **Wide pictures:** 16:9, 16:10, 21:9 or the shape of the window show more of the track at the sides
+- **Smooth motion:** as many pictures as the screen can show instead of 40 a second, while driving and times stay the same
+- **Exact surfaces:** textures do not bend, and nothing is missing close to the camera
+- **Gamepads:** in races and in the menu, with rumble, and with the names of the buttons as on your gamepad
+- **Your own controls:** change keys and buttons, dead zone, and how strongly stick and mouse steer
+- **Options in the game:** F1 in the menu, no files to edit
+- **Two players** on one screen, as in the original, with keyboard, mouse and gamepads
+- **Repairs** of bugs of the original, for those who want them
+- **RecompLauncher:** installs and updates the port, and has its options on the page of the game
+
+What is new in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 ## How to play
@@ -25,7 +41,7 @@ CMake 3.16, a C and C++ compiler (GCC, Clang or Visual C++) and SDL 3 are needed
     cmake --build build
 
 - Without SDL 3 on the computer: `-DHWMR_FETCH_SDL=ON` downloads and builds it, and Ogg Vorbis.
-- `packaging/pack.sh` makes the files of a release; a tag like `v1.2.3` on GitHub does it for all systems.
+- `packaging/pack.sh` makes the files of a release; a tag like `v1.2.3` on GitHub does it for all systems, with the text for it from `CHANGELOG.md`.
 - 32-bit x86 on 64-bit Linux: `-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`.
 - With checks for memory errors: `-DHWMR_SANITIZE=ON`.
 
