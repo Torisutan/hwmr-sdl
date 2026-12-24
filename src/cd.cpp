@@ -12,6 +12,7 @@ extern "C" {
 }
 #include "race.h"
 #include "music.h"
+#include "disc.h"
 
 // GLOBAL: HOTWHEELS 0x004739d8
 CdPlayer cdPlayer;
@@ -43,6 +44,27 @@ static std::string trackPath(int number)
         }
     }
     return "";
+}
+
+/* The option "music" can also name an image of the CD. It is played from there. */
+static MusicFile *trackOpen(int number)
+{
+    static Source *image;
+    static bool tried;
+    std::string path, error;
+
+    if (options.music[0] && isImage(options.music) && !isFolder(options.music)) {
+        if (!tried) {
+            image = imageOpen(options.music, &error);
+            if (!image)
+                SDL_Log("%s", error.c_str());
+        }
+        tried = true;
+        if (image && image->HasTrack(number))
+            return image->Track(number);
+    }
+    path = trackPath(number);
+    return path.empty() ? NULL : musicOpen(path.c_str());
 }
 
 static void trackClose(void)
@@ -79,6 +101,13 @@ bool CdPlayer::Close()
     return true;
 }
 
+/* There is new music. */
+void CdPlayer::Again()
+{
+    if (track != -1)
+        Play(track);
+}
+
 /* -1 = go on after a pause. */
 // FUNCTION: HOTWHEELS 0x0044e750
 bool CdPlayer::Play(short number)
@@ -97,8 +126,7 @@ bool CdPlayer::Play(short number)
     paused = false;
     trackClose();
     if (!options.headless) {
-        std::string path = trackPath(track + 1);
-        MusicFile *file = path.empty() ? NULL : musicOpen(path.c_str());
+        MusicFile *file = trackOpen(track + 1);
 
         if (file) {
             SDL_AudioSpec from = {SDL_AUDIO_S16, 2, file->rate}, to = {SDL_AUDIO_F32, 2, 44100};

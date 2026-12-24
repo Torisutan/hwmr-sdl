@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+- If the game files are missing, the game now asks for them. Pick the installed game, the CD or a disc image and it copies what it needs
+- Music can be copied from the CD or from a `.cue` or `.ccd` image, on the first start or later with F1, then Import music
+- `--data` and `--music` also take disc images
+- If a game file is missing, the message says which one
+- Fixed settings and saves not working on Windows if your user name has letters like ü or é in it
+
 ## 0.4.0 (2026-12-24)
 
 - Anti-aliasing for the hardware renderer (2x and 4x)

@@ -1,6 +1,7 @@
 /* The formats of music files: WAV always, OGG Vorbis if the library was there when the game was built. */
 #include <SDL3/SDL.h>
 #include "music.h"
+#include "options.h"
 #ifdef HAVE_VORBIS
 #include <vorbis/vorbisfile.h>
 #endif
@@ -70,7 +71,11 @@ public:
 
     bool Open(const char *path)
     {
-        open = ov_fopen(path, &file) == 0;
+        FILE *io = pathOpen(path, "rb");
+
+        open = io && ov_open_callbacks(io, &file, NULL, 0, OV_CALLBACKS_DEFAULT) == 0;
+        if (io && !open)
+            fclose(io);
         if (!open)
             return false;
         rate = (int)ov_info(&file, -1)->rate;

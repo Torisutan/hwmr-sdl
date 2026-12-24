@@ -6,6 +6,7 @@
 #include "dd.h"
 #include "options.h"
 #include "replace.h"
+#include "setup.h"
 extern "C" {
 #include "car.h"
 #include "object.h"
@@ -55,6 +56,7 @@ static const Row rows[] = {
     {"music-volume", "Music volume", "", "100", {}},
     {"rumble", "Rumble", "When you hit something, land or blow up.", "0", NO_YES},
     {"fixes", "Bug fixes", "For bugs in the original game. From the next race.", "0", NO_YES},
+    {NULL, "Import music ...", "From the CD, a .cue or .ccd image, or a folder.", NULL, {}},
     {NULL, "Export textures", "Saves the original textures as PNG files, to edit them.", NULL, {}},
     {NULL, "Controls ...", "Keys, gamepad buttons, steering.", NULL, {}},
     {NULL, "Defaults", "Resets everything except display and 3D hardware.", NULL, {}},
@@ -62,6 +64,7 @@ static const Row rows[] = {
 };
 
 #define ROWS ((int)SDL_arraysize(rows))
+#define ROW_MUSIC (ROWS - 5)
 #define ROW_EXPORT (ROWS - 4)
 #define ROW_CONTROLS (ROWS - 3)
 #define ROW_DEFAULTS (ROWS - 2)
@@ -73,7 +76,7 @@ static const Row rows[] = {
 #define TOP 24
 #define BOTTOM 446
 #define FIRST_ROW 64
-#define ROW_H 18
+#define ROW_H 17
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
@@ -107,7 +110,7 @@ static int gridRow, gridColumn;
 static bool capturing;
 static std::set<std::string> controlsChanged;
 static bool saveFailed;
-static std::string exportText, exportFolder;    /* what became of it */
+static std::string exportText, exportFolder;    /* what became of the export or import */
 static u_char realKeys[256];
 static int realLeft, realRight;
 static bool hidden;             /* the keys, from the game */
@@ -201,6 +204,13 @@ static void rowPress(int r)
 
         exportText = count < 0 ? "Could not write to this folder:" : std::to_string(count) + " files are now in this folder:";
         menuSound(0);
+    } else if (r == ROW_MUSIC) {
+        exportFolder.clear();
+        exportText = setupMusic();
+        for (size_t at; (at = exportText.find('\n')) != std::string::npos;)
+            exportText[at] = ' ';
+        cdPlayer.Again();
+        waiting = true;
     } else if (r == ROW_DEFAULTS) {
         for (i = 0; i < ROWS; i++)
             if (rows[i].first)
@@ -622,7 +632,7 @@ void pageDraw(SDL_Renderer *renderer)
         value = "< " + value + " >";
         text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 5, value.c_str());
     }
-    if (row != ROW_EXPORT)
+    if (row != ROW_EXPORT && row != ROW_MUSIC)
         exportText.clear();
     help = !exportText.empty() ? exportText.c_str() : saveFailed ? "Could not write hwmr.ini." :
            rows[row].name && optionFixed(rows[row].name) ? "* Set on the command line, so it comes back next time." : rows[row].help;
@@ -630,7 +640,7 @@ void pageDraw(SDL_Renderer *renderer)
     SDL_SetRenderScale(renderer, 1, 1);
     SDL_RenderDebugText(renderer, LEFT + 14, FIRST_ROW + ROWS * ROW_H + 5, help);
     SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
-    if (!exportText.empty()) {
+    if (!exportText.empty() && !exportFolder.empty()) {
         size_t most = (RIGHT - LEFT - 28) / SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;
 
         small(renderer, LEFT + 14, BOTTOM - 18, exportFolder.size() <= most ? exportFolder : ".." + exportFolder.substr(exportFolder.size() - most + 2));

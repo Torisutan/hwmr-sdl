@@ -14,11 +14,11 @@
     },
     {
       "id": "music",
-      "label": "Music from your disc: a folder with track02 to track05 (.ogg or .wav)",
+      "label": "Music from your disc: a .cue or .ccd image, or a folder with track02 to track05 (.ogg or .wav)",
       "help": "The music is on the disc as audio tracks and is not installed. The game runs without it too.",
       "role": "other",
       "optional": true,
-      "formats": [{ "type": "folder" }]
+      "formats": [{ "type": "folder" }, { "type": "file", "extensions": ["cue", "ccd"] }]
     }
   ],
   "start": {

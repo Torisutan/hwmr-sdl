@@ -18,6 +18,7 @@ By default it plays and looks like the original. These are all optional:
 - higher frame rates. The original is locked to 40 fps; the physics still run at 40, so the driving is the same
 - perspective-correct textures, so the ground no longer warps near the camera
 - gamepad support, including menus and rumble
+- copies the game files and music from your installed game, CD or disc image
 - rebindable keys and buttons, dead zone and steering sensitivity
 - fixes for some of the original's bugs
 
@@ -27,9 +28,16 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed between versions.
 
 ## Getting it running
 
-1. Install the game from your disc. On Linux or a Mac you can do that with Wine. You want the folder with `HotWheels.exe` and `DATA` in it.
-2. Download a [release](https://github.com/Torisutan/hwmr-sdl/releases) for your system.
-3. Put the program in that folder and run it, or run `hwmr --data=/path/to/game`.
+1. Download a [release](https://github.com/Torisutan/hwmr-sdl/releases) for your system and run it.
+2. It asks where your copy of the game is. Pick one of these:
+   - the folder the game is installed in (the one with `HotWheels.exe` and `DATA`)
+   - the CD
+   - a disc image: `.cue` with `.bin`, `.ccd` with `.img`, or `.iso`
+
+It copies the game files (17 MB) and the music to its own folder, so you don't need the CD or image after that. If your disc only has an installer
+on it, install the game first and pick that folder. On Linux or a Mac you can do that with Wine.
+
+You can also put the program in the game's folder, or run `hwmr --data=/path/to/game`. Then nothing is copied.
 
 It's also set up for [RecompLauncher](https://recomplauncher.com): pick your game folder there and change the settings on the game's page.
 
@@ -37,8 +45,14 @@ I haven't been able to try the Mac version on a real Mac yet. If you do, please 
 
 ### Music
 
-The music was on the CD as audio tracks, so it isn't in the installed game and usually not in an `.iso` either. Rip tracks 2 to 5 as `track02` to
-`track05` (`.ogg` or `.wav`) and put them in a folder called `music` next to `DATA`. Without them you just get no music.
+The music is on the CD as audio tracks, so it isn't in the installed game or in an `.iso`. If you picked one of those, press F1 in the menu and go to
+"Import music" to add it from the CD or from a `.cue` or `.ccd` image. It's saved as `.wav`, about 10 MB per minute. On a Mac, copying music straight
+from the CD doesn't work, so use an image there.
+
+If you already have the tracks as files, name them `track02` to `track05` (`.ogg` or `.wav`) and import that folder, or put them in a folder called
+`music` next to `DATA`. Without them you just get no music.
+
+I could only test copying from a CD drive with a simulated one so far. If it doesn't work with yours, please open an issue.
 
 ## Controls
 
@@ -72,9 +86,9 @@ The game folder itself is never written to. Alt+Enter toggles fullscreen.
 
 | Setting | |
 |---|---|
-| `data` | folder that contains `DATA` |
+| `data` | folder that contains `DATA`, or a disc image. The files are copied from the image the first time |
 | `user` | where to keep settings and saves instead of the folders above |
-| `music` | folder with the music |
+| `music` | folder with the music, or a `.cue` or `.ccd` image to play it from |
 | `window` | run in a window. `size=960x720` sets its size |
 | `hardware` | 1 for the hardware renderer, 0 for the software one. If not set, the game's own "3D hardware" option decides |
 | `aspect` | aspect ratio in races: `16:9`, any other ratio up to 2.4:1, or `auto` to follow the window. Menus stay 4:3 |

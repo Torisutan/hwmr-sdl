@@ -210,6 +210,7 @@ public:
     bool Close();
     bool Play(short track);         /* 1 to 4, the first behind the data track of the CD; -1 = the last one again */
     bool Pause();
+    void Again();
     bool Stop();
     bool Step(int time);
 

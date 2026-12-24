@@ -55,6 +55,8 @@ bool optionSet(const char *name, const char *value);        /* false if there is
 std::string optionGet(const char *name);                    /* only those of the page, see page.cpp */
 bool optionFixed(const char *name);                         /* it stands on the command line, which overrides hwmr.ini */
 bool optionSave(const char *name, const char *value);       /* to hwmr.ini; the rest of the file stays as it is */
+bool fileBelow(const std::string &folder, const char *name);      /* in any case */
+FILE *pathOpen(const char *path, const char *mode);         /* the path in UTF-8, as all of ours are */
 void portStart(void);               /* finds the folders, opens the script */
 void portFrameBegin(void);          /* before the input is read */
 bool portFrameEnd(void);            /* after the frame; false = the script ends the game */

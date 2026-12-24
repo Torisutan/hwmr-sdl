@@ -4,6 +4,8 @@
 #include <set>
 #include <vector>
 #include "options.h"
+#include "disc.h"
+#include "setup.h"
 #include "dd.h"
 #include "input.h"
 #include "controls.h"
@@ -119,6 +121,26 @@ bool optionSet(const char *name, const char *value)
     return true;
 }
 
+/* fopen for names in UTF-8, which Windows does not take. */
+FILE *pathOpen(const char *path, const char *mode)
+{
+#ifdef _WIN32
+    wchar_t *wide = (wchar_t *)SDL_iconv_string("UTF-16LE", "UTF-8", path, SDL_strlen(path) + 1);
+    wchar_t wideMode[8];
+    FILE *file;
+    int i;
+
+    for (i = 0; i < 7 && mode[i]; i++)
+        wideMode[i] = mode[i];
+    wideMode[i] = 0;
+    file = wide ? _wfopen(wide, wideMode) : NULL;
+    SDL_free(wide);
+    return file;
+#else
+    return fopen(path, mode);
+#endif
+}
+
 /* In the words that optionSet reads. */
 std::string optionGet(const char *name)
 {
@@ -205,7 +227,7 @@ bool optionSave(const char *name, const char *value)
     bool found = false, ok;
     int c;
 
-    file = path ? fopen(path, "r") : NULL;
+    file = path ? pathOpen(path, "r") : NULL;
     if (path && !file) {        /* do not lose what is in it */
         free(path);
         return false;
@@ -246,7 +268,7 @@ static void iniRead(void)
     char line[1200];
     FILE *file;
 
-    file = path ? fopen(path, "r") : NULL;
+    file = path ? pathOpen(path, "r") : NULL;
     free(path);
     if (!file)
         return;
@@ -394,7 +416,7 @@ extern "C" char *portPath(const char *name, int write)
 extern "C" FILE *portOpen(const char *name, const char *mode)
 {
     char *path = portPath(name, mode[0] != 'r');
-    FILE *file = path ? fopen(path, mode) : NULL;
+    FILE *file = path ? pathOpen(path, mode) : NULL;
 
     free(path);
     return file;
@@ -413,14 +435,14 @@ extern "C" int portRemove(const char *name)
 {
     std::string path = findBelow(options.user, name, false);
 
-    return path.empty() ? -1 : remove(path.c_str());
+    return !path.empty() && SDL_RemovePath(path.c_str()) ? 0 : -1;
 }
 
 extern "C" int portRename(const char *from, const char *to)
 {
     std::string path = findBelow(options.user, from, false);
 
-    return path.empty() ? -1 : rename(path.c_str(), findBelow(options.user, to, true).c_str());
+    return !path.empty() && SDL_RenamePath(path.c_str(), findBelow(options.user, to, true).c_str()) ? 0 : -1;
 }
 
 /* ---- log ---- */
@@ -467,6 +489,11 @@ static void logOpen(void)
     portLog("SDL", SDL_GetRevision());
 }
 
+bool fileBelow(const std::string &folder, const char *name)
+{
+    return !findBelow(folder, name, false).empty();
+}
+
 static bool isData(const char *folder)
 {
     return !findBelow(folder, "data\\sinus.sin", false).empty();
@@ -474,13 +501,26 @@ static bool isData(const char *folder)
 
 static int fatalResult = 1;
 
+static bool dataUse(const std::string &folder)
+{
+    if (!isData(folder.c_str()))
+        return false;
+    SDL_strlcpy(options.data, folder.c_str(), sizeof(options.data));
+    portLog("Data", options.data);
+    return true;
+}
+
 static void dataFind(void)
 {
     const char *base = SDL_GetBasePath();
     std::vector<std::string> folders;
+    std::string why, missing;
     size_t i;
 
-    if (options.data[0]) {
+    if (options.data[0] && !isFolder(options.data) && isImage(options.data)) {
+        if (dataMissing(setupFolder()).empty() || setupImage(options.data, &why))
+            folders.push_back(setupFolder());
+    } else if (options.data[0]) {
         folders.push_back(options.data);
         folders.push_back(std::string(options.data) + "/..");
     } else {
@@ -489,18 +529,24 @@ static void dataFind(void)
             folders.push_back(base);
             folders.push_back(std::string(base) + "..");
         }
+        folders.push_back(setupFolder());
         folders.push_back(options.user);
     }
-    for (i = 0; i < folders.size(); i++) {
-        if (isData(folders[i].c_str())) {
-            SDL_strlcpy(options.data, folders[i].c_str(), sizeof(options.data));
-            portLog("Data", options.data);
+    for (i = 0; i < folders.size() && !dataUse(folders[i]); i++)
+        ;
+    if (i < folders.size()) {
+        missing = dataMissing(options.data);
+        if (missing.empty())
             return;
-        }
+        why = "The game in\n" + std::string(options.data) + "\nis not complete: " + missing + " is missing.";
+    } else if (why.empty())
+        why = options.data[0] ? "The game's DATA folder is not in\n" + std::string(options.data) : "The files of the original game were not found.";
+    if (!options.headless && !options.scripted && !launched) {
+        if (setupAsk(why) && dataUse(setupFolder()))
+            return;
     }
     fatalResult = EXIT_NO_DATA;
-    portFatal("Hot Wheels Micro Racers", (std::string("The files of the game were not found. Copy the folder DATA of the installed game to\n") +
-              (options.data[0] ? options.data : options.user) + "\nor start with --data=FOLDER, the folder that contains DATA.").c_str());
+    portFatal("Hot Wheels Micro Racers", (why + "\n\nStart with --data=FOLDER, the folder that contains DATA, or --data=IMAGE.cue.").c_str());
 }
 
 /* ---- clock and random numbers ---- */
@@ -567,6 +613,10 @@ extern "C" void portFatal(const char *title, const char *text)
     portLog(title, text);
     if (!options.headless && !(launched && fatalResult == EXIT_NO_DATA))     /* the launcher says it itself */
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text, dd.window);
+    if (fatalResult == EXIT_NO_DATA) {          /* nothing to save yet, see setupAsk */
+        fflush(NULL);
+        _Exit(fatalResult);
+    }
     exit(fatalResult);
 }
 
@@ -621,7 +671,7 @@ static void scriptAdd(const Command &command)
 
 static void scriptRead(void)
 {
-    FILE *file = fopen(options.script, "r");
+    FILE *file = pathOpen(options.script, "r");
     char line[1200], word[100], rest[1000];
     Command command;
     int count;
@@ -680,9 +730,9 @@ void portStart(void)
     if (options.script[0])
         scriptRead();
     if (options.record[0])
-        recordFile = fopen(options.record, "w");
+        recordFile = pathOpen(options.record, "w");
     if (options.hash[0])
-        hashFile = fopen(options.hash, "w");
+        hashFile = pathOpen(options.hash, "w");
 }
 
 /* Put the input of a script into the state that the events of SDL change otherwise. */
