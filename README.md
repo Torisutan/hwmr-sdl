@@ -37,7 +37,7 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 | `filter` | how the picture is enlarged: `nearest`, `sharp` or `linear` |
 | `scale` | with the hardware renderer: pixels for one of the game, 0 = as many as fit |
 | `aspect` | shape of the picture in a race: `16:9`, another ratio up to 2.4:1, or `auto` for that of the window. More is seen at the sides. The menu stays 4:3 |
-| `perspective` | with the hardware renderer: textures do not bend on surfaces that lead away from the camera |
+| `perspective` | with the hardware renderer: exact corners. Textures do not bend, nothing is missing close to the camera, no gaps between surfaces |
 | `renderer` | SDL's driver, for example `vulkan` or `opengl` |
 | `sound-volume`, `music-volume` | in percent |
 | `fixes` | repair bugs of the original, see below |
@@ -65,7 +65,8 @@ extra push. North or left shoulder: camera.
 - broken-off pieces do not hang in the air, and show the right part of the picture
 - the player's car does not get slower or faster with every race
 - the first puff of dust is free again in the next race
-- tall surfaces near the camera are not left out by the hardware renderer
+- surfaces that reach behind the camera, and things at the edge of the picture, are not left out
+- the hardware renderer draws as with `perspective`, and so does not leave out large surfaces near the camera
 
 `BUGS.md` lists what is known about the original.
 

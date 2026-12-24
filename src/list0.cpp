@@ -68,6 +68,7 @@ typedef struct {
     SVECTOR delta;               /* 1b4 */
     int j;                       /* 1bc */
     Matrix33 rot;                /* 1c0 */
+    int behind;                  /* of the port: a corner is behind the camera */
 } List0Scratch;
 static_assert(sizeof(List0Scratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
@@ -166,7 +167,12 @@ void drawList0(void)
                         s->reflection = (FaceTexture *)(s->mesh.textures + ((FaceTextures *)((u_char *)s->face + s->texturesAt))->reflection);
                     s->texture = (FaceTexture *)(s->mesh.textures + ((FaceTextures *)((u_char *)s->face + s->texturesAt))->texture);
                     s->flag = gteFLAG;
-                    if (s->flag & 0x6000) {
+                    if ((fixBugs || exactView) && s->flag & FLAG_BEHIND) {
+                        s->nclip = 1901;
+                        s->faceCount--;
+                        if (!s->twoSided && !facesViewer(VERTEX(vertex[0]), VERTEX(vertex[1]), VERTEX(vertex[2])))
+                            continue;
+                    } else if (s->flag & 0x6000) {
                         s->nclip = 1901;
                         s->faceCount--;
                     } else {
@@ -198,13 +204,14 @@ void drawList0(void)
                         s->xy[3] = s->xy[2];
                         s->z[3] = s->z[2];
                     }
-                    if (ALL_XY(vx, <, s->mesh.clip.x0))
+                    s->behind = (fixBugs || exactView) && (s->flag | (s->quad ? gteFLAG : 0)) & FLAG_BEHIND;     /* then its place on the screen says nothing */
+                    if (!s->behind && ALL_XY(vx, <, s->mesh.clip.x0))
                         continue;
-                    if (ALL_XY(vx, >, s->mesh.clip.x1))
+                    if (!s->behind && ALL_XY(vx, >, s->mesh.clip.x1))
                         continue;
-                    if (ALL_XY(vy, <, s->mesh.clip.y0))
+                    if (!s->behind && ALL_XY(vy, <, s->mesh.clip.y0))
                         continue;
-                    if (ALL_XY(vy, >, s->mesh.clip.y1))
+                    if (!s->behind && ALL_XY(vy, >, s->mesh.clip.y1))
                         continue;
                     if (s->mesh.animated) {
                         TEXTURE_FRAME(s->texture);
@@ -222,7 +229,7 @@ void drawList0(void)
                         s->depth = 4;
                     else if (s->depth > 1022)
                         s->depth = 1022;
-                    if (!s->flag && (abs(s->nclip) <= 1900 || !(s->kind.head.flags2 & 0xc0) || s->depth >= 200)) {
+                    if (exactView && s->kind.head.type & 2 || !s->flag && (abs(s->nclip) <= 1900 || !(s->kind.head.flags2 & 0xc0) || s->depth >= 200)) {
                         if (s->kind.head.type & 2) {
                             TEXTURED(s->prim)->clut = s->texture->clut;
                             TEXTURED(s->prim)->tpage = s->texture->tpage | s->abr;
@@ -235,7 +242,8 @@ void drawList0(void)
                         PRIM_XY(s->prim, xy1) = s->xy[1];
                         PRIM_XY(s->prim, xy2) = s->xy[2];
                         TEXTURED(s->prim)->xy0 = s->xy[0];
-                        PrimDepths(s->prim, s->kind.head.type & 8 ? s->primSize : 0, s->z[2], s->z[1], s->z[0], s->z[3]);
+                        PrimCorners(s->prim, s->kind.head.type & 8 ? s->primSize : 0, &VERTEX(vertex[0])->vx, &VERTEX(vertex[1])->vx,
+                                    &VERTEX(vertex[2])->vx, s->quad ? &VERTEX(vertex3)->vx : &VERTEX(vertex[2])->vx);
                         PRIM_RGB(s->prim, rgb3) = s->corners[3].color;
                         PRIM_RGB(s->prim, rgb1) = s->corners[1].color;
                         PRIM_RGB(s->prim, rgb2) = s->corners[2].color;
@@ -404,7 +412,7 @@ void drawList0Facing(void)
         else if (s->depth > 1022)
             s->depth = 1022;
         s->nclip = -abs(s->nclip);
-        if ((s->flag || s->nclip < -4080) && (s->kind.head.flags2 & 0xc0)) {
+        if (!exactView && (s->flag || s->nclip < -4080) && (s->kind.head.flags2 & 0xc0)) {
             s->corners[0].info = s->texture->tpage | s->abr;
             s->corners[1].info = s->texture->clut;
             s->corners[3].uv = s->texture->uv[3];
@@ -446,7 +454,7 @@ void drawList0Facing(void)
             TEXTURED(s->prim)->xy1 = s->xy[1];
             TEXTURED(s->prim)->xy2 = s->xy[2];
             TEXTURED(s->prim)->xy3 = s->xy[3];
-            PrimDepths(s->prim, 0, s->z[2], s->z[1], s->z[0], s->z[3]);
+            PrimCorners(s->prim, 0, &s->out[0].vx, &s->out[1].vx, &s->out[2].vx, &s->out[3].vx);
             TEXTURED(s->prim)->rgb0 = s->corners[0].color;
             TEXTURED(s->prim)->rgb1 = s->corners[1].color;
             TEXTURED(s->prim)->rgb2 = s->corners[2].color;

@@ -254,7 +254,7 @@ void skidsDraw(Scene *s, Object *camera)
             p->y2 = sxy[2].vy;
             p->x3 = sxy[3].vx;
             p->y3 = sxy[3].vy;
-            PrimDepths(p, 0, depths[2].z, depths[1].z, depths[0].z, depths[3].z);
+            PrimCorners(p, 0, &skid->corners[0].vx, &skid->corners[1].vx, &skid->corners[2].vx, &skid->corners[3].vx);
             /* the texture has a beginning, a middle and an end */
             if (skid == list->first && skid == list->last) {
                 p->u0 = 242;

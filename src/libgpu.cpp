@@ -64,35 +64,38 @@ void AddPrim(u_long *ot, P_TAG *p)
     *ot = (u_long)((u_char *)p - db->primBase) + 16;
 }
 
-u_short (*primDepths)[4];
+ExactCorners *exactCorners;
+int exactView;
 
-void PrimDepths(void *p, int size, int z0, int z1, int z2, int z3)
+ExactCorners *PrimCornersOf(void *p)
 {
-    u_char *at = (u_char *)p;
-    u_short *z;
-
-    if (!primDepths)
-        return;
-    for (;;) {
-        if (at < db->primBase || at >= db->primEnd)
-            return;
-        z = primDepths[(at - db->primBase) / PRIM_DEPTH_STEP];
-        z[0] = z0;
-        z[1] = z1;
-        z[2] = z2;
-        z[3] = z3;
-        if (!size)
-            return;
-        at += size;
-        size = 0;
-    }
+    if (!exactView || (u_char *)p < db->primBase || (u_char *)p >= db->primEnd)
+        return 0;
+    return &exactCorners[((u_char *)p - db->primBase) / EXACT_STEP];
 }
 
-u_short *PrimDepthsOf(void *p)
+void PrimCorners(void *p, int size, const short *v0, const short *v1, const short *v2, const short *v3)
 {
-    if (!primDepths || (u_char *)p < db->primBase || (u_char *)p >= db->primEnd)
-        return 0;
-    return primDepths[((u_char *)p - db->primBase) / PRIM_DEPTH_STEP];
+    const short *v[4] = {v2, v1, v0, v3};
+    ExactCorners *to = PrimCornersOf(p), *copy;
+    float at[3];
+    int i, j;
+
+    if (!to)
+        return;
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 3; j++)
+            at[j] = ((float)gteR[j][0] * v[i][0] + (float)gteR[j][1] * v[i][1] + (float)gteR[j][2] * v[i][2]) * (1 / 4096.0f) + gteTR[j];
+        to->x[i] = at[0] * gteH;
+        to->y[i] = at[1] * gteH;
+        to->z[i] = at[2];
+    }
+    to->middleX = (float)gteOFX;
+    to->middleY = (float)gteOFY;
+    to->nearZ = gteH * 0.5f;
+    to->used = 1;
+    if (size && (copy = PrimCornersOf((u_char *)p + size)) != 0)
+        *copy = *to;
 }
 
 // FUNCTION: HOTWHEELS 0x0041c100

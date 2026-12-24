@@ -455,7 +455,6 @@ void clippedDraw(void)
     TEXTURED(s->prim)->xy1 = s->xy[1];
     TEXTURED(s->prim)->xy2 = s->xy[2];
     TEXTURED(s->prim)->xy3 = s->xy[3];
-    PrimDepths(s->prim, s->reflected ? s->primSize : 0, VERTEX_OF(2).z, VERTEX_OF(1).z, VERTEX_OF(0).z, VERTEX_OF(3).z);
     TEXTURED(s->prim)->len = s->len;
     setcode(s->prim, s->head.count);
     if (s->reflected) {
@@ -725,7 +724,6 @@ void clipped2Draw(void)
     TEXTURED(s->prim)->xy0 = s->xy[0];
     TEXTURED(s->prim)->xy1 = s->xy[1];
     TEXTURED(s->prim)->xy2 = s->xy[2];
-    PrimDepths(s->prim, s->reflected ? s->primSize : 0, VERTEX_OF(2).z, VERTEX_OF(1).z, VERTEX_OF(0).z, 0);
     TEXTURED(s->prim)->rgb0 = VERTEX_OF(0).color;
     TEXTURED(s->prim)->rgb1 = VERTEX_OF(1).color;
     TEXTURED(s->prim)->rgb2 = VERTEX_OF(2).color;

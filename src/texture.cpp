@@ -110,9 +110,10 @@ int renderInit(int maxPrims)
     screenMode = (ScreenMode *)memAllocClear(renderHeap, sizeof(ScreenMode));
     dbs[0].primBase = dbs[0].prim = (u_char *)memAlloc(renderHeap, PRIM_ROOM * maxPrims * sizeof(POLY_FT4));
     dbs[0].primEnd = dbs[0].primBase + PRIM_ROOM * maxPrims * sizeof(POLY_FT4);
-    primDepths = 0;
-    if (options.perspective)
-        primDepths = (u_short (*)[4])memAllocClear(renderHeap, ((dbs[0].primEnd - dbs[0].primBase) / PRIM_DEPTH_STEP + 1) * sizeof(*primDepths));
+    exactCorners = 0;
+    exactView = 0;
+    if (options.perspective || fixBugs)
+        exactCorners = (ExactCorners *)memAllocClear(renderHeap, ((dbs[0].primEnd - dbs[0].primBase) / EXACT_STEP + 1) * sizeof(ExactCorners));
     lightMap = (char *)memAlloc(renderHeap, 32 * 32);
     unk477118 = memAlloc(renderHeap, 0xef10);
     unk47715c = memAlloc(renderHeap, 0xb6d0);
@@ -196,6 +197,7 @@ int screenModeSet(ScreenMode *mode)
             dd.Create(false);
             return screenModeSet(screenModeGet(mode, mode->size, mode->hardware, mode->unk06));
         }
+        exactView = exactCorners && dd.hardware;
     }
     return 0;
 }
@@ -203,8 +205,8 @@ int screenModeSet(ScreenMode *mode)
 // FUNCTION: HOTWHEELS 0x00404880
 int renderFlip(void)
 {
-    if (primDepths)
-        memset(primDepths, 0, (SDL_min(db->prim, db->primEnd) - db->primBase + PRIM_DEPTH_STEP - 1) / PRIM_DEPTH_STEP * sizeof(*primDepths));
+    if (exactView)
+        memset(exactCorners, 0, (SDL_min(db->prim, db->primEnd) - db->primBase + EXACT_STEP - 1) / EXACT_STEP * sizeof(ExactCorners));
     db->prim = db->primBase;
     dd.Flip();
     return 1;

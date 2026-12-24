@@ -2,12 +2,9 @@
 #ifndef DD_H
 #define DD_H
 
+#include <SDL3/SDL.h>
 #include "texture.h"
 
-struct SDL_Window;
-struct SDL_Renderer;
-struct SDL_Texture;
-struct SDL_Surface;
 
 class DDraw;
 
@@ -36,11 +33,13 @@ public:
     D3dTexture *GetTexture(int id);
     bool FreeTexture(int id);
     void DrawPrim(void *p);
+    void DrawExact(SDL_Texture *texture, const ExactCorners *exact, const SDL_Vertex *v, int a, int b, int c, bool solid);
 
     DDraw *owner;
     SDL_Texture *target;
     D3dTexture *textures[MAX_TEXTURES];
     unsigned blendModes[4];         /* by the semi-transparency rate; the last is for none */
+    SDL_Rect view;                  /* the part of the picture that is drawn */
     int maxPolyW;                   /* larger polygons are not drawn */
     int maxPolyH;
     int scale;                      /* pixels of the target for one of the game */

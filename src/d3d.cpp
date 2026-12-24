@@ -1,5 +1,5 @@
 /* The hardware renderer: the primitives of the game as triangles, drawn by SDL. It draws the same as the original did with Direct3D:
-   flat textures without perspective (unless the option of that name is on) and without the shades of the corners, and four ways of blending. */
+   flat textures without perspective (unless exact corners are there) and without the shades of the corners, and four ways of blending. */
 #include <SDL3/SDL.h>
 #include "dd.h"
 #include "libgpu.h"
@@ -129,12 +129,18 @@ static int Span(int a, int b)
     return SDL_max(0, SDL_max(a, b)) - SDL_min(0, SDL_min(a, b));
 }
 
-#define MAX_CUTS 16
+/* ---- primitives with exact corners ---- */
 
-/* A triangle with the right perspective. SDL draws only flat ones, so it is cut into cuts * cuts of them. cuts is a power of two: all corners then
-   are at exact places, and neighbours that are cut differently leave no gaps. */
-static void DrawCut(SDL_Renderer *renderer, SDL_Texture *texture, const SDL_Vertex *a, const SDL_Vertex *b, const SDL_Vertex *c,
-                    float za, float zb, float zc, int cuts)
+#define MAX_CUTS 32
+#define OVERLAP 0.5f        /* pixels of the game by which solid surfaces are larger, so that no gaps are seen between them */
+
+typedef struct {
+    float x, y, z;          /* before the division by z */
+    float u, v;
+} Corner;
+
+/* A triangle with the right perspective. SDL draws only flat ones, so it is cut into cuts * cuts of them. */
+static void DrawCut(SDL_Renderer *renderer, SDL_Texture *texture, const Corner *a, const Corner *b, const Corner *c, const SDL_FPoint *p, int cuts)
 {
     static SDL_Vertex v[(MAX_CUTS + 1) * (MAX_CUTS + 2) / 2];
     static int index[MAX_CUTS * MAX_CUTS * 3];
@@ -143,15 +149,15 @@ static void DrawCut(SDL_Renderer *renderer, SDL_Texture *texture, const SDL_Vert
 
     for (row = 0; row <= cuts; row++) {
         for (i = 0; i <= row; i++) {
-            float pa = (float)(cuts - row), pb = (float)(row - i), pc = (float)i;
-            float wa = pa / za, wb = pb / zb, wc = pc / zc;
+            float pa = (float)(cuts - row) / cuts, pb = (float)(row - i) / cuts, pc = (float)i / cuts;
+            float wa = pa / a->z, wb = pb / b->z, wc = pc / c->z;
             float w = 1.0f / (wa + wb + wc);
 
-            v[count] = *a;
-            v[count].position.x = (pa * a->position.x + pb * b->position.x + pc * c->position.x) / cuts;
-            v[count].position.y = (pa * a->position.y + pb * b->position.y + pc * c->position.y) / cuts;
-            v[count].tex_coord.x = (wa * a->tex_coord.x + wb * b->tex_coord.x + wc * c->tex_coord.x) * w;
-            v[count].tex_coord.y = (wa * a->tex_coord.y + wb * b->tex_coord.y + wc * c->tex_coord.y) * w;
+            v[count].position.x = pa * p[0].x + pb * p[1].x + pc * p[2].x;
+            v[count].position.y = pa * p[0].y + pb * p[1].y + pc * p[2].y;
+            v[count].color.r = v[count].color.g = v[count].color.b = v[count].color.a = 1.0f;
+            v[count].tex_coord.x = (wa * a->u + wb * b->u + wc * c->u) * w;
+            v[count].tex_coord.y = (wa * a->v + wb * b->v + wc * c->v) * w;
             if (row < cuts) {
                 index[used++] = count;
                 index[used++] = count + row + 1;
@@ -169,12 +175,106 @@ static void DrawCut(SDL_Renderer *renderer, SDL_Texture *texture, const SDL_Vert
 }
 
 /* How far a flat triangle would show the texture beside its place along an edge, at most, in texels. */
-static float EdgeError(const SDL_Vertex *a, const SDL_Vertex *b, int za, int zb)
+static float EdgeError(const Corner *a, const Corner *b)
 {
-    float length = SDL_max(SDL_fabsf(a->tex_coord.x - b->tex_coord.x), SDL_fabsf(a->tex_coord.y - b->tex_coord.y)) * 255;
-    float ratio = SDL_sqrtf((float)SDL_max(za, zb) / SDL_min(za, zb));
+    float length = SDL_max(SDL_fabsf(a->u - b->u), SDL_fabsf(a->v - b->v)) * 255;
+    float ratio = SDL_sqrtf(SDL_max(a->z, b->z) / SDL_min(a->z, b->z));
 
     return length * (ratio - 1) / (ratio + 1);
+}
+
+/* Move the edges of a triangle outwards. */
+static void Grow(SDL_FPoint *p, float by)
+{
+    SDL_FPoint out[3], n[3];
+    float area = (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[2].x - p[0].x) * (p[1].y - p[0].y);
+    int i;
+
+    for (i = 0; i < 3; i++) {       /* directions away from the edges i, i + 1 */
+        const SDL_FPoint *a = &p[i], *b = &p[(i + 1) % 3];
+        float dx = b->x - a->x, dy = b->y - a->y, length = SDL_sqrtf(dx * dx + dy * dy);
+
+        if (length < 0.001f)
+            return;
+        if (area < 0)
+            length = -length;
+        n[i].x = dy / length;
+        n[i].y = -dx / length;
+    }
+    for (i = 0; i < 3; i++) {
+        const SDL_FPoint *a = &n[(i + 2) % 3], *b = &n[i];
+        float scale = by / SDL_max(1 + a->x * b->x + a->y * b->y, 0.25f);      /* sharp corners do not become long */
+
+        out[i].x = p[i].x + (a->x + b->x) * scale;
+        out[i].y = p[i].y + (a->y + b->y) * scale;
+    }
+    for (i = 0; i < 3; i++)
+        p[i] = out[i];
+}
+
+/* What is left of a polygon on the inner side of a plane. */
+static int CutPlane(Corner *to, const Corner *from, int count, float px, float py, float pz, float pw)
+{
+    int i, n = 0;
+
+    for (i = 0; i < count; i++) {
+        const Corner *a = &from[i], *b = &from[(i + 1) % count];
+        float da = px * a->x + py * a->y + pz * a->z + pw, db = px * b->x + py * b->y + pz * b->z + pw;
+
+        if (da >= 0)
+            to[n++] = *a;
+        if ((da >= 0) != (db >= 0)) {
+            float t = da / (da - db);
+
+            to[n].x = a->x + (b->x - a->x) * t;
+            to[n].y = a->y + (b->y - a->y) * t;
+            to[n].z = a->z + (b->z - a->z) * t;
+            to[n].u = a->u + (b->u - a->u) * t;
+            to[n].v = a->v + (b->v - a->v) * t;
+            n++;
+        }
+    }
+    return n;
+}
+
+/* Draw a triangle, cut off at the camera and a little outside of the view. */
+void D3d::DrawExact(SDL_Texture *texture, const ExactCorners *exact, const SDL_Vertex *v, int a, int b, int c, bool solid)
+{
+    const float border = 4;
+    int numbers[3] = {a, b, c};
+    Corner one[10], two[10];
+    float left = view.x - border - exact->middleX, right = view.x + view.w + border - exact->middleX;
+    float top = view.y - border - exact->middleY, bottom = view.y + view.h + border - exact->middleY;
+    int i, j, count, cuts;
+
+    for (i = 0; i < 3; i++) {
+        one[i].x = exact->x[numbers[i]];
+        one[i].y = exact->y[numbers[i]];
+        one[i].z = exact->z[numbers[i]];
+        one[i].u = v[numbers[i]].tex_coord.x;
+        one[i].v = v[numbers[i]].tex_coord.y;
+    }
+    count = CutPlane(two, one, 3, 0, 0, 1, -exact->nearZ);
+    count = CutPlane(one, two, count, 1, 0, -left, 0);
+    count = CutPlane(two, one, count, -1, 0, right, 0);
+    count = CutPlane(one, two, count, 0, 1, -top, 0);
+    count = CutPlane(two, one, count, 0, -1, bottom, 0);
+    for (i = 2; i < count; i++) {
+        const Corner *corner[3] = {&two[0], &two[i - 1], &two[i]};
+        SDL_FPoint p[3];
+        float error = 0;
+
+        for (j = 0; j < 3; j++) {
+            p[j].x = corner[j]->x / corner[j]->z + exact->middleX + 0.5f;
+            p[j].y = corner[j]->y / corner[j]->z + exact->middleY + 0.5f;
+            error = SDL_max(error, EdgeError(corner[j], corner[(j + 1) % 3]));
+        }
+        if (solid)
+            Grow(p, OVERLAP);
+        for (cuts = 1; cuts < MAX_CUTS && error > 0.1f * cuts * cuts; cuts *= 2)
+            ;
+        DrawCut(owner->renderer, texture, corner[0], corner[1], corner[2], p, cuts);
+    }
 }
 
 /* Draw one primitive. The texture coordinates of corners 0 and 2 are swapped, like in the software renderer. */
@@ -188,7 +288,7 @@ void D3d::DrawPrim(void *prim)
     u_char code = ((P_TAG *)prim)->code;
     u_short tpage;
     D3dTexture *tex;
-    u_short *z = PrimDepthsOf(prim);
+    ExactCorners *exact = PrimCornersOf(prim);
     int i;
 
 #define CORNER(n, uvFrom) \
@@ -212,6 +312,7 @@ void D3d::DrawPrim(void *prim)
         rect.y = p->code[0] & 0xfff;
         rect.w = (p->code[1] >> 12) & 0xfff;
         rect.h = p->code[1] & 0xfff;
+        view = rect;
         maxPolyW = rect.w * 2100 / 320;
         maxPolyH = rect.h * (fixBugs ? 2100 : 1000) / 240;
         SDL_SetRenderClipRect(owner->renderer, &rect);
@@ -255,7 +356,9 @@ void D3d::DrawPrim(void *prim)
         return;
     }
 
-    for (i = 2; i < count; i++) {
+    if (exact && !exact->used)
+        exact = 0;
+    for (i = 2; i < count && !exact; i++) {
         if (Span(x[0] - x[1], x[0] - x[i]) > maxPolyW || Span(y[0] - y[1], y[0] - y[i]) > maxPolyH)
             return;
     }
@@ -263,7 +366,7 @@ void D3d::DrawPrim(void *prim)
     if (!tex || !tex->ready)
         return;
     for (i = 0; i < count; i++) {
-        if (abs(x[i]) > 0x1000 || abs(y[i]) > 0x1000)
+        if (!exact && (abs(x[i]) > 0x1000 || abs(y[i]) > 0x1000))
             return;
         /* Direct3D had the middle of a pixel at whole numbers */
         v[i].position.x = x[i] + 0.5f;
@@ -273,25 +376,10 @@ void D3d::DrawPrim(void *prim)
         v[i].tex_coord.y = t[i] * (1.0f / 255);
     }
     SDL_SetTextureBlendMode(tex->texture, blendModes[code & 2 ? (tpage >> 5) & 3 : BLEND_NONE]);
-    if (z && z[0] && z[1] && z[2] && (count == 3 || z[3])) {
-        float error = 0;
-        int cuts = 1;
-
-        for (i = 0; i < (count == 3 ? 3 : 6); i++) {
-            int from = corners[i], to = corners[i % 3 == 2 ? i - 2 : i + 1];
-
-            error = SDL_max(error, EdgeError(&v[from], &v[to], z[from], z[to]));
-        }
-        while (cuts < MAX_CUTS && error > 0.1f * cuts * cuts)
-            cuts *= 2;
-        if (cuts > 1) {
-            for (i = 0; i < (count == 3 ? 3 : 6); i += 3) {
-                int a = corners[i], b = corners[i + 1], c = corners[i + 2];
-
-                DrawCut(owner->renderer, tex->texture, &v[a], &v[b], &v[c], z[a], z[b], z[c], cuts);
-            }
-            return;
-        }
+    if (exact) {
+        for (i = 0; i < (count == 3 ? 3 : 6); i += 3)
+            DrawExact(tex->texture, exact, v, corners[i], corners[i + 1], corners[i + 2], !(code & 2));
+        return;
     }
     SDL_RenderGeometry(owner->renderer, tex->texture, v, count, corners, count == 3 ? 3 : 6);
 }

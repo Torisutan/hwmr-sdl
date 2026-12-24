@@ -188,12 +188,21 @@ typedef struct {
     u_char u3, v3; u_short pad3;
 } POLY_GT4;
 
-/* For the option "perspective": the depths of the corners of a primitive, kept beside the buffer because the primitives have no room.
-   Primitives without them are drawn flat. */
-extern u_short (*primDepths)[4];        /* 0 = the option is off; one for every PRIM_DEPTH_STEP bytes */
-#define PRIM_DEPTH_STEP 16              /* less than the size of any primitive */
-void PrimDepths(void *p, int size, int z0, int z1, int z2, int z3);     /* also for the reflection size bytes behind it, unless that is 0 */
-u_short *PrimDepthsOf(void *p);
+/* For the hardware renderer with the options "perspective" or "fixes": where the corners of a primitive really are, in front of the camera.
+   The primitives have only whole pixels, and no depth. They are kept beside the buffer; primitives without them are drawn flat. */
+typedef struct {
+    float x[4], y[4], z[4];             /* x and y times the distance of the screen: divided by z they are pixels from the middle */
+    float middleX, middleY;
+    float nearZ;                        /* nothing closer to the camera is drawn */
+    int used;
+} ExactCorners;
+extern ExactCorners *exactCorners;      /* 0 = the options are off; one for every EXACT_STEP bytes */
+extern int exactView;                   /* they are used */
+#define EXACT_STEP 16                   /* less than the size of any primitive */
+/* Call it while the rotation and position are those of the vertices. The vertices are in the order of the texture coordinates: DrawPrim swaps
+   corners 0 and 2, and so does this. size: also for the reflection that many bytes behind, unless it is 0. */
+void PrimCorners(void *p, int size, const short *v0, const short *v1, const short *v2, const short *v3);
+ExactCorners *PrimCornersOf(void *p);
 
 typedef struct {
     u_long tag;

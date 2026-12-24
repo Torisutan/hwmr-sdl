@@ -60,6 +60,10 @@ says that it does not have one.
   the whole `int` with the near distance, so the upper half is whatever was there before: a depth of 0x8000 or more, or a
   field another renderer used, gives a wrong answer.
 
+- `drawList0` and `drawList1` find out from the area on the screen which way a face looks, also when a corner is behind the camera. Such a
+  corner lands mirrored on the screen, and faces at the lower edge of the picture disappear. Repaired by `fixes` and `perspective`.
+- `sceneVisible` `0x0043f0b0` takes too little of the radius at the sides of the view, so that things vanish that are still seen a little.
+  Repaired by `fixes` and `perspective`, and in wide pictures.
 - `drawList1` `0x00408e20` skips a quad when its first three corners are too near and never tests the fourth, although it has
   just stored that depth. `drawList0` tests all four. A quad with only its last corner in view disappears.
 - `drawList1Facing` `0x0040a160` never loads the colour of the fourth corner either. It also ignores the fixed colour and the

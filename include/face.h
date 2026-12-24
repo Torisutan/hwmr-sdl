@@ -29,6 +29,25 @@ extern "C" FaceTexture *animBuffer;
 
 #define ALL_XY(c, op, limit) (s->xy[0].c op limit && s->xy[1].c op limit && s->xy[2].c op limit && s->xy[3].c op limit)
 
+/* Set by the projection when a corner is behind the camera. It lands mirrored on the screen then, so the area there does not tell which way
+   the face looks; the original left out many faces at the edge of the screen because of that. */
+#define FLAG_BEHIND 0x40000
+
+/* The same from the places of the corners in front of the camera. Uses the current rotation and position. */
+static inline bool facesViewer(SVECTOR *v0, SVECTOR *v1, SVECTOR *v2)
+{
+    SVECTOR *v[3] = {v0, v1, v2};
+    int64_t p[3][3];
+    int i, j;
+
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++)
+            p[i][j] = ((gteR[j][0] * v[i]->vx + gteR[j][1] * v[i]->vy + gteR[j][2] * v[i]->vz) >> 12) + gteTR[j];
+    }
+    return p[0][0] * (p[1][1] * p[2][2] - p[2][1] * p[1][2]) - p[1][0] * (p[0][1] * p[2][2] - p[2][1] * p[0][2])
+        + p[2][0] * (p[0][1] * p[1][2] - p[1][1] * p[0][2]) < 0;
+}
+
 /* Another picture of an animated texture. */
 #define TEXTURE_FRAME(t) if ((t)->anim & 0xf) (t) = &animBuffer[(t)->frame]
 

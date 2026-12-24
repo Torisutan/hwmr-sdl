@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdlib.h>
 #include "gte.h"
 #include "object.h"
@@ -370,6 +371,13 @@ int sceneVisible(int x, int y, int z, int radius, ViewLevel *level)
         vz = (level->rot.m[0][2] * d.vx + level->rot.m[1][2] * d.vy + level->rot.m[2][2] * d.vz) >> 12;
     }
     viewDepth = vz;
+    if (fixBugs || exactView || screenMode->w * 3 > screenMode->h * 4) {
+        /* The test below takes too little of the radius at the sides, more so in a wide picture: things vanished that were still seen. */
+        double x = level->slopeX / 4096.0, y = level->slopeY / 4096.0;
+
+        return vz + radius >= 0 && vz - radius <= viewFar && abs(vx) * x - radius * sqrt(1 + x * x) <= abs(vz)
+            && abs(vy) * y - radius * sqrt(1 + y * y) <= abs(vz);
+    }
     radius = (radiusScale * radius) >> 12;
     if (vz + radius >= 0 && vz - radius <= viewFar
         && (((abs(vx) - radius) * level->slopeX) >> 12) <= abs(vz)
