@@ -66,6 +66,15 @@
       "defaults": { "aspect": "4:3" }
     },
     {
+      "id": "viewdistance", "label": "View Distance", "group": "Picture",
+      "help": "Full shows far away scenery that the original leaves black.",
+      "choices": [
+        { "label": "Original", "set": { "view-distance": "normal" } },
+        { "label": "Full", "set": { "view-distance": "full" } }
+      ],
+      "defaults": { "view-distance": "normal" }
+    },
+    {
       "id": "smooth", "label": "Smooth Motion", "group": "Picture",
       "help": "More than the original's 40 fps in races. The physics don't change. Needs the hardware renderer.",
       "choices": [

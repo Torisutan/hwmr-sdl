@@ -1,4 +1,5 @@
 #include "render.h"
+#include "camera.h"
 extern "C" {
 #include "gte.h"
 }
@@ -68,6 +69,42 @@ short unk4771c8;
 // GLOBAL: HOTWHEELS 0x004771ca
 short unk4771ca;
 
+/* The coordinates of the renderer have 16 bits. What is further away than that is made smaller and brought closer by the same factor. */
+int farShiftOf(const Vec3 *pos, int radius)
+{
+    int size = abs(pos->vx);
+    int shift = 0;
+
+    if (!viewAll || pos->vz - radius < 1000)
+        return 0;
+    if (abs(pos->vy) > size)
+        size = abs(pos->vy);
+    if (abs(pos->vz) > size)
+        size = abs(pos->vz);
+    size += radius;
+    while (size >> shift > 32000)
+        shift++;
+    return shift;
+}
+
+void farShiftGte(int shift)
+{
+    int i, j;
+
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++)
+            gteR[i][j] >>= shift;
+        gteTR[i] >>= shift;
+    }
+}
+
+int drawFarDepth(void)
+{
+    int far = viewCamera->unk00;
+
+    return (viewAll && far == RACE_FAR ? VIEW_ALL_FAR : far) >> 2;
+}
+
 /* Draw the scene as the camera sees it. */
 // FUNCTION: HOTWHEELS 0x00403800
 void sceneRender(Scene *s, Object *camera)
@@ -120,11 +157,11 @@ void sceneRender(Scene *s, Object *camera)
     gteFC[1] = viewCamera->fogG << 4;
     gteFC[2] = viewCamera->fogB << 4;
     sceneSort();
-    if (drawCount0 > 496)
+    if (drawCount0 > 996)
         SystemError('b', 440);
-    if (drawCount1 > 396)
+    if (drawCount1 > 996)
         SystemError('b', 441);
-    if (drawCount2 > 36)
+    if (drawCount2 > 996)
         SystemError('b', 442);
     if (drawLodCount > 96)
         SystemError('b', 443);

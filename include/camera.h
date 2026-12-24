@@ -6,10 +6,11 @@
 
 #define CAMERA(object) ((Camera *)(object)->type)
 
-#define OT_LENGTH 1025
+#define OT_LENGTH 4100      /* 1025 in the original; the rest is for "view-distance" */
 #define OT2_LENGTH 11
-#define OT_SIZE 1050        /* room for each */
+#define OT_SIZE 4125        /* room for each */
 #define OT2_SIZE 50
+#define RACE_FAR 25000      /* how far the cameras of a race see */
 #define DRAWN_VIEWS 10      /* views that are drawn, whatever viewCount is */
 
 /* What a camera callback is called for. */

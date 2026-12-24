@@ -40,6 +40,7 @@ static const Row rows[] = {
     {"hardware", "3D hardware", "Same as the 3D switch in the game's own options.", NULL, NO_YES},
     {"aspect", "Aspect ratio", "Wider shows more at the sides. From the next race.", "4:3",
      {{"4:3", "4:3"}, {"16:10", "16:10"}, {"16:9", "16:9"}, {"21:9", "21:9"}, {"Match window", "auto"}}},
+    {"view-distance", "View distance", "Full shows scenery the original leaves black.", "normal", {{"Original", "normal"}, {"Full", "full"}}},
     {"smooth", "Smooth motion", "More than 40 fps. Needs 3D hardware.", "0", NO_YES},
     {"perspective", "Perspective fix", "Textures don't warp. Needs 3D hardware. From the next race.", "0", NO_YES},
     {"scale", "Resolution", "Needs 3D hardware. From the next race.", "0",
@@ -68,7 +69,7 @@ static const Row rows[] = {
 #define TOP 24
 #define BOTTOM 446
 #define FIRST_ROW 64
-#define ROW_H 21
+#define ROW_H 20
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */

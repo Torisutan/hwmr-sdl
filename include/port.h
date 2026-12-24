@@ -19,6 +19,8 @@ extern "C"
 extern
 #endif
 int fixBugs;    /* option "fixes": repair bugs of the original; they are listed in BUGS.md */
+extern int viewAll;              /* scenery is drawn however far away it is, not only up to where the original stopped */
+#define VIEW_ALL_FAR 120000
 
 #ifdef _MSC_VER
 #define ALIGNED(n) __declspec(align(n))

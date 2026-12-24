@@ -259,7 +259,7 @@ int gameInit(void)
     for (i = 0; i < 2; i++) {
         playerCameras[i] = cameraCreate((Coord *)startObject->root->owner);
         CAMERA(playerCameras[i])->unk00 = 18000;
-        CAMERA(playerCameras[i])->unk00 = 25000;
+        CAMERA(playerCameras[i])->unk00 = RACE_FAR;
         if (settings.screenSize == 0) {
             CAMERA(playerCameras[i])->unk04 = mode.h * 4 / 3 * 4500 / 320;
             radiusScale = 4096;
@@ -297,7 +297,7 @@ int gameInit(void)
     cameraAddCall(turnedCamera, freeCamera, playerCameras[0], 0, 1);
     objectMove(turnedCamera, 0, 0, 0, MOVE_LOCAL);
     objectRotate(turnedCamera, 0, 0, 0, MOVE_LOCAL);
-    CAMERA(turnedCamera)->unk00 = 25000;
+    CAMERA(turnedCamera)->unk00 = RACE_FAR;
     if (settings.screenSize == 0)
         CAMERA(turnedCamera)->unk04 = mode.h * 4 / 3 * 4096 / 320;
     else if (settings.screenSize == 1)

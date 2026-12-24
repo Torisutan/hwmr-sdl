@@ -21,6 +21,7 @@ SceneEntry *sceneEntry;
 int viewH;
 // GLOBAL: HOTWHEELS 0x0047557c
 int viewFar;
+static int farMeshes, farOthers;        /* viewFar for scenery, and for lamps, gates and so on */
 // GLOBAL: HOTWHEELS 0x00475584
 SceneView *sceneView;
 // GLOBAL: HOTWHEELS 0x004755a0
@@ -53,7 +54,9 @@ int sceneBuild(Object *camera)
     sceneCamera = camera;
     viewTop = viewLevels;
     lastView = sceneView = scenePtr->views;
-    viewFar = CAMERA(camera)->unk00;
+    viewFar = farOthers = farMeshes = CAMERA(camera)->unk00;
+    if (viewAll && farOthers == RACE_FAR)
+        farMeshes = VIEW_ALL_FAR;
     coordUpdate(coord);
     scenePtr->count = 0;
     scenePtr->viewCount = 1;
@@ -166,6 +169,7 @@ void sceneAdd(Coord *coord)
         if (object->unk01) {
             if (coord->unk03)
                 coordUpdate(coord);
+            viewFar = (coord->unk00 & 0x7f) == 0x23 || (coord->unk00 & 0x7f) == 7 ? farMeshes : farOthers;
             if ((!(coord->flags & 0x20) || !coord->node)
                 && sceneVisible(coord->pos.vx, coord->pos.vy, coord->pos.vz, object->radius, viewTop)) {
                 if ((coord->unk00 & 0x7f) == 0x20 || (coord->unk00 & 0x7f) == 0x21) {

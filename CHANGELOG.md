@@ -3,6 +3,7 @@
 ## 0.4.0 (unreleased)
 
 - Anti-aliasing for the hardware renderer (2x and 4x)
+- View distance setting. Full shows walls and shelves in the office that used to be black
 - Races now render at exactly your screen's resolution. Before, 1080p and 4K could look blurry because the picture was scaled up
 - The picture adjusts when you resize the window or go fullscreen during a race
 - Fixed thin black bars at the sides in widescreen

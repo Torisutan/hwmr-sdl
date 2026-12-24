@@ -70,6 +70,8 @@ typedef struct {
     Matrix33 rot;                /* 1c0 */
     int behind;                  /* of the port: a corner is behind the camera */
     int late;                    /* of the port: see AddPrimLate */
+    int left;                    /* of the port: meshes; "count" is too small for more than 255 */
+    int farShift;
 } List0Scratch;
 static_assert(sizeof(List0Scratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
@@ -81,7 +83,8 @@ void drawList0Begin(void)
     List0Scratch *s = (List0Scratch *)scratchPad;
     Coord c;
 
-    s->count = (u_char)drawCount0;
+    s->left = fixBugs || viewAll ? drawCount0 : (u_char)drawCount0;
+    s->farShift = 0;
     s->item = drawItems0;
     s->depthShift = viewCamera->unk20;
     s->prim = db->prim;
@@ -116,7 +119,7 @@ void drawList0(void)
 {
     List0Scratch *s = (List0Scratch *)scratchPad;
 
-    while (s->count > 0) {
+    while (s->left > 0) {
         *(u_long *)&s->mesh = *(u_long *)s->item;
         s->mesh.batches = s->item->batches;
         if (s->mesh.flags & 1) {
@@ -130,11 +133,16 @@ void drawList0(void)
             gteTR[0] = s->mesh.pos.vx;
             gteTR[1] = s->mesh.pos.vy;
             gteTR[2] = s->mesh.pos.vz;
+            if (s->farShift)
+                gte_SetRotMatrix(&viewRot);
+            s->farShift = s->item->farShift;
+            if (s->farShift)
+                farShiftGte(s->farShift);
             if (s->mesh.flags & 2)
                 s->mesh.clip = s->item->clip;
         }
         s->item++;
-        s->count--;
+        s->left--;
         while (s->mesh.batchCount > 0) {
             s->face = s->mesh.batches->faces;
             s->faceCount = s->mesh.batches->head.count;
@@ -151,9 +159,10 @@ void drawList0(void)
             s->abr = (s->kind.head.flags & 6) << 4;
             s->reflectionAbr = s->kind.head.flags & 0x60;
             s->primSize = s->primSizes.size[s->kind.head.type & 7];
-            if (s->kind.head.flags2 & 2)
-                drawList0Facing();
-            else {
+            if (s->kind.head.flags2 & 2) {
+                if (!s->farShift)
+                    drawList0Facing();
+            } else {
                 s->twoSided = s->kind.head.flags2 & 4;
                 s->texturesAt = 26;
                 s->quad = s->kind.head.type & 4;
@@ -184,9 +193,9 @@ void drawList0(void)
                             continue;
                     }
                     gte_avsz3();
-                    s->depth = gteOTZ;
+                    s->depth = gteOTZ << s->farShift;
                     s->flag &= 0x60000;
-                    if (s->depth > s->farDepth)
+                    if (s->depth > (viewAll ? drawFarDepth() : s->farDepth))
                         continue;
                     gte_stsxy3(&s->xy[0], &s->xy[1], &s->xy[2]);
                     STORE_SZ3(&s->z[0], &s->z[1], &s->z[2]);
@@ -228,8 +237,8 @@ void drawList0(void)
                     s->depth = (s->depth - (s->face->z << 4)) >> s->depthShift;
                     if (s->depth < 4)
                         s->depth = 4;
-                    else if (s->depth > 1022)
-                        s->depth = 1022;
+                    else if (s->depth > DEPTH_LAST)
+                        s->depth = DEPTH_LAST;
                     s->late = exactView && (s->flag || abs(s->nclip) > 1900 && s->kind.head.flags2 & 0xc0 && s->depth < 200);
                     if (exactView && s->kind.head.type & 2 || !s->flag && (abs(s->nclip) <= 1900 || !(s->kind.head.flags2 & 0xc0) || s->depth >= 200)) {
                         if (s->kind.head.type & 2) {
@@ -386,7 +395,7 @@ void drawList0Facing(void)
         s->faceCount--;
         gte_avsz3();
         s->depth = gteOTZ;
-        if (s->depth > s->farDepth)
+        if (s->depth > (viewAll ? drawFarDepth() : s->farDepth))
             continue;
         STORE_SZ3(&s->z[0], &s->z[1], &s->z[2]);
         gte_stsxy3(&s->xy[0], &s->xy[1], &s->xy[2]);
@@ -411,8 +420,8 @@ void drawList0Facing(void)
         s->depth = (s->depth - (s->face->z << 4)) >> s->depthShift;
         if (s->depth < 4)
             s->depth = 4;
-        else if (s->depth > 1022)
-            s->depth = 1022;
+        else if (s->depth > DEPTH_LAST)
+            s->depth = DEPTH_LAST;
         s->nclip = -abs(s->nclip);
         s->late = exactView && (s->flag || s->nclip < -4080) && s->kind.head.flags2 & 0xc0;
         if (!exactView && (s->flag || s->nclip < -4080) && (s->kind.head.flags2 & 0xc0)) {

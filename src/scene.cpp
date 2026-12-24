@@ -89,7 +89,8 @@ void sceneSort(void)
         item->flags = 0;
         item->batches = mesh->batches;
         item->batchCount = mesh->batchCount;
-        if (entry->object == lastObject)
+        item->farShift = 0;
+        if (entry->object == lastObject && !viewAll)
             continue;
         lastObject = entry->object;
         type = entry->object->type;
@@ -159,6 +160,16 @@ void sceneSort(void)
                 gte_llir();
                 gte_stclmv(&item->rot, 2);
             }
+        }
+        if (viewAll) {
+            const Matrix33 *m = kind == 0 ? &viewRot : &item->rot;
+            Vec3 middle;
+
+            middle.vx = item->pos.vx + ((m->m[0][0] * entry->meshSet->x + m->m[0][1] * entry->meshSet->y + m->m[0][2] * entry->meshSet->z) >> 12);
+            middle.vy = item->pos.vy + ((m->m[1][0] * entry->meshSet->x + m->m[1][1] * entry->meshSet->y + m->m[1][2] * entry->meshSet->z) >> 12);
+            middle.vz = item->pos.vz + ((m->m[2][0] * entry->meshSet->x + m->m[2][1] * entry->meshSet->y + m->m[2][2] * entry->meshSet->z) >> 12);
+            if (!(item->flags & 4))
+                item->farShift = farShiftOf(&middle, entry->meshSet->radius);
         }
     }
 }

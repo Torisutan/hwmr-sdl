@@ -4,6 +4,9 @@
 #include "port.h"
 
 int fixBugs;
+
+/* The option "view-distance". */
+int viewAll;
 int debugLog;       /* not in the original: the option --log */
 
 // FUNCTION: HOTWHEELS 0x004484e0

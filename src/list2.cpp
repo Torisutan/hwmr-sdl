@@ -242,6 +242,8 @@ void listCoords(Coord *coord, int siblings)
 void drawList2(void)
 {
     List2Scratch *s = (List2Scratch *)scratchPad;
+    int farShift = 0;
+    Vec3 far;
 
     while (s->count > 0) {
         if (s->entry->object->kind == 0x23 && s->entry->object->type->translucent && !(s->entry->object->flags & 0x10)) {
@@ -326,6 +328,12 @@ void drawList2(void)
                     gteTR[1] = (gteR[1][0] * s->delta.vx + gteR[1][1] * s->delta.vy + gteR[1][2] * s->delta.vz) >> 12;
                     gteTR[2] = (gteR[2][0] * s->delta.vx + gteR[2][1] * s->delta.vy + gteR[2][2] * s->delta.vz) >> 12;
                 }
+                far.vx = gteTR[0];
+                far.vy = gteTR[1];
+                far.vz = gteTR[2];
+                farShift = farShiftOf(&far, s->object->radius);
+                if (farShift)
+                    farShiftGte(farShift);
             }
             while (s->batchCount > 0) {
                 s->face = s->batches->faces;
@@ -362,8 +370,8 @@ void drawList2(void)
                     if (!((s->nclip & 0x80000000) | s->twoSided))
                         continue;
                     gte_avsz3();
-                    s->depth = gteOTZ;
-                    if (s->depth > s->farDepth)
+                    s->depth = gteOTZ << farShift;
+                    if (s->depth > (viewAll ? drawFarDepth() : s->farDepth))
                         continue;
                     if (s->depth < s->nearDepth)
                         continue;
@@ -382,8 +390,8 @@ void drawList2(void)
                     s->depth >>= s->depthShift;
                     if (s->depth < 4)
                         s->depth = 4;
-                    else if (s->depth > 1022)
-                        s->depth = 1022;
+                    else if (s->depth > DEPTH_LAST)
+                        s->depth = DEPTH_LAST;
                     if (s->scale != 0x1000)
                         s->depth = (s->depth << 12) / s->scale;
                     if (!s->fixedColor) {

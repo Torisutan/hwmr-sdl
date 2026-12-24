@@ -15,7 +15,7 @@
 extern Object **objectLists;    /* by kind; linked by Object.next */
 
 #define TREE_KINDS 256
-#define TREE_ENTRIES 400        /* in each list of a scene */
+#define TREE_ENTRIES 1000       /* in each list of a scene; 400 in the original */
 
 /* What Object.type points to when the object is a gate (kind 0x20) or a mirror (0x21). */
 typedef struct {

@@ -94,6 +94,8 @@ bool optionSet(const char *name, const char *value)
         debugLog = readBool(value);
     else if (!strcmp(name, "fixes"))
         fixBugs = readBool(value);
+    else if (!strcmp(name, "view-distance"))
+        viewAll = !SDL_strcasecmp(text, "full");
     else if (!strcmp(name, "headless"))
         options.headless = options.scripted = readBool(value);
     else if (!strcmp(name, "step"))
@@ -156,6 +158,8 @@ std::string optionGet(const char *name)
         return std::to_string(options.stickSteering);
     if (!strcmp(name, "mouse-steering"))
         return std::to_string(options.mouseSteering);
+    if (!strcmp(name, "view-distance"))
+        return viewAll ? "full" : "normal";
     if (!strcmp(name, "fixes"))
         return fixBugs ? "1" : "0";
     if (!strcmp(name, "antialias"))

@@ -13,6 +13,7 @@ By default it plays and looks like the original. These are all optional:
 
 - widescreen and ultrawide (16:10, 16:9, 21:9 or whatever your window is)
 - rendering at your screen's resolution, with anti-aliasing
+- full view distance. The original cuts off far away scenery, so parts of the office are just black
 - higher frame rates. The original is locked to 40 fps; the physics still run at 40, so the driving is the same
 - perspective-correct textures, so the ground no longer warps near the camera
 - gamepad support, including menus and rumble
@@ -76,6 +77,7 @@ The game folder itself is never written to. Alt+Enter toggles fullscreen.
 | `window` | run in a window. `size=960x720` sets its size |
 | `hardware` | 1 for the hardware renderer, 0 for the software one. If not set, the game's own "3D hardware" option decides |
 | `aspect` | aspect ratio in races: `16:9`, any other ratio up to 2.4:1, or `auto` to follow the window. Menus stay 4:3 |
+| `view-distance` | `full` draws all scenery no matter how far away it is. `normal` is what the original does |
 | `vsync` | V-sync |
 | `filter` | how the software renderer's picture is scaled up: `linear`, `sharp` or `nearest` |
 | `sound-volume`, `music-volume` | 0 to 100 |

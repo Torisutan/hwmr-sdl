@@ -302,19 +302,26 @@ typedef struct {
     short unk3a;
     Matrix33 *objectRot;    /* 3c */
     ScreenRect clip;        /* 40 */
+    int farShift;           /* of the port: far away, so all is drawn at 1 / 2, 1 / 4 .. of its size and distance, which looks the same */
 } DrawItem;
 
 /* Work memory of the scene renderer. */
 #define LOD_WORK (30 * 1024)
 typedef struct {
     u_char lodWork[LOD_WORK];
-    DrawItem items0[500];
-    DrawItem items1[400];
-    DrawItem items2[40];
+    DrawItem items0[1000];
+    DrawItem items1[1000];
+    DrawItem items2[1000];
     Lod *lods[0xdfe8];
 } RenderWork;
 
 extern DB *db;
+/* Far things, see DrawItem.farShift. */
+int farShiftOf(const Vec3 *pos, int radius);
+void farShiftGte(int shift);            /* rotation and place that are set now */
+int drawFarDepth(void);                 /* what is further away is left out: a quarter of the distance */
+#define DEPTH_LAST (viewAll ? 4090 : 1022)      /* place in the ordering table */
+
 extern DrawItem *drawItems0;
 extern DrawItem *drawItems1;
 extern DrawItem *drawItems2;
