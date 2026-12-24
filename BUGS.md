@@ -260,6 +260,11 @@ Most of this needs a faulty `.dat` or model file.
   fade is complete in the second step whatever length was asked for. Without effect, as nothing calls `fadeIn`.
 - `bodyPush` `0x00434120` (not identical, but this part is) drops a push without notice when all 20 entries of the body are in use.
 
+## Trails (`src/carfx.cpp`)
+
+- `trailsStep` `0x0041b350` always goes through two cars. In a race with one car (game mode 3, which the menu doesn't offer) it reads and writes behind
+  the end of `cars`. Fixed in the port, which can have races without opponents.
+
 ## Dust (`src/carfx.cpp`, `src/race.cpp`)
 
 - `raceInit` `0x00416f00` frees the first puff of dust with the counter of the loop before it: `dusts[i].used` with `i` = number of cars instead of 0. The first puff

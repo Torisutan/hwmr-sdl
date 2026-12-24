@@ -18,6 +18,7 @@ Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags)
 }
 #include "sound.h"
 #include "race.h"
+#include "replay.h"
 #include "input.h"
 
 #define NO_GATE 9999.0
@@ -240,6 +241,8 @@ void raceHud(Object *camera, CameraCall *call, char event)
         else
             objectMove(timeTexts[car->index], timeParts[hudLayout].u1 - timeParts[hudLayout].u0 + x0 + 2, 5, 0, MOVE_LOCAL);
         timeText(text, car->time);
+        if (replayOther())
+            text[0] = 0;
         textSet(timeTexts[car->index], text);
 
         sign = car->gate->sign;
@@ -1268,8 +1271,10 @@ void gaugeDraw(Object *camera, Car *car)
     p->y2 = FTOI(y - sin(angle + PI * 3 / 4) * needleWidth[hudLayout]);
     p->u2 = needleParts[hudLayout].u0;
     p->v2 = needleParts[hudLayout].v0;
-    AddPrim(CAMERA(camera)->ot, (P_TAG *)p);
-    db->prim += sizeof(POLY_FT3);
+    if (!replayOther()) {
+        AddPrim(CAMERA(camera)->ot, (P_TAG *)p);
+        db->prim += sizeof(POLY_FT3);
+    }
 
     gaugeTime += unk468f90;
     if (gaugeTime > 0xf000)
@@ -1570,7 +1575,7 @@ int raceRun(void)
                 finished++;
             }
         }
-        if (settings.twoPlayers == 0 && finished == 1 || settings.twoPlayers == 1 && finished == 2) {
+        if ((settings.twoPlayers == 0 && finished == 1 || settings.twoPlayers == 1 && finished == 2) && !replayOn()) {
             raceStage = 3;
             if (settings.twoPlayers == 1) {
                 unk468fc0 = 1;

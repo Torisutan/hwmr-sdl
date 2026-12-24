@@ -17,6 +17,7 @@ extern "C" {
 #include "sound.h"
 #include "race.h"
 #include "smooth.h"
+#include "replay.h"
 #include "input.h"
 #include "dd.h"
 
@@ -125,6 +126,7 @@ int gameInit(void)
     int i;
     ScreenEffect *effect;
 
+    replayRaceInit();
     if (settings.world == 1)
         settings.world = 2;
     else if (settings.world == 2)
@@ -252,10 +254,13 @@ int gameInit(void)
         carCount = 4;
     else if (settings.gameMode == 3)
         carCount = settings.twoPlayers ? 2 : 1;
+    if (settings.gameMode == 1)
+        carCount = SDL_min(carCount, settings.twoPlayers + 1 + replayOpponents());
     carTotal = carCount;
     carsInit();
     raceInit();
     aiInit();
+    ghostRaceInit();
     for (i = 0; i < 2; i++) {
         playerCameras[i] = cameraCreate((Coord *)startObject->root->owner);
         CAMERA(playerCameras[i])->unk00 = 18000;
@@ -352,9 +357,12 @@ int gameUpdate(void)
     int rest;
     unsigned int time;
 
+    if (replayHold())
+        return 0;
     cdPlayer.Step(unk468f90);
-    cheats.Step();
-    if (cheats.keys) {
+    if (!replayOn())
+        cheats.Step();
+    if (cheats.keys && !replayOn()) {
         if (KEY_HIT(DIK_S)) {
             dd.BackToOffscreen();
             dd.Lock();
@@ -381,21 +389,21 @@ int gameUpdate(void)
             cars[0].fallen = 1;
         if (KEY_HIT(DIK_1))
             cars[0].fallen = 1;
-        if (KEY_HIT(DIK_2))
+        if (KEY_HIT(DIK_2) && carTotal > 1)
             cars[1].fallen = 1;
-        if (KEY_HIT(DIK_3))
+        if (KEY_HIT(DIK_3) && carTotal > 2)
             cars[2].fallen = 1;
-        if (KEY_HIT(DIK_4))
+        if (KEY_HIT(DIK_4) && carTotal > 3)
             cars[3].fallen = 1;
         if (keys[DIK_R])
             carRespawn(0);
         if (KEY_HIT(DIK_7))
             shards.Add(&cars[0], 50, 10.0f);
-        if (KEY_HIT(DIK_8))
+        if (KEY_HIT(DIK_8) && carTotal > 1)
             shards.Add(&cars[1], 50, 10.0f);
-        if (KEY_HIT(DIK_9))
+        if (KEY_HIT(DIK_9) && carTotal > 2)
             shards.Add(&cars[2], 50, 10.0f);
-        if (KEY_HIT(DIK_0))
+        if (KEY_HIT(DIK_0) && carTotal > 3)
             shards.Add(&cars[3], 50, 10.0f);
     }
     if (keys[DIK_ESCAPE] && raceFade < 0) {
@@ -408,6 +416,7 @@ int gameUpdate(void)
     }
     debugTime();
     clockStep();
+    replayStep();
     logPrint("gameUpdate", "update_thime");
     renderFlip();
     logPrint("gameUpdate", "borkFlip)");
@@ -421,6 +430,7 @@ int gameUpdate(void)
     logPrint("gameUpdate", "sound (ny olov)");
     padsDrive();
     raceFunc();
+    replayWatch();
     logPrint("gameUpdate", "raceUpdate");
     if (unk468f8c > 0x1e000) {
         sprintf(text, "thime=%d", unk468f8c);
@@ -452,7 +462,9 @@ int gameUpdate(void)
         }
     }
     unk468f8c = time;
-    padsRumble();
+    if (!replayOn())
+        padsRumble();
+    ghostStep();
     logPrint("gameUpdate", "physicUpdate");
     raceShow(0);
     viewsUpdate();
@@ -461,7 +473,8 @@ int gameUpdate(void)
         if (raceFade >= 0)
             raceFade++;
     } else if (dd.BeginDraw()) {
-        hiddenStars.Draw();
+        if (!replayOther())
+            hiddenStars.Draw();
         viewsDraw();
         dd.EndDraw();
     }
@@ -524,6 +537,7 @@ void fadeDraw(void)
 // FUNCTION: HOTWHEELS 0x004123d0
 int gameExit(void)
 {
+    replayRaceEnd();
     soundPlayer.StopAll();
     soundPlayer.Free(sounds[0]);
     soundPlayer.Free(sounds[1]);
@@ -595,6 +609,7 @@ int gameExit(void)
         settings.world = 2;
     else if (settings.world == 2)
         settings.world = 1;
+    replayRaceExit();
     mainFunc = menuInit;
     mainExit = 0;
     return 0;
@@ -716,6 +731,8 @@ void hudDraw(Object *camera, Texture *texture, u_char u0, u_char v0, u_char u1, 
     POLY_FT4 *p = (POLY_FT4 *)db->prim;
     u_char w = abs(u0 - u1), h = abs(v0 - v1);
 
+    if (replayOther())          /* it belongs to the player's car */
+        return;
     setcode(p, 0x2c);
     p->r0 = 128;
     p->g0 = 128;
@@ -807,6 +824,7 @@ void padsDrive(void)
 void clockStep(void)
 {
     int64_t time;
+    unsigned int wait = replayWait();
     int last;
 
     if (clockKind == -1) {
@@ -815,7 +833,7 @@ void clockStep(void)
         clockFactor = 163840.0 / portClockRate();
         unk468f8c = 4096;
     }
-    if (smoothWait(&clockBefore, (int64_t)(4096 / clockFactor))) {
+    if (smoothWait(&clockBefore, (int64_t)(wait / clockFactor))) {
         unk468f8c = 4096;
         unk468f90 = 4096;
         return;
@@ -825,9 +843,9 @@ void clockStep(void)
         clockNow = portClock();
         time = clockNow - clockBefore;
         unk468f8c = FTOI(time * clockFactor);
-        if (unk468f8c < 4096)
+        if (unk468f8c < wait)
             portSleep();
-    } while (unk468f8c < 4096);
+    } while (unk468f8c < wait);
     if (unk468f8c > 0xf000)
         unk468f8c = last > 4096 ? last : 4096;
     clockBefore = clockNow;

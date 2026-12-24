@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include "input.h"
 #include "options.h"
+#include "replay.h"
 #include "controls.h"
 #include "dd.h"
 
@@ -267,7 +268,7 @@ static void gamepadKey(int button, bool down)
         {SDL_GAMEPAD_BUTTON_BACK, DIK_F1, false}
     };
     static bool held[SDL_arraysize(buttons)];
-    bool race = mainFunc == gameUpdate;
+    bool race = mainFunc == gameUpdate && !replayOn();
     size_t i;
 
     for (i = 0; i < SDL_arraysize(buttons); i++) {

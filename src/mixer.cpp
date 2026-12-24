@@ -33,7 +33,7 @@ static void mix(float *out, int frames)
 
     memset(out, 0, frames * 2 * sizeof(float));
     for (buffer = buffers; buffer; buffer = buffer->next)
-        buffer->Mix(out, frames, options.soundVolume / 100.0f);
+        buffer->Mix(out, frames, soundMuted ? 0 : options.soundVolume / 100.0f);
     musicMix(out, frames);
 }
 

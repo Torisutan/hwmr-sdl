@@ -569,6 +569,7 @@ int carsExit(void)
     physicHeap = 0;
     memHeapDestroy(vehicleHeap);
     vehicleHeap = 0;
+    cars = 0;
     return 1;
 }
 

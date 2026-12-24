@@ -161,6 +161,7 @@ int menuInit(void);
 int menuExit(void);
 int menuRun(void);
 int menuLeave(void);
+int menuReplay(void);           /* the replay that has been set, in place of a race */
 bool menuIdle(char reset);
 void menuTurn(Menu *to);
 void menuSwing(void);

@@ -504,7 +504,7 @@ void trailsStep(void)
     Vec3f dir;
     float scale;
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2 && i < carTotal; i++) {
         if (cars[i].unk05a && cars[i].unk06c != 1 && !cars[i].off && cars[i].lap < lapCount) {
             objectRotate(cars[i].model, 0, 0, -cars[i].unk064, MOVE_BY);
             coordUpdate(cars[i].model->coord);

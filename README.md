@@ -20,6 +20,9 @@ By default it plays and looks like the original. These are all optional:
 - gamepad support, including menus and rumble
 - copies the game files and music from your installed game, CD or disc image
 - rebindable keys and buttons, dead zone and steering sensitivity
+- replays that you can save and share
+- a ghost of your best run
+- 0 to 3 opponents in single races
 - fixes for some of the original's bugs
 
 Press F1 in the menu to change them. Split screen for two players works as before, and the old software renderer is still there.
@@ -71,12 +74,31 @@ in the options menu.
 
 To rebind things, press F1 in the menu (Back on a gamepad) and go to Controls. Steering and Start on the gamepad are fixed.
 
+## Replays and ghost
+
+The game remembers your last five races until you quit. To watch one, press F1 in the menu and go to Replays. S saves it to the `replays` folder,
+so it's still there next time. The files are small (about 10 KB), and you can put replays from other people in that folder too.
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Follow another car (single player) | Left, Right | D-pad |
+| Fast forward | hold Up | hold D-pad up |
+| Pause | Space | A |
+| Quit | Esc | B |
+
+A replay only stores what you pressed and runs the race again, so it needs the same game files. If `ai.dat` or `physics.dat` are different, it goes
+wrong and the list tells you. You can change all graphics settings and it still works. Races where you used the `keys` cheat aren't recorded.
+
+With Ghost on, your best run on each track and difficulty drives along as a see-through car. You can't crash into it. It works in the championship and
+in single races, and is only saved while the setting is on. To start over, delete the file from the `ghosts` folder. If you want to practise alone,
+set Opponents to None.
+
 ## Settings
 
 Settings from the F1 page are saved to `hwmr.ini`. You can edit that file yourself (`name=value`) or pass the same settings on the command line
 (`--name=value`). The command line wins, and those settings get a `*` on the F1 page.
 
-`hwmr.ini`, your saves and the log are in:
+`hwmr.ini`, your saves, replays and the log are in:
 
 - Windows: `%APPDATA%\hwmr-sdl`
 - Linux: `~/.local/share/hwmr-sdl`
@@ -102,6 +124,9 @@ The game folder itself is never written to. Alt+Enter toggles fullscreen.
 | `stick-steering`, `mouse-steering` | steering sensitivity in percent, 10 to 300 |
 | `rumble`, `rumble-strength` | rumble on or off, and how strong (0 to 100) |
 | `fixes` | bug fixes, see below |
+| `opponents` | opponents in single races, 0 to 3. With two players it's 2 at most |
+| `ghost` | 1 shows your best run as a ghost |
+| `replay` | play this replay file on start |
 | `renderer` | force an SDL render driver, e.g. `vulkan` or `opengl` |
 | `log` | more log output |
 
@@ -171,14 +196,16 @@ section from `CHANGELOG.md`.
 This replays recorded races without a window and compares every frame with the expected result. Every build has to match to the pixel. If you changed
 something on purpose, `--update` saves the new results.
 
+`tests/replay.py` takes the same arguments. It saves a replay of each race, plays it and compares the cars in every step.
+
 To record your own, play with `--record=file` and replay it with `--script=file`. `--headless` runs without a window and `--hash=file` writes one line
 per frame.
 
 ## Source
 
 Most of the code is the decompilation, with the same function and file names. `port.cpp`, `page.cpp`, `controls.cpp`, `smooth.cpp`, `ddraw.cpp`,
-`d3d.cpp`, `input.cpp`, `mixer.cpp`, `cd.cpp`, `music.cpp` and `replace.cpp` are new or rewritten for SDL, `span.c` replaces the original's
-assembler, and `state.c` is for the tests.
+`d3d.cpp`, `input.cpp`, `mixer.cpp`, `cd.cpp`, `music.cpp`, `disc.cpp`, `setup.cpp`,
+`replace.cpp`, `replay.cpp` and `ghost.cpp` are new or rewritten for SDL, `span.c` replaces the original's assembler, and `state.c` is for the tests.
 
 A few things that will bite you if you change it:
 

@@ -152,6 +152,26 @@
       "defaults": { "fixes": "0" }
     },
     {
+      "id": "opponents", "label": "Opponents", "group": "Game",
+      "help": "In single races.",
+      "choices": [
+        { "label": "3 (original)", "set": { "opponents": "3" } },
+        { "label": "2", "set": { "opponents": "2" } },
+        { "label": "1", "set": { "opponents": "1" } },
+        { "label": "None", "set": { "opponents": "0" } }
+      ],
+      "defaults": { "opponents": "3" }
+    },
+    {
+      "id": "ghost", "label": "Ghost", "group": "Game",
+      "help": "Your best run on each track drives along as a see-through car.",
+      "choices": [
+        { "label": "Off", "set": { "ghost": "0" } },
+        { "label": "On", "set": { "ghost": "1" } }
+      ],
+      "defaults": { "ghost": "0" }
+    },
+    {
       "id": "keys1", "label": "Keys, Player 1", "group": "Controls",
       "help": "Keyboard keys only.",
       "bindings": {
@@ -243,7 +263,7 @@
       "defaults": { "music-volume": "100" }
     }
   ],
-  "saves": ["{data}/data/menu", "{data}/hwmr.ini"],
+  "saves": ["{data}/data/menu", "{data}/hwmr.ini", "{data}/replays", "{data}/ghosts"],
   "folders": {
     "logs": [{ "path": "{data}/logs" }],
     "pictures": [{ "path": "{data}/pictures" }],

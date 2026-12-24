@@ -13,6 +13,8 @@ extern "C" {
 #include "race.h"
 #include "input.h"
 #include "menu.h"
+#include "options.h"
+#include "replay.h"
 
 extern "C" int treeInit(int size);
 extern "C" int treeLoad(char *name);
@@ -352,7 +354,12 @@ int menuInit()
     cdPlayer.Play(1);
     menuClock();
     menuIdle(1);
-    if (!titleShown) {
+    if (options.replay[0] && !titleShown) {
+        if (!replayBeginFile(options.replay))
+            portFatal("Hot Wheels Micro Racers", (std::string("This replay is missing, damaged or from another version:\n") + options.replay).c_str());
+        mainFunc = menuReplay;
+        titleShown = true;
+    } else if (!titleShown) {
         titleShown = true;
         mainFunc = titleInit;
     } else {
@@ -733,6 +740,14 @@ void menuSwing()
             objectRotate(other->objects[other->choice], FTOI(sin(swingOthers * 0.5) * 364), FTOI(sin(swingOthers) * 1092 + 6370), 0,
                          MOVE_LOCAL);
     }
+}
+
+int menuReplay()
+{
+    menuExit();
+    raceDone = menuShown;
+    mainFunc = gameInit;
+    return 1;
 }
 
 /* From the menu to the race, and back after it. */

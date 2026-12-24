@@ -3,6 +3,7 @@
 #include "dd.h"
 #include "options.h"
 #include "page.h"
+#include "replay.h"
 
 extern "C" void logPrint(char *title, char *text);
 
@@ -283,6 +284,7 @@ void DDraw::Present()
         SDL_RenderTexture(renderer, picture, NULL, NULL);
     }
     pageDraw(renderer);
+    replayDraw(renderer);
     if (!screenFile.empty()) {
         SDL_Surface *surface = SDL_RenderReadPixels(renderer, NULL);
 
@@ -331,7 +333,10 @@ void DDraw::Flip()
         shown = front;
         front = backBuffer;
         backBuffer = shown;
-        WaitBlank();
+        if (replaySkip())
+            presented = true;
+        else
+            WaitBlank();
     }
 }
 

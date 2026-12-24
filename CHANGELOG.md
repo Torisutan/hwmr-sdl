@@ -2,6 +2,10 @@
 
 ## 0.5.0 (unreleased)
 
+- Replays: watch your last five races again and save the ones you want to keep (F1, then Replays). You can pause, fast forward and follow the other
+  cars
+- Ghost: race against your best run on each track
+- Fewer opponents in single races, or none at all
 - If the game files are missing, the game now asks for them. Pick the installed game, the CD or a disc image and it copies what it needs
 - Music can be copied from the CD or from a `.cue` or `.ccd` image, on the first start or later with F1, then Import music
 - `--data` and `--music` also take disc images

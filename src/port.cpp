@@ -16,6 +16,7 @@ extern char keyNames[256][20];
 
 Options options;
 bool launched;
+bool soundMuted;
 
 /* ---- options ---- */
 
@@ -74,6 +75,12 @@ bool optionSet(const char *name, const char *value)
         options.musicVolume = atoi(text);
     else if (!strcmp(name, "smooth"))
         options.smooth = readBool(value);
+    else if (!strcmp(name, "opponents"))
+        options.opponents = SDL_clamp(atoi(text), 0, 3);
+    else if (!strcmp(name, "ghost"))
+        options.ghost = readBool(value);
+    else if (!strcmp(name, "replay"))
+        SDL_strlcpy(options.replay, text, sizeof(options.replay));
     else if (!strcmp(name, "rumble"))
         options.rumble = readBool(value);
     else if (!strcmp(name, "rumble-strength"))
@@ -174,6 +181,10 @@ std::string optionGet(const char *name)
         return options.perspective ? "1" : "0";
     if (!strcmp(name, "vsync"))
         return options.vsync ? "1" : "0";
+    if (!strcmp(name, "opponents"))
+        return std::to_string(options.opponents);
+    if (!strcmp(name, "ghost"))
+        return options.ghost ? "1" : "0";
     if (!strcmp(name, "rumble"))
         return options.rumble ? "1" : "0";
     if (!strcmp(name, "rumble-strength"))
@@ -314,6 +325,7 @@ void optionsRead(int argc, char **argv)
 
     options.scaleMode = SDL_SCALEMODE_LINEAR;
     options.textures = true;
+    options.opponents = 3;
     options.soundVolume = 100;
     options.musicVolume = 100;
     options.rumbleStrength = 100;

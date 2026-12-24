@@ -27,11 +27,15 @@ typedef struct {
     int deadZone;               /* of a stick: what does not count yet */
     int stickSteering;          /* 100 = the wheels are fully turned when the stick is */
     int mouseSteering;
+    int opponents;              /* in a single race: 0 to 3; with two players at most 2 */
+    bool ghost;                 /* see ghost.cpp */
     int soundVolume;            /* percent */
     int musicVolume;
     char data[1024];            /* the folder that contains DATA */
     char user[1024];            /* where the game writes */
     char music[1024];           /* folder with the tracks of the CD; empty = music beside DATA or in the user's folder */
+
+    char replay[1024];          /* a file to be shown at the start */
 
     /* for tests */
     bool headless;              /* no window, no sound */
@@ -45,6 +49,8 @@ typedef struct {
 } Options;
 
 extern Options options;
+
+extern bool soundMuted;         /* while a replay is paused */
 
 #define EXIT_NO_DATA 20         /* the program's result if the files of the game are not there; recomplauncher.json explains it to the player */
 

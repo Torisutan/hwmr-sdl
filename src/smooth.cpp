@@ -17,6 +17,7 @@ extern "C" {
 #include "race.h"
 #include "options.h"
 #include "smooth.h"
+#include "replay.h"
 #include "dd.h"
 
 #define JUMP 2000               /* what goes farther in one step was put there; measured: cars drive up to 500, cameras move up to 1500 */
@@ -416,7 +417,8 @@ static void pictureBetween(double part)
     dd.OffscreenToBack();
     viewsFill();
     if (dd.BeginDraw()) {
-        hiddenStars.Draw();
+        if (!replayOther())
+            hiddenStars.Draw();
         viewsDraw();
         dd.EndDraw();
     }

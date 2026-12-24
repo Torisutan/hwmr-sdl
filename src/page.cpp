@@ -19,6 +19,7 @@ extern "C" {
 #include "menu.h"
 #include "page.h"
 #include "controls.h"
+#include "replay.h"
 
 #define CHOICES_MAX 6
 
@@ -56,6 +57,9 @@ static const Row rows[] = {
     {"music-volume", "Music volume", "", "100", {}},
     {"rumble", "Rumble", "When you hit something, land or blow up.", "0", NO_YES},
     {"fixes", "Bug fixes", "For bugs in the original game. From the next race.", "0", NO_YES},
+    {"opponents", "Opponents", "In single races.", "3", {{"3", "3"}, {"2", "2"}, {"1", "1"}, {"None", "0"}}},
+    {"ghost", "Ghost", "Race against your best run. Not in pursuit or with two players.", "0", NO_YES},
+    {NULL, "Replays ...", "Watch your last races again, and save them.", NULL, {}},
     {NULL, "Import music ...", "From the CD, a .cue or .ccd image, or a folder.", NULL, {}},
     {NULL, "Export textures", "Saves the original textures as PNG files, to edit them.", NULL, {}},
     {NULL, "Controls ...", "Keys, gamepad buttons, steering.", NULL, {}},
@@ -64,6 +68,7 @@ static const Row rows[] = {
 };
 
 #define ROWS ((int)SDL_arraysize(rows))
+#define ROW_REPLAYS (ROWS - 6)
 #define ROW_MUSIC (ROWS - 5)
 #define ROW_EXPORT (ROWS - 4)
 #define ROW_CONTROLS (ROWS - 3)
@@ -73,10 +78,10 @@ static const Row rows[] = {
 /* Of the page, in points of the menu's picture. */
 #define LEFT 70
 #define RIGHT 570
-#define TOP 24
-#define BOTTOM 446
-#define FIRST_ROW 64
-#define ROW_H 17
+#define TOP 12
+#define BOTTOM 456
+#define FIRST_ROW 44
+#define ROW_H 16
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
@@ -90,7 +95,7 @@ static bool waiting;            /* until all keys are up, before the page looks 
 #define GRID_DEFAULTS (ACTIONS + SLIDERS)
 #define GRID_BACK (GRID_DEFAULTS + 1)
 #define GRID_ROWS (GRID_DEFAULTS + 2)
-#define GRID_TOP 92
+#define GRID_TOP 84
 #define GRID_LEFT 174
 #define COLUMN_W 131
 #define CELL_LETTERS 15
@@ -106,6 +111,13 @@ static const struct {
     {"rumble-strength", "Rumble has to be on, see the previous page.", 0, 100, 10, 100}
 };
 static bool gridOpen;
+
+/* The third page: the replays. */
+#define LIST_ROWS 20
+#define LIST_TOP 64
+static bool listOpen;
+static int listRow, listTop;
+static std::string listText;    /* what became of the last key */
 static int gridRow, gridColumn;
 static bool capturing;
 static std::set<std::string> controlsChanged;
@@ -184,6 +196,7 @@ static void pageClose(void)
 {
     pageOpen = false;
     gridOpen = false;
+    listOpen = false;
     closing = true;
     menuSound(0);
     pageSave();
@@ -198,6 +211,12 @@ static void rowPress(int r)
     } else if (r == ROW_CONTROLS) {
         gridOpen = true;
         gridRow = 0;
+        menuSound(0);
+    } else if (r == ROW_REPLAYS) {
+        listOpen = true;
+        listRow = listTop = 0;
+        listText.clear();
+        replaysFind();
         menuSound(0);
     } else if (r == ROW_EXPORT) {
         int count = texturesExport(&exportFolder);
@@ -397,6 +416,64 @@ static void gridKeys(void)
         gridClear();
 }
 
+static void listKeys(void)
+{
+    static int deleteRow = -1;
+    int over, count = replayCount(), page = 0, before = listRow;
+
+    if (keysPressed[DIK_F1]) {
+        pageClose();
+        return;
+    }
+    if (keysPressed[DIK_ESCAPE] || keysPressed[DIK_BACK]) {
+        listOpen = false;
+        menuSound(0);
+        return;
+    }
+    if (!count)
+        return;
+    if (keysPressed[DIK_UP] || keysPressed[DIK_DOWN]) {
+        listRow = (listRow + (keysPressed[DIK_UP] ? count - 1 : 1)) % count;
+        menuSound(1);
+    }
+    if (keysPressed[DIK_PRIOR] || keysPressed[DIK_NEXT])
+        page = keysPressed[DIK_PRIOR] ? -LIST_ROWS : LIST_ROWS;
+    listRow = SDL_clamp(listRow + page, 0, count - 1);
+    listTop = SDL_clamp(listTop, listRow - LIST_ROWS + 1, listRow);
+    over = mouseX >= LEFT && mouseX < RIGHT && mouseY >= LIST_TOP ? (mouseY - LIST_TOP) / ROW_H : -1;
+    if (over >= LIST_ROWS || over >= count - listTop)
+        over = -1;
+    if (over >= 0 && (mouseX != hoverX || mouseY != hoverY || mouseLeft && !leftBefore))
+        listRow = listTop + over;
+    if (listRow != before)
+        listText.clear();
+    if (listText.empty())
+        deleteRow = -1;
+    if (keysPressed[DIK_RETURN] || keysPressed[DIK_NUMPADENTER] || over >= 0 && mouseLeft && !leftBefore) {
+        listText.clear();
+        replayBegin(listRow);
+        mainFunc = menuReplay;
+        menuSound(0);
+    } else if (keysPressed[DIK_LEFT] || keysPressed[DIK_RIGHT] || keysPressed[DIK_S]) {
+        deleteRow = -1;
+        if (replaySaved(listRow))
+            listText = "It is already saved.";
+        else
+            listText = replaySave(listRow) ? "Saved in the folder " + userFolder("replays") : "Could not write to the folder " + userFolder("replays");
+        menuSound(3);
+    } else if (keysPressed[DIK_DELETE]) {
+        if (replaySaved(listRow) && deleteRow != listRow) {
+            deleteRow = listRow;
+            listText = "Press Delete again to delete the file.";
+            return;
+        }
+        listText = replayDelete(listRow) ? "Deleted." : "Could not delete it.";
+        deleteRow = -1;
+        listRow = SDL_clamp(listRow, 0, SDL_max(replayCount() - 1, 0));
+        menuSound(3);
+    }
+}
+
 static void pageKeys(void)
 {
     int over;
@@ -445,6 +522,8 @@ void pageInput(void)
             ;
         else if (gridOpen)
             gridKeys();
+        else if (listOpen)
+            listKeys();
         else
             pageKeys();
     } else if (!closing && keys[DIK_F1] && keysPressed[DIK_F1]) {
@@ -537,12 +616,12 @@ static void gridDraw(SDL_Renderer *renderer)
             SDL_RenderFillRect(renderer, &bar);
         }
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-        text(renderer, LEFT + 14, y + 5, gridLabels[i]);
+        text(renderer, LEFT + 14, y + 2, gridLabels[i]);
         if (isSlider(i)) {
             const char *name = sliders[i - ACTIONS].name;
             std::string value = "< " + optionGet(name) + " %" + (optionFixed(name) ? " *" : "") + " >";
 
-            text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 5, value.c_str());
+            text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 2, value.c_str());
         }
         for (j = 0; i < ACTIONS && j < COLUMNS; j++) {
             std::string value = steersAlways(i, j) ? "Stick, D-pad" : j == 2 ? buttonText(i) : keyText(settings.controls[j].keys[i]);
@@ -551,7 +630,7 @@ static void gridDraw(SDL_Renderer *renderer)
                 value = "...";
             else if (optionFixed(controlName(j, i).c_str()))
                 value += " *";
-            small(renderer, (float)(GRID_LEFT + j * COLUMN_W + 4), y + 7, shortened(value));
+            small(renderer, (float)(GRID_LEFT + j * COLUMN_W + 4), y + 4, shortened(value));
         }
     }
     if (saveFailed)
@@ -579,6 +658,38 @@ static void gridDraw(SDL_Renderer *renderer)
           gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": back   Del: clear" : "Arrows: select   Enter: change   Delete: clear   Esc: back");
 }
 
+static void listDraw(SDL_Renderer *renderer)
+{
+    const size_t most = (RIGHT - LEFT - 28) / SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;
+    int i, count = replayCount();
+    std::string line;
+
+    text(renderer, LEFT + 14, TOP + 14, "REPLAYS");
+    if (!count)
+        small(renderer, LEFT + 14, LIST_TOP + 5, "Nothing here yet. Your last 5 races will show up here.");
+    for (i = listTop; i < count && i < listTop + LIST_ROWS; i++) {
+        float y = (float)(LIST_TOP + (i - listTop) * ROW_H);
+
+        if (i == listRow) {
+            SDL_FRect bar = {LEFT + 6, y, RIGHT - LEFT - 12, ROW_H - 1};
+
+            SDL_SetRenderDrawColor(renderer, 200, 40, 30, 255);
+            SDL_RenderFillRect(renderer, &bar);
+        }
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        small(renderer, LEFT + 14, y + 4, replayText(i) + (replaySaved(i) ? "" : " *"));
+    }
+    line = !listText.empty() ? listText : replayWentWrong() ? "That replay is off. It may be from another version or other game files." :
+           count && !replaySaved(listRow) ? "* Not saved, gone when you quit the game." : "";
+    if (line.size() > most)
+        line = ".." + line.substr(line.size() - most + 2);
+    SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
+    small(renderer, LEFT + 14, LIST_TOP + LIST_ROWS * ROW_H + 12, line);
+    SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
+    small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": watch   D-pad left/right: save   " +
+          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": back   Del: delete" : "Enter: watch   S: save   Delete: delete   Esc: back");
+}
+
 void pageDraw(SDL_Renderer *renderer)
 {
     static const SDL_FRect whole = {0, 0, 640, 480}, page = {LEFT, TOP, RIGHT - LEFT, BOTTOM - TOP};
@@ -603,6 +714,10 @@ void pageDraw(SDL_Renderer *renderer)
         gridDraw(renderer);
         return;
     }
+    if (listOpen) {
+        listDraw(renderer);
+        return;
+    }
     text(renderer, LEFT + 14, TOP + 14, "MORE OPTIONS");
     for (i = 0; i < ROWS; i++) {
         float y = FIRST_ROW + i * ROW_H;
@@ -615,7 +730,7 @@ void pageDraw(SDL_Renderer *renderer)
             SDL_RenderFillRect(renderer, &bar);
         }
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-        text(renderer, LEFT + 14, y + 5, rows[i].label);
+        text(renderer, LEFT + 14, y + 2, rows[i].label);
         if (!rows[i].name)
             continue;
         value = valueNow(i);
@@ -630,7 +745,7 @@ void pageDraw(SDL_Renderer *renderer)
         if (optionFixed(rows[i].name))
             value += " *";
         value = "< " + value + " >";
-        text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 5, value.c_str());
+        text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 2, value.c_str());
     }
     if (row != ROW_EXPORT && row != ROW_MUSIC)
         exportText.clear();
