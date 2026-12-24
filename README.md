@@ -5,6 +5,8 @@ A port of the PC game *Hot Wheels Micro Racers* (January 2000) to SDL3, made fro
 
 The game plays as the original did. Everything new is an option.
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 ## How to play
 
 1. You need the files of an installed copy of the game: the folder with `HotWheels.exe` and `DATA` in it. On Linux and Mac, Wine can install it from
