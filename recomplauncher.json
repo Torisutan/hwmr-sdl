@@ -1,0 +1,152 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Hot Wheels Micro Racers with SDL",
+  "repo": "Torisutan/hwmr-sdl",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your installed copy of Hot Wheels Micro Racers (PC, 2000): the folder with HotWheels.exe and DATA in it.",
+      "help": "Install the game from your disc on a PC, or in Wine, and choose the folder it was installed to.",
+      "role": "game",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "HotWheels.exe" }
+    },
+    {
+      "id": "music",
+      "label": "Music from your disc: a folder with track02 to track05 (.ogg or .wav)",
+      "help": "The music is on the disc as audio tracks and is not installed. The game also runs without it.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "folder" }]
+    }
+  ],
+  "start": {
+    "program": ["hwmr.exe", "hwmr-x86_64.AppImage", "hwmr.app"],
+    "args": ["--data={input:game}", "--music={input:music}"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/hwmr.ini" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "window", "label": "Window", "group": "Picture",
+      "help": "Automatic is a window, and the whole screen from Big Picture mode. Alt+Enter changes it in the game.",
+      "choices": [
+        { "label": "Automatic", "set": { "window": "auto" } },
+        { "label": "Window", "set": { "window": "1" } },
+        { "label": "Whole screen", "set": { "window": "0" } }
+      ],
+      "defaults": { "window": "auto" }
+    },
+    {
+      "id": "hardware", "label": "Renderer", "group": "Picture",
+      "help": "Software is the original's picture in 256 colours. Hardware has all colours and higher resolutions. The game's own menu offers both too.",
+      "choices": [
+        { "label": "As in the game's menu", "set": { "hardware": "menu" } },
+        { "label": "Software", "set": { "hardware": "0" } },
+        { "label": "Hardware", "set": { "hardware": "1" } }
+      ],
+      "defaults": { "hardware": "menu" }
+    },
+    {
+      "id": "aspect", "label": "Shape of the Picture", "group": "Picture",
+      "help": "Wide pictures show more at the sides in races. The menu stays 4:3.",
+      "choices": [
+        { "label": "4:3, as the original", "set": { "aspect": "4:3" } },
+        { "label": "16:9", "set": { "aspect": "16:9" } },
+        { "label": "16:10", "set": { "aspect": "16:10" } },
+        { "label": "21:9", "set": { "aspect": "21:9" } },
+        { "label": "As the window", "set": { "aspect": "auto" } }
+      ],
+      "defaults": { "aspect": "4:3" }
+    },
+    {
+      "id": "perspective", "label": "Exact Surfaces", "group": "Picture",
+      "help": "Textures do not bend and nothing is missing close to the camera. Only with the hardware renderer.",
+      "choices": [
+        { "label": "Off, as the original", "set": { "perspective": "0" } },
+        { "label": "On", "set": { "perspective": "1" } }
+      ],
+      "defaults": { "perspective": "0" }
+    },
+    {
+      "id": "scale", "label": "Resolution", "group": "Picture",
+      "help": "Only with the hardware renderer: how many times finer than the resolution chosen in the game's menu.",
+      "choices": [
+        { "label": "As fine as the screen", "set": { "scale": "0" } },
+        { "label": "1x, as the original", "set": { "scale": "1" } },
+        { "label": "2x", "set": { "scale": "2" } },
+        { "label": "3x", "set": { "scale": "3" } },
+        { "label": "4x", "set": { "scale": "4" } }
+      ],
+      "defaults": { "scale": "0" }
+    },
+    {
+      "id": "filter", "label": "Enlarging", "group": "Picture",
+      "help": "How the software renderer's picture is made larger.",
+      "choices": [
+        { "label": "Smooth", "set": { "filter": "linear" } },
+        { "label": "Sharp", "set": { "filter": "sharp" } },
+        { "label": "Hard pixels", "set": { "filter": "nearest" } }
+      ],
+      "defaults": { "filter": "linear" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Picture",
+      "help": "Wait for the screen, so that the picture does not tear.",
+      "choices": [
+        { "label": "Off", "set": { "vsync": "0" } },
+        { "label": "On", "set": { "vsync": "1" } }
+      ],
+      "defaults": { "vsync": "0" }
+    },
+    {
+      "id": "fixes", "label": "Repairs", "group": "Game",
+      "help": "Repairs bugs of the original that do not touch how the cars drive.",
+      "choices": [
+        { "label": "Off, as the original", "set": { "fixes": "0" } },
+        { "label": "On", "set": { "fixes": "1" } }
+      ],
+      "defaults": { "fixes": "0" }
+    },
+    {
+      "id": "rumble", "label": "Rumble", "group": "Game",
+      "help": "The controller shakes when your car hits something, lands or blows up.",
+      "choices": [
+        { "label": "Off", "set": { "rumble": "0" } },
+        { "label": "On", "set": { "rumble": "1" } }
+      ],
+      "defaults": { "rumble": "0" }
+    },
+    {
+      "id": "sound", "label": "Sound Volume", "group": "Sound",
+      "help": "In percent.",
+      "slider": { "key": "sound-volume", "min": 0, "max": 100, "step": 5, "format": "%g" },
+      "defaults": { "sound-volume": "100" }
+    },
+    {
+      "id": "musicvolume", "label": "Music Volume", "group": "Sound",
+      "help": "In percent.",
+      "slider": { "key": "music-volume", "min": 0, "max": 100, "step": 5, "format": "%g" },
+      "defaults": { "music-volume": "100" }
+    }
+  ],
+  "saves": ["{data}/data/menu", "{data}/hwmr.ini"],
+  "folders": {
+    "logs": [{ "path": "{data}/logs" }],
+    "pictures": [{ "path": "{data}/pictures" }]
+  },
+  "exit_codes": {
+    "20": "The folder DATA was not found in your copy of the game. Choose the folder of the installed game on the game's page: the one with HotWheels.exe and DATA in it."
+  },
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.35" },
+    "macos": { "version": "11" }
+  }
+}
