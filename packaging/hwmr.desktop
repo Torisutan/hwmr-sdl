@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hot Wheels Micro Racers with SDL
+Exec=hwmr
+Icon=hwmr
+Categories=Game;ArcadeGame;

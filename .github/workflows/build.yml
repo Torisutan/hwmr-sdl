@@ -1,15 +1,22 @@
+# Builds for every system. A tag like v1.2.3 also makes a release with them.
 name: build
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
 jobs:
   unix:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {name: linux-x64, os: ubuntu-24.04}
-          - {name: linux-arm64, os: ubuntu-24.04-arm}
-          - {name: linux-x86, os: ubuntu-24.04, options: -DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake -DSDL_UNIX_CONSOLE_BUILD=ON}
-          - {name: macos-arm64, os: macos-latest}
+          - {name: linux-x86_64, os: ubuntu-22.04, options: "-DCMAKE_EXE_LINKER_FLAGS='-static-libstdc++ -static-libgcc'", pack: true}
+          - {name: linux-aarch64, os: ubuntu-22.04-arm, options: "-DCMAKE_EXE_LINKER_FLAGS='-static-libstdc++ -static-libgcc'", pack: true}
+          - {name: linux-x86, os: ubuntu-24.04, options: "-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake -DSDL_UNIX_CONSOLE_BUILD=ON"}
+          - {name: macos-arm64, os: macos-latest, options: "-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0", pack: true}
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.name }}
     steps:
@@ -17,13 +24,18 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build gcc-multilib g++-multilib libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libegl-dev libgl-dev libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
+          sudo apt-get install -y ninja-build libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
+      - if: matrix.name == 'linux-x86'
+        run: sudo apt-get install -y gcc-multilib g++-multilib
       - if: runner.os == 'macOS'
         run: brew install ninja
       - run: cmake -S . -B build -G Ninja -DHWMR_FETCH_SDL=ON ${{ matrix.options }}
       - run: cmake --build build
-      - uses: actions/upload-artifact@v4
-        with: {name: "${{ matrix.name }}", path: build/hwmr}
+      - if: matrix.pack
+        run: packaging/pack.sh ${{ matrix.name }} build/hwmr "$(git describe --tags --always)"
+      - if: matrix.pack
+        uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.name }}", path: "dist/hwmr-sdl-*"}
   windows:
     strategy:
       fail-fast: false
@@ -37,8 +49,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
-        with: {msystem: "${{ matrix.system }}", install: "git ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-cmake ${{ matrix.prefix }}-ninja"}
+        with: {msystem: "${{ matrix.system }}", install: "git p7zip ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-cmake ${{ matrix.prefix }}-ninja"}
       - run: cmake -S . -B build -G Ninja -DHWMR_FETCH_SDL=ON -DCMAKE_EXE_LINKER_FLAGS=-static
       - run: cmake --build build
+      - run: strip build/hwmr.exe && packaging/pack.sh ${{ matrix.name }} build/hwmr.exe "$(git describe --tags --always)"
       - uses: actions/upload-artifact@v4
-        with: {name: "${{ matrix.name }}", path: build/hwmr.exe}
+        with: {name: "${{ matrix.name }}", path: "dist/hwmr-sdl-*"}
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [unix, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: dist, merge-multiple: true}
+      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file packaging/notes.md dist/hwmr-sdl-*
+        env:
+          GH_TOKEN: ${{ github.token }}
