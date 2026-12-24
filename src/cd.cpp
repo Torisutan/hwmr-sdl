@@ -79,21 +79,22 @@ bool CdPlayer::Close()
     return true;
 }
 
-/* After a pause it goes on where it was. */
+/* -1 = go on after a pause. */
 // FUNCTION: HOTWHEELS 0x0044e750
 bool CdPlayer::Play(short number)
 {
-    if (!paused)
+    if (number != -1)
         track = number;
     if (track == -1)
         return false;
-    if (paused) {
+    if (number == -1) {
         paused = false;
         soundLock();
         playing = music != NULL;
         soundUnlock();
         return true;
     }
+    paused = false;
     trackClose();
     if (!options.headless && options.musicVolume > 0) {
         std::string path = trackPath(track + 1);
