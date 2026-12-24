@@ -15,7 +15,7 @@
     {
       "id": "music",
       "label": "Music from your disc: a folder with track02 to track05 (.ogg or .wav)",
-      "help": "The music is on the disc as audio tracks and is not installed. The game also runs without it.",
+      "help": "The music is on the disc as audio tracks and is not installed. The game runs without it too.",
       "role": "other",
       "optional": true,
       "formats": [{ "type": "folder" }]
@@ -35,17 +35,17 @@
   "settings": [
     {
       "id": "window", "label": "Window", "group": "Picture",
-      "help": "Automatic is a window, and the whole screen from Big Picture mode. Alt+Enter changes it in the game.",
+      "help": "Automatic uses a window, or fullscreen from Big Picture mode. Alt+Enter toggles it in the game.",
       "choices": [
         { "label": "Automatic", "set": { "window": "auto" } },
         { "label": "Window", "set": { "window": "1" } },
-        { "label": "Whole screen", "set": { "window": "0" } }
+        { "label": "Fullscreen", "set": { "window": "0" } }
       ],
       "defaults": { "window": "auto" }
     },
     {
       "id": "hardware", "label": "Renderer", "group": "Picture",
-      "help": "Software is the original's picture in 256 colours. Hardware has all colours and higher resolutions. The game's own menu offers both too.",
+      "help": "Software looks like the original, with 256 colours. Hardware has full colour and higher resolutions.",
       "choices": [
         { "label": "As in the game's menu", "set": { "hardware": "menu" } },
         { "label": "Software", "set": { "hardware": "0" } },
@@ -54,41 +54,41 @@
       "defaults": { "hardware": "menu" }
     },
     {
-      "id": "aspect", "label": "Shape of the Picture", "group": "Picture",
-      "help": "Wide pictures show more at the sides in races. The menu stays 4:3.",
+      "id": "aspect", "label": "Aspect Ratio", "group": "Picture",
+      "help": "Wider shows more at the sides in races. Menus stay 4:3.",
       "choices": [
-        { "label": "4:3, as the original", "set": { "aspect": "4:3" } },
+        { "label": "4:3 (original)", "set": { "aspect": "4:3" } },
         { "label": "16:9", "set": { "aspect": "16:9" } },
         { "label": "16:10", "set": { "aspect": "16:10" } },
         { "label": "21:9", "set": { "aspect": "21:9" } },
-        { "label": "As the window", "set": { "aspect": "auto" } }
+        { "label": "Match window", "set": { "aspect": "auto" } }
       ],
       "defaults": { "aspect": "4:3" }
     },
     {
       "id": "smooth", "label": "Smooth Motion", "group": "Picture",
-      "help": "In races as many pictures as the screen can show, instead of 40 a second. Driving stays the same. Only with the hardware renderer.",
+      "help": "More than the original's 40 fps in races. The physics don't change. Needs the hardware renderer.",
       "choices": [
-        { "label": "Off, as the original", "set": { "smooth": "0" } },
+        { "label": "Off (original)", "set": { "smooth": "0" } },
         { "label": "On", "set": { "smooth": "1" } }
       ],
       "defaults": { "smooth": "0" }
     },
     {
-      "id": "perspective", "label": "Exact Surfaces", "group": "Picture",
-      "help": "Textures do not bend and nothing is missing close to the camera. Only with the hardware renderer.",
+      "id": "perspective", "label": "Perspective Correction", "group": "Picture",
+      "help": "Textures don't warp and there are no gaps near the camera. Needs the hardware renderer.",
       "choices": [
-        { "label": "Off, as the original", "set": { "perspective": "0" } },
+        { "label": "Off (original)", "set": { "perspective": "0" } },
         { "label": "On", "set": { "perspective": "1" } }
       ],
       "defaults": { "perspective": "0" }
     },
     {
       "id": "scale", "label": "Resolution", "group": "Picture",
-      "help": "Only with the hardware renderer: how many times finer than the resolution chosen in the game's menu.",
+      "help": "As a multiple of the resolution in the game's menu. Needs the hardware renderer.",
       "choices": [
-        { "label": "As fine as the screen", "set": { "scale": "0" } },
-        { "label": "1x, as the original", "set": { "scale": "1" } },
+        { "label": "Match screen", "set": { "scale": "0" } },
+        { "label": "1x (original)", "set": { "scale": "1" } },
         { "label": "2x", "set": { "scale": "2" } },
         { "label": "3x", "set": { "scale": "3" } },
         { "label": "4x", "set": { "scale": "4" } }
@@ -96,18 +96,28 @@
       "defaults": { "scale": "0" }
     },
     {
-      "id": "filter", "label": "Enlarging", "group": "Picture",
-      "help": "How the software renderer's picture is made larger.",
+      "id": "antialias", "label": "Anti-Aliasing", "group": "Picture",
+      "help": "Smooths jagged edges. Needs the hardware renderer.",
+      "choices": [
+        { "label": "Off", "set": { "antialias": "0" } },
+        { "label": "2x", "set": { "antialias": "2" } },
+        { "label": "4x", "set": { "antialias": "4" } }
+      ],
+      "defaults": { "antialias": "0" }
+    },
+    {
+      "id": "filter", "label": "Scaling Filter", "group": "Picture",
+      "help": "How the software renderer's picture is scaled up.",
       "choices": [
         { "label": "Smooth", "set": { "filter": "linear" } },
         { "label": "Sharp", "set": { "filter": "sharp" } },
-        { "label": "Hard pixels", "set": { "filter": "nearest" } }
+        { "label": "Pixels", "set": { "filter": "nearest" } }
       ],
       "defaults": { "filter": "linear" }
     },
     {
       "id": "vsync", "label": "V-Sync", "group": "Picture",
-      "help": "Wait for the screen, so that the picture does not tear.",
+      "help": "Prevents tearing.",
       "choices": [
         { "label": "Off", "set": { "vsync": "0" } },
         { "label": "On", "set": { "vsync": "1" } }
@@ -115,17 +125,17 @@
       "defaults": { "vsync": "0" }
     },
     {
-      "id": "fixes", "label": "Repairs", "group": "Game",
-      "help": "Repairs bugs of the original that do not touch how the cars drive.",
+      "id": "fixes", "label": "Bug Fixes", "group": "Game",
+      "help": "Fixes for bugs in the original game.",
       "choices": [
-        { "label": "Off, as the original", "set": { "fixes": "0" } },
+        { "label": "Off (original)", "set": { "fixes": "0" } },
         { "label": "On", "set": { "fixes": "1" } }
       ],
       "defaults": { "fixes": "0" }
     },
     {
       "id": "keys1", "label": "Keys, Player 1", "group": "Controls",
-      "help": "Keyboard keys only. The mouse drives too when one player plays.",
+      "help": "Keyboard keys only.",
       "bindings": {
         "separator": "|", "max": 1,
         "actions": [
@@ -157,7 +167,7 @@
     },
     {
       "id": "pad", "label": "Controller Buttons", "group": "Controls",
-      "help": "Controller buttons only. The left stick and the D-pad left and right always steer, Start leaves the race.",
+      "help": "The left stick and D-pad always steer, and Start quits the race.",
       "bindings": {
         "separator": "|", "max": 2,
         "actions": [
@@ -171,25 +181,25 @@
     },
     {
       "id": "deadzone", "label": "Dead Zone", "group": "Controls",
-      "help": "In percent. More, if the car steers by itself.",
+      "help": "In percent. Raise it if the car drifts by itself.",
       "slider": { "key": "dead-zone", "min": 0, "max": 90, "step": 5, "format": "%g" },
       "defaults": { "dead-zone": "25" }
     },
     {
-      "id": "sticksteering", "label": "Steering with the Stick", "group": "Controls",
-      "help": "In percent. Less turns the wheels less, more turns them sooner.",
+      "id": "sticksteering", "label": "Stick Sensitivity", "group": "Controls",
+      "help": "In percent.",
       "slider": { "key": "stick-steering", "min": 10, "max": 300, "step": 10, "format": "%g" },
       "defaults": { "stick-steering": "100" }
     },
     {
-      "id": "mousesteering", "label": "Steering with the Mouse", "group": "Controls",
+      "id": "mousesteering", "label": "Mouse Sensitivity", "group": "Controls",
       "help": "In percent.",
       "slider": { "key": "mouse-steering", "min": 10, "max": 300, "step": 10, "format": "%g" },
       "defaults": { "mouse-steering": "100" }
     },
     {
       "id": "rumble", "label": "Rumble", "group": "Controls",
-      "help": "The controller shakes when your car hits something, lands or blows up.",
+      "help": "When you hit something, land or blow up.",
       "choices": [
         { "label": "Off", "set": { "rumble": "0" } },
         { "label": "On", "set": { "rumble": "1" } }

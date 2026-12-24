@@ -53,6 +53,8 @@ bool optionSet(const char *name, const char *value)
                             SDL_SCALEMODE_LINEAR;
     else if (!strcmp(name, "scale"))
         options.scale = atoi(text);
+    else if (!strcmp(name, "antialias"))
+        options.antialias = atoi(text) >= 4 ? 4 : atoi(text) >= 2 ? 2 : 0;
     else if (!strcmp(name, "perspective"))
         options.perspective = readBool(value);
     else if (!strcmp(name, "aspect")) {
@@ -156,6 +158,8 @@ std::string optionGet(const char *name)
         return std::to_string(options.mouseSteering);
     if (!strcmp(name, "fixes"))
         return fixBugs ? "1" : "0";
+    if (!strcmp(name, "antialias"))
+        return std::to_string(options.antialias);
     if (!strcmp(name, "scale"))
         return std::to_string(options.scale);
     if (!strcmp(name, "sound-volume"))

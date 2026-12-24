@@ -135,6 +135,18 @@ int DDraw::RaceWidth(VideoMode *mode)
     return SDL_max((int)(mode->desc.dwHeight * aspect + 0.01f) & ~1, mode->desc.dwWidth);
 }
 
+/* The picture in the middle of the window. A width like 426 for 16:9 is rounded: then it fills the window, without thin black strips. */
+void DDraw::PlacePicture()
+{
+    SDL_RendererLogicalPresentation way = SDL_LOGICAL_PRESENTATION_LETTERBOX;
+    int w, h;
+
+    SDL_SetRenderTarget(renderer, NULL);
+    if (SDL_GetRenderOutputSize(renderer, &w, &h) && w > 0 && h > 0 && SDL_fabsf((float)width * h / ((float)height * w) - 1) < 0.01f)
+        way = SDL_LOGICAL_PRESENTATION_STRETCH;
+    SDL_SetRenderLogicalPresentation(renderer, width, height, way);
+}
+
 bool DDraw::SetMode(u_short w, u_short h, char bpp)
 {
     if (offscreen && temporary && w == width && h == height && bpp == format.dwRGBBitCount) {
@@ -154,7 +166,7 @@ bool DDraw::SetMode(u_short w, u_short h, char bpp)
     offscreen = (u_char *)calloc(h, pitch);
     temporary = (u_char *)calloc(h, pitch);
     if (renderer) {
-        SDL_SetRenderLogicalPresentation(renderer, w, h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+        PlacePicture();
         if (!hardware) {
             picture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
             if (!picture)
@@ -249,7 +261,7 @@ void DDraw::Present()
     SDL_RenderClear(renderer);
     if (hardware) {
         if (d3d && d3d->target)
-            SDL_RenderTexture(renderer, d3d->target, NULL, NULL);
+            SDL_RenderTexture(renderer, d3d->Shown(), NULL, NULL);
     } else if (picture) {
         uint32_t colors[256];
         void *data;
@@ -357,7 +369,7 @@ SDL_Surface *DDraw::HardwarePicture()
 
     if (!hardware || !d3d || !d3d->target)
         return NULL;
-    SDL_SetRenderTarget(renderer, d3d->target);
+    SDL_SetRenderTarget(renderer, d3d->Shown());
     read = SDL_RenderReadPixels(renderer, NULL);
     SDL_SetRenderTarget(renderer, NULL);
     return read;

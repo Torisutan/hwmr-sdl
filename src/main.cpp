@@ -120,6 +120,9 @@ static bool eventHandle(const SDL_Event *event)
         break;
     case SDL_EVENT_WINDOW_EXPOSED:
     case SDL_EVENT_WINDOW_RESIZED:
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        if (dd.renderer && dd.width)
+            dd.PlacePicture();
         if (!dd.active)
             dd.Present();
         break;

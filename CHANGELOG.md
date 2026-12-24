@@ -1,27 +1,36 @@
-# Changes
+# Changelog
+
+## 0.4.0 (unreleased)
+
+- Anti-aliasing for the hardware renderer (2x and 4x)
+- Races now render at exactly your screen's resolution. Before, 1080p and 4K could look blurry because the picture was scaled up
+- The picture adjusts when you resize the window or go fullscreen during a race
+- Fixed thin black bars at the sides in widescreen
+- Fixed jagged steps along some edges at high resolutions with perspective correction on
+- With bug fixes on, the black line at the right and bottom of the screen is gone
+- Clearer names for the settings, and a rewritten README
 
 ## 0.3.0 (2026-12-24)
 
-- The keys of both players and the buttons of the gamepads can be changed: F1 in the menu, then "Controls". RecompLauncher can change them too.
-- New settings for the controls: dead zone of the stick, how strongly stick and mouse steer, and strength of the rumble.
-- The page shows the buttons as they are written on the connected gamepad: Xbox, PlayStation or Nintendo Switch.
-- Gamepads whose layout SDL does not know can be set up too.
-- Without changes, the controls are the same as before.
+- Keys and gamepad buttons can be changed, in the game (F1, then Controls) or in RecompLauncher
+- New settings for dead zone, stick and mouse sensitivity, and rumble strength
+- Button names match your gamepad (Xbox, PlayStation or Switch)
+- Controllers that SDL doesn't recognise can be set up too
 
 ## 0.2.0 (2026-12-24)
 
-- A page with the options in the game: F1 in the menu, or the Back button of a gamepad. No need to write `hwmr.ini` by hand.
-- Smooth motion also covers trails, dust, flying pieces, skid marks and shock waves.
-- RecompLauncher finds the program in the Linux files.
+- Settings page in the game: press F1 in the menu, or Back on a gamepad
+- Smooth motion now includes tyre trails, dust, debris, skid marks and shock waves
+- Fixed RecompLauncher not finding the program in the Linux builds
 
 ## 0.1.0 (2026-12-24)
 
-The first release.
+First release.
 
-- The game runs on Windows, Linux and Mac, on 64-bit and ARM processors too, with SDL3 instead of DirectX. It plays as the original did.
-- Hardware renderer with all colours and in the resolution of the screen, and the original's software renderer.
-- Options for wide pictures, exact surfaces, smooth motion above 40 pictures a second, and repairs of bugs of the original.
-- Gamepads in races and in the menu, with rumble.
-- Music from `.ogg` or `.wav` files.
-- Support for RecompLauncher.
-- The back wheels of the player's car no longer vanish at the lower edge of the picture.
+- Runs on Windows, Linux and macOS, including 64-bit and ARM
+- Hardware renderer at your screen's resolution, plus the original software renderer
+- Widescreen, perspective correction, higher frame rates and bug fixes, all optional
+- Gamepad support with rumble
+- Music from `.ogg` or `.wav` files
+- RecompLauncher support
+- Fixed the player's back wheels disappearing at the bottom of the screen

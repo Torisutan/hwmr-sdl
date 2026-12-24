@@ -16,7 +16,10 @@ D3d::D3d(DDraw *owner)
     memset(textures, 0, sizeof(textures));
     maxPolyW = 2048;
     maxPolyH = 900;
-    scale = 1;
+    smaller[0] = smaller[1] = 0;
+    shownW = shownH = 0;
+    samples = wantedSamples = 1;
+    overlap = 0;
 }
 
 D3d::~D3d()
@@ -51,24 +54,74 @@ bool D3d::Create()
     return ok;
 }
 
+void D3d::WantedSize(int *w, int *h)
+{
+    int most = (int)SDL_GetNumberProperty(SDL_GetRendererProperties(owner->renderer), SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, 0);
+    SDL_FRect place;
+
+    if (most <= 0)
+        most = 8192;
+    if (options.scale > 0) {
+        *w = owner->width * options.scale;
+        *h = owner->height * options.scale;
+    } else {
+        /* each pixel of the window is one of the picture, so that nothing is blurred */
+        SDL_SetRenderTarget(owner->renderer, NULL);
+        SDL_GetRenderLogicalPresentationRect(owner->renderer, &place);
+        *w = SDL_max((int)SDL_roundf(place.w), owner->width);
+        *h = SDL_max((int)SDL_roundf(place.h), owner->height);
+    }
+    if (*w > most || *h > most) {
+        float less = SDL_min((float)most / *w, (float)most / *h);
+
+        *w = (int)(*w * less);
+        *h = (int)(*h * less);
+    }
+}
+
+static SDL_Texture *createTarget(SDL_Renderer *renderer, int w, int h)
+{
+    SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, w, h);
+
+    if (texture) {
+        SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_NONE);
+        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
+    }
+    return texture;
+}
+
+#define PIXELS_MAX (1 << 26)    /* 256 MB; more samples than fit are not taken */
+
 bool D3d::CreateDevice()
 {
-    int w, h;
+    int most = (int)SDL_GetNumberProperty(SDL_GetRendererProperties(owner->renderer), SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, 8192);
+    int i, n;
+    bool ok;
 
-    scale = options.scale;
-    if (scale <= 0) {
-        SDL_GetCurrentRenderOutputSize(owner->renderer, &w, &h);
-        scale = SDL_min(w / owner->width, h / owner->height);
-        scale = SDL_clamp(scale, 1, 8);
-    }
-    target = SDL_CreateTexture(owner->renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, owner->width * scale, owner->height * scale);
-    if (!target) {
+    ReleaseDevice();
+    WantedSize(&shownW, &shownH);
+    wantedSamples = SDL_max(options.antialias, 1);
+    for (samples = wantedSamples; samples >= 1; samples /= 2) {
+        if (samples > 1 && (shownW * samples > most || shownH * samples > most || (double)shownW * shownH * samples * samples > PIXELS_MAX))
+            continue;
+        target = createTarget(owner->renderer, shownW * samples, shownH * samples);
+        ok = target != 0;
+        for (i = 0, n = samples / 2; n >= 1; i++, n /= 2)
+            ok = ok && (smaller[i] = createTarget(owner->renderer, shownW * n, shownH * n));
+        if (ok)
+            break;
         logPrint("Hardware renderer", (char *)SDL_GetError());
-        return false;
+        ReleaseDevice();
     }
-    SDL_SetTextureBlendMode(target, SDL_BLENDMODE_NONE);
-    SDL_SetTextureScaleMode(target, SDL_SCALEMODE_LINEAR);
+    if (!target)
+        return false;
+    overlap = SDL_min(0.5f, (float)owner->height / shownH);         /* less than a pixel would show gaps */
     return Clear();
+}
+
+SDL_Texture *D3d::Shown()
+{
+    return smaller[1] ? smaller[1] : smaller[0] ? smaller[0] : target;
 }
 
 void D3d::ReleaseDevice()
@@ -76,16 +129,29 @@ void D3d::ReleaseDevice()
     if (target)
         SDL_DestroyTexture(target);
     target = 0;
+    for (int i = 0; i < 2; i++) {
+        if (smaller[i])
+            SDL_DestroyTexture(smaller[i]);
+        smaller[i] = 0;
+    }
 }
 
 bool D3d::Clear()
 {
+    SDL_Texture *all[3] = {target, smaller[0], smaller[1]};
+    int w, h, i;
+
     if (!target)
         return false;
-    SDL_SetRenderTarget(owner->renderer, target);
-    SDL_SetRenderClipRect(owner->renderer, NULL);
-    SDL_SetRenderDrawColor(owner->renderer, 0, 0, 0, 255);
-    SDL_RenderClear(owner->renderer);
+    WantedSize(&w, &h);
+    if (w != shownW || h != shownH || SDL_max(options.antialias, 1) != wantedSamples)
+        return CreateDevice();          /* the window has another size now */
+    for (i = 0; i < 3 && all[i]; i++) {
+        SDL_SetRenderTarget(owner->renderer, all[i]);
+        SDL_SetRenderClipRect(owner->renderer, NULL);
+        SDL_SetRenderDrawColor(owner->renderer, 0, 0, 0, 255);
+        SDL_RenderClear(owner->renderer);
+    }
     SDL_SetRenderTarget(owner->renderer, NULL);
     return true;
 }
@@ -94,13 +160,20 @@ bool D3d::BeginScene()
 {
     if (!SDL_SetRenderTarget(owner->renderer, target))
         return false;
-    SDL_SetRenderScale(owner->renderer, (float)scale, (float)scale);
+    SDL_SetRenderScale(owner->renderer, (float)(shownW * samples) / owner->width, (float)(shownH * samples) / owner->height);
     return true;
 }
 
 bool D3d::EndScene()
 {
+    SDL_Texture *from = target;
+
     SDL_SetRenderClipRect(owner->renderer, NULL);
+    for (int i = 0; i < 2 && smaller[i]; i++) {     /* each pixel is the middle of four */
+        SDL_SetRenderTarget(owner->renderer, smaller[i]);
+        SDL_RenderTexture(owner->renderer, from, NULL, NULL);
+        from = smaller[i];
+    }
     return SDL_SetRenderTarget(owner->renderer, NULL);
 }
 
@@ -132,7 +205,6 @@ static int Span(int a, int b)
 /* ---- primitives with exact corners ---- */
 
 #define MAX_CUTS 32
-#define OVERLAP 0.5f        /* pixels of the game by which solid surfaces are larger, so that no gaps are seen between them */
 
 typedef struct {
     float x, y, z;          /* before the division by z */
@@ -237,7 +309,7 @@ static int CutPlane(Corner *to, const Corner *from, int count, float px, float p
     return n;
 }
 
-/* Draw a triangle, cut off at the camera and a little outside of the view. */
+/* Draw a triangle, cut off at the camera and a little outside of the view. Solid ones are a pixel larger, so that no gaps are seen between them. */
 void D3d::DrawExact(SDL_Texture *texture, const ExactCorners *exact, const SDL_Vertex *v, int a, int b, int c, bool solid)
 {
     const float border = 4;
@@ -270,7 +342,7 @@ void D3d::DrawExact(SDL_Texture *texture, const ExactCorners *exact, const SDL_V
             error = SDL_max(error, EdgeError(corner[j], corner[(j + 1) % 3]));
         }
         if (solid)
-            Grow(p, OVERLAP);
+            Grow(p, overlap);
         for (cuts = 1; cuts < MAX_CUTS && error > 0.1f * cuts * cuts; cuts *= 2)
             ;
         DrawCut(owner->renderer, texture, corner[0], corner[1], corner[2], p, cuts);
@@ -312,6 +384,10 @@ void D3d::DrawPrim(void *prim)
         rect.y = p->code[0] & 0xfff;
         rect.w = (p->code[1] >> 12) & 0xfff;
         rect.h = p->code[1] & 0xfff;
+        if (fixBugs && rect.x + rect.w == owner->width - 1)     /* the cameras end one pixel too early */
+            rect.w++;
+        if (fixBugs && rect.y + rect.h == owner->height - 1)
+            rect.h++;
         view = rect;
         maxPolyW = rect.w * 2100 / 320;
         maxPolyH = rect.h * (fixBugs ? 2100 : 1000) / 240;

@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 changes=$(awk -v version="$1" '/^## /{on = $2 == version; next} on' CHANGELOG.md)
 [ -n "$changes" ] || { echo "CHANGELOG.md says nothing about $1" >&2; exit 1; }
-printf "## What is new\n%s\n\nEarlier versions: [CHANGELOG.md](https://github.com/Torisutan/hwmr-sdl/blob/main/CHANGELOG.md)\n\n## Download\n\n" "$changes"
+printf "## Changes\n%s\n\n[Older versions](https://github.com/Torisutan/hwmr-sdl/blob/main/CHANGELOG.md)\n\n## Downloads\n\n" "$changes"
 cat packaging/notes.md

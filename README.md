@@ -1,148 +1,152 @@
-# Hot Wheels Micro Racers with SDL
+# Hot Wheels Micro Racers SDL
 
-A port of the PC game *Hot Wheels Micro Racers* (January 2000) to SDL3, made from the source of
-[HWMR-decomp](https://github.com/Torisutan/HWMR-decomp). It needs the files of the original game; none are included.
+An SDL3 port of *Hot Wheels Micro Racers*, the PC game from January 2000. It's based on my decompilation,
+[HWMR-decomp](https://github.com/Torisutan/HWMR-decomp), and runs natively on Windows, Linux and macOS.
 
-The game plays as the original did. Everything new is an option.
-
-## Features
-
-- **Runs on today's computers:** Windows, Linux, Steam Deck and Mac, without DirectX or a CD in the drive
-- **Sharp picture:** in the resolution of the screen with the hardware renderer, or the original's software picture in 256 colours
-- **Wide pictures:** 16:9, 16:10, 21:9 or the shape of the window show more of the track at the sides
-- **Smooth motion:** as many pictures as the screen can show instead of 40 a second, while driving and times stay the same
-- **Exact surfaces:** textures do not bend, and nothing is missing close to the camera
-- **Gamepads:** in races and in the menu, with rumble, and with the names of the buttons as on your gamepad
-- **Your own controls:** change keys and buttons, dead zone, and how strongly stick and mouse steer
-- **Options in the game:** F1 in the menu, no files to edit
-- **Two players** on one screen, as in the original, with keyboard, mouse and gamepads
-- **Repairs** of bugs of the original, for those who want them
-- **RecompLauncher:** installs and updates the port, and has its options on the page of the game
-
-What is new in each version is in [CHANGELOG.md](CHANGELOG.md).
+You need your own copy of the game. There are no game files in this repo.
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-## How to play
+## What it does
 
-1. You need the files of an installed copy of the game: the folder with `HotWheels.exe` and `DATA` in it. On Linux and Mac, Wine can install it from
-   the disc.
-2. Get the file for your system from the [releases](https://github.com/Torisutan/hwmr-sdl/releases), or build it yourself (below).
-3. Put the program into that folder and start it, or say where the folder is: `hwmr --data=/path/to/game`.
+By default it plays and looks like the original. These are all optional:
 
-With [RecompLauncher](https://recomplauncher.com), choose the folder of the game there; it starts the game and has all options on the game's page.
-Everything the game writes then stays in the launcher's folder for it.
+- widescreen and ultrawide (16:10, 16:9, 21:9 or whatever your window is)
+- rendering at your screen's resolution, with anti-aliasing
+- higher frame rates. The original is locked to 40 fps; the physics still run at 40, so the driving is the same
+- perspective-correct textures, so the ground no longer warps near the camera
+- gamepad support, including menus and rumble
+- rebindable keys and buttons, dead zone and steering sensitivity
+- fixes for some of the original's bugs
 
-## Build
+Press F1 in the menu to change them. Split screen for two players works as before, and the old software renderer is still there.
 
-CMake 3.16, a C and C++ compiler (GCC, Clang or Visual C++) and SDL 3 are needed. libvorbisfile is optional, for music as OGG files.
+See [CHANGELOG.md](CHANGELOG.md) for what changed between versions.
+
+## Getting it running
+
+1. Install the game from your disc. On Linux or a Mac you can do that with Wine. You want the folder with `HotWheels.exe` and `DATA` in it.
+2. Download a [release](https://github.com/Torisutan/hwmr-sdl/releases) for your system.
+3. Put the program in that folder and run it, or run `hwmr --data=/path/to/game`.
+
+It's also set up for [RecompLauncher](https://recomplauncher.com): pick your game folder there and change the settings on the game's page.
+
+I haven't been able to try the Mac version on a real Mac yet. If you do, please open an issue and tell me how it went.
+
+### Music
+
+The music was on the CD as audio tracks, so it isn't in the installed game and usually not in an `.iso` either. Rip tracks 2 to 5 as `track02` to
+`track05` (`.ogg` or `.wav`) and put them in a folder called `music` next to `DATA`. Without them you just get no music.
+
+## Controls
+
+| | Player 1 | Player 2 | Gamepad |
+|---|---|---|---|
+| Gas | Up | T | A or right trigger |
+| Brake | Down | G | X or left trigger |
+| Steer | Left, Right | F, H | left stick or D-pad |
+| Extra push | Right Shift | Left Shift | B or right shoulder |
+| Camera | Right Ctrl | Left Ctrl | Y or left shoulder |
+| Quit the race | Esc | Esc | Start |
+
+The gamepad buttons are Xbox names; on other pads it's the button in the same position. In single player the first gamepad works alongside the
+keyboard, and so does the mouse (left button gas, right brake, both for the extra push, middle for the camera). For two players, pick who uses what
+in the options menu.
+
+To rebind things, press F1 in the menu (Back on a gamepad) and go to Controls. Steering and Start on the gamepad are fixed.
+
+## Settings
+
+Settings from the F1 page are saved to `hwmr.ini`. You can edit that file yourself (`name=value`) or pass the same settings on the command line
+(`--name=value`). The command line wins, and those settings get a `*` on the F1 page.
+
+`hwmr.ini`, your saves and the log are in:
+
+- Windows: `%APPDATA%\hwmr-sdl`
+- Linux: `~/.local/share/hwmr-sdl`
+- macOS: `~/Library/Application Support/hwmr-sdl`
+
+The game folder itself is never written to. Alt+Enter toggles fullscreen.
+
+| Setting | |
+|---|---|
+| `data` | folder that contains `DATA` |
+| `user` | where to keep settings and saves instead of the folders above |
+| `music` | folder with the music |
+| `window` | run in a window. `size=960x720` sets its size |
+| `hardware` | 1 for the hardware renderer, 0 for the software one. If not set, the game's own "3D hardware" option decides |
+| `aspect` | aspect ratio in races: `16:9`, any other ratio up to 2.4:1, or `auto` to follow the window. Menus stay 4:3 |
+| `vsync` | V-sync |
+| `filter` | how the software renderer's picture is scaled up: `linear`, `sharp` or `nearest` |
+| `sound-volume`, `music-volume` | 0 to 100 |
+| `key1-gas`, `key1-brake`, `key1-left`, `key1-right`, `key1-push`, `key1-camera` | keys for player 1. Player 2 is `key2-...` |
+| `pad-gas`, `pad-brake`, `pad-push`, `pad-camera` | gamepad buttons |
+| `dead-zone` | stick dead zone in percent, default 25 |
+| `stick-steering`, `mouse-steering` | steering sensitivity in percent, 10 to 300 |
+| `rumble`, `rumble-strength` | rumble on or off, and how strong (0 to 100) |
+| `fixes` | bug fixes, see below |
+| `renderer` | force an SDL render driver, e.g. `vulkan` or `opengl` |
+| `log` | more log output |
+
+These need the hardware renderer:
+
+| Setting | |
+|---|---|
+| `scale` | render at N times the game's resolution. 0 (default) matches your screen |
+| `antialias` | 2 or 4. Renders at 2 or 4 times the size in each direction and scales down. Drops to 2 if 4 would take too much memory, which it does at 4K |
+| `perspective` | perspective-correct textures. Also closes the gaps between polygons and near the camera |
+| `smooth` | draw as many frames as your screen can show |
+
+Keys are named by their position on a US keyboard, for example `key1-gas=W` or `key1-push=Right Shift`. Plain `Shift`, `Ctrl` or `Alt` means either one.
+Leave it empty for no key. Buttons are `A`, `B`, `X`, `Y`, `LB`, `RT` and so on, and you can give more than one: `pad-gas=A|RT`. Controllers that SDL
+doesn't recognise use `Button 1`, `Button 2`, ...
+
+### Bug fixes
+
+`fixes=1` turns these on. None of them change how the cars drive, except that yours no longer gets slightly faster or slower with every race.
+
+- wrong normals on reflections
+- holes in surfaces close to the camera, and polygons missing behind it or at the screen edge
+- skid marks floating above the ground
+- broken-off car parts hanging in the air, or with the wrong texture
+- the first dust puff staying in use after a race
+- black line at the right and bottom of the screen (hardware renderer)
+
+With the hardware renderer it also turns on `perspective`. [BUGS.md](BUGS.md) has all the bugs I found in the original.
+
+## Building
+
+You need CMake 3.16 or newer, a C/C++ compiler (GCC, Clang or MSVC) and SDL3. libvorbisfile is optional and only used for `.ogg` music.
 
     cmake -S . -B build
     cmake --build build
 
-- Without SDL 3 on the computer: `-DHWMR_FETCH_SDL=ON` downloads and builds it, and Ogg Vorbis.
-- `packaging/pack.sh` makes the files of a release; a tag like `v1.2.3` on GitHub does it for all systems, with the text for it from `CHANGELOG.md`.
-- 32-bit x86 on 64-bit Linux: `-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`.
-- With checks for memory errors: `-DHWMR_SANITIZE=ON`.
+No SDL3 installed? Add `-DHWMR_FETCH_SDL=ON` and CMake downloads and builds it. For a 32-bit build on 64-bit Linux use
+`-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`, and `-DHWMR_SANITIZE=ON` turns on the sanitizers.
 
-## Options
+Release files are made by `packaging/pack.sh`. Pushing a tag like `v1.2.3` builds them for every system and publishes them with that version's
+section from `CHANGELOG.md`.
 
-Upper and lower case in file names do not matter. Settings, best times and `logs/hwmr.log` go to the user's own folder, never to that of the game:
-`%APPDATA%\hwmr-sdl` on Windows, `~/.local/share/hwmr-sdl` on Linux, `~/Library/Application Support/hwmr-sdl` on a Mac, or the one `user` names.
-Alt+Enter changes between window and whole screen.
-
-Options stand on the command line as `--name=value`, or as `name=value` in `hwmr.ini` in the user's folder:
-
-| Option | Meaning |
-|---|---|
-| `data` | folder with `DATA` |
-| `user` | folder for settings, best times and pictures |
-| `music` | folder with the music |
-| `window`, `size=960x720` | a window, and its size |
-| `hardware` | begin with the hardware renderer, `hardware=0` with that of the original; otherwise as chosen in the menu |
-| `vsync` | wait for the screen |
-| `filter` | how the picture is enlarged: `nearest`, `sharp` or `linear` |
-| `scale` | with the hardware renderer: pixels for one of the game, 0 = as many as fit |
-| `aspect` | shape of the picture in a race: `16:9`, another ratio up to 2.4:1, or `auto` for that of the window. More is seen at the sides. The menu stays 4:3 |
-| `perspective` | with the hardware renderer: exact corners. Textures do not bend, nothing is missing close to the camera, no gaps between surfaces |
-| `smooth` | with the hardware renderer: as many pictures in a race as the screen can show, instead of 40 a second. The game itself still runs at its 40 steps, so driving and times stay the same |
-| `renderer` | SDL's driver, for example `vulkan` or `opengl` |
-| `sound-volume`, `music-volume` | in percent |
-| `key1-gas`, `key1-brake`, `key1-left`, `key1-right`, `key1-push`, `key1-camera` | keys of the first player, see below; `key2-...` those of the second |
-| `pad-gas`, `pad-brake`, `pad-push`, `pad-camera` | buttons of the gamepads |
-| `rumble` | the gamepad shakes when the car hits something, lands or blows up |
-| `rumble-strength` | in percent |
-| `dead-zone` | percent of the way of a stick that does not count yet, 25 by default |
-| `stick-steering`, `mouse-steering` | how strongly they steer, 100 percent by default, from 10 to 300 |
-| `fixes` | repair bugs of the original, see below |
-| `log` | say what happens |
-
-The hardware renderer is chosen in the menu of the game, as "Direct3D" was.
-
-Most of them can be changed in the game too: F1, or the Back button of a gamepad, opens a page with them over the menu, not during a race. It writes to
-`hwmr.ini`. What stands on the command line is marked with `*`, because it counts again at the next start.
-
-### Music
-
-The original played the audio tracks of its CD. Copy them from the disc as `track02` to `track05` (`.wav` or `.ogg`) into `music` beside `DATA`
-or in the user's folder. An `.iso` file does not contain them. Without them the game runs without music.
-
-### Keys
-
-| | First player | Second player |
-|---|---|---|
-| Gas, brake | up, down | T, G |
-| Steer | left, right | F, H |
-| Extra push | right Shift | left Shift |
-| Camera | right Ctrl | left Ctrl |
-
-F1 in the menu, then "Controls", changes them, the buttons of the gamepads, the dead zone and how strongly stick and mouse steer. In `hwmr.ini` a key has its English name by its place on a US
-keyboard, for example `key1-gas=W` or `key1-push=Right Shift`; `Shift`, `Ctrl` and `Alt` mean either side, and nothing after the `=` means no key.
-Esc always leaves the race. With one player the mouse drives too: left button gas, right brake, both together extra push, middle camera.
-
-### Gamepads
-
-With one player the first gamepad works beside the keyboard; for two, choose the devices in the menu. Left stick or cross: steer. South or right
-trigger: gas. West or left trigger: brake. East or right shoulder: extra push. North or left shoulder: camera. Start: leave the race.
-
-All but steering and Start can be changed. In `hwmr.ini` the buttons have the names of an Xbox gamepad by their place, so `A` is the lower one of the
-four on every gamepad, and `|` stands between several: `pad-gas=A|RT`. Devices whose layout SDL does not know have `Button 1` and so on.
-
-In the menu: cross or left stick to choose, south to confirm, east to go back, Back button for more options.
-
-### Repairs
-
-`fixes` changes only what does not touch the handling of the cars:
-
-- reflections use the right normals
-- holes in surfaces close to the camera are closed
-- skid marks stay on the ground
-- broken-off pieces do not hang in the air, and show the right part of the picture
-- the player's car does not get slower or faster with every race
-- the first puff of dust is free again in the next race
-- surfaces that reach behind the camera, and things at the edge of the picture, are not left out
-- the hardware renderer draws as with `perspective`, and so does not leave out large surfaces near the camera
-
-`BUGS.md` lists what is known about the original.
-
-## Test
-
-`--script` plays keys from a file, with a clock that goes on by the same step in every frame. `--record=file` writes such a file while somebody
-plays. `--headless` needs no screen. `--hash=file` writes a line for every frame, so that two builds can be compared:
+## Testing
 
     tests/run.py --data /path/to/game build/hwmr
 
-All builds have to agree in every pixel. After a change that is meant to be seen, `--update` writes the new results.
+This replays recorded races without a window and compares every frame with the expected result. Every build has to match to the pixel. If you changed
+something on purpose, `--update` saves the new results.
+
+To record your own, play with `--record=file` and replay it with `--script=file`. `--headless` runs without a window and `--hash=file` writes one line
+per frame.
 
 ## Source
 
-The names of functions and files are those of the decompilation, and most of the code is the same. New are `port.cpp` (options, files, clock,
-scripts), `ddraw.cpp`, `d3d.cpp`, `input.cpp`, `mixer.cpp`, `cd.cpp`, `music.cpp` (SDL instead of DirectX), `span.c` (was assembler) and `state.c`.
+Most of the code is the decompilation, with the same function and file names. `port.cpp`, `page.cpp`, `controls.cpp`, `smooth.cpp`, `ddraw.cpp`,
+`d3d.cpp`, `input.cpp`, `mixer.cpp`, `cd.cpp` and `music.cpp` are new or rewritten for SDL, `span.c` replaces the original's assembler, and `state.c`
+is for the tests.
 
-What to keep in mind when changing it:
+A few things that will bite you if you change it:
 
-- Structures of the files have fixed sizes and offsets, in `include/load.h`. Those with pointers are made from them.
-- `u_long` has 32 bits everywhere. Primitives are linked by offsets, not addresses.
-- Floating point numbers become integers only through `FTOI()`; processors differ in what they make of numbers out of range.
-- Random numbers must not be asked for twice in one expression; the order differs between compilers.
-- The options for the compiler in `CMakeLists.txt` are needed: signed `char`, overflow that wraps, no contracted floating point.
+- Structs that are read from files have fixed sizes and offsets (`include/load.h`). The ones with pointers are built from them after loading.
+- `u_long` is always 32 bits. Primitives are linked by offset, not by address.
+- Only convert floats to integers with `FTOI()`. CPUs disagree about out-of-range values.
+- Never call the random number function twice in one expression. Compilers disagree about the order.
+- Keep the compiler flags in `CMakeLists.txt`: signed `char`, wrapping overflow, no contracted floating point.

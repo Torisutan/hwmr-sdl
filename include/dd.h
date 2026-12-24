@@ -27,6 +27,8 @@ public:
     bool Create();
     bool CreateDevice();            /* the picture that is drawn into */
     void ReleaseDevice();
+    void WantedSize(int *w, int *h);        /* what the window needs, without "antialias" */
+    SDL_Texture *Shown();           /* the finished picture */
     bool BeginScene();
     bool EndScene();
     bool Clear();
@@ -38,12 +40,16 @@ public:
 
     DDraw *owner;
     SDL_Texture *target;
+    SDL_Texture *smaller[2];        /* with "antialias": half of the size each time */
     D3dTexture *textures[MAX_TEXTURES];
     unsigned blendModes[4];         /* by the semi-transparency rate; the last is for none */
     SDL_Rect view;                  /* the part of the picture that is drawn */
     int maxPolyW;                   /* larger polygons are not drawn */
     int maxPolyH;
-    int scale;                      /* pixels of the target for one of the game */
+    int shownW, shownH;             /* pixels of the finished picture */
+    int samples;                    /* the target has so many times more in each direction: 1, 2 or 4 */
+    int wantedSamples;
+    float overlap;                  /* see DrawExact */
 };
 
 typedef struct {
@@ -69,6 +75,7 @@ public:
     void ReleaseSurfaces();
     VideoMode *FindMode(int size, bool hardware);
     int RaceWidth(VideoMode *mode);  /* its width in a race, by the option "aspect"; the menu is always 4:3 */
+    void PlacePicture();
     bool SetMode(u_short w, u_short h, char bpp);
     bool SetPalette();
     void ClearPalette();

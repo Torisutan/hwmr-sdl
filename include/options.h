@@ -14,6 +14,7 @@ typedef struct {
     char renderer[32];          /* of SDL; empty = the best one */
     SDL_ScaleMode scaleMode;    /* how the software renderer's picture is enlarged */
     int scale;                  /* pixels for one of the game with the hardware renderer; 0 = as many as fit */
+    int antialias;              /* 0, 2 or 4: how many times finer it is drawn in each direction, against jagged edges */
     bool perspective;           /* right perspective of textures with the hardware renderer */
     float aspect;               /* width / height of the picture in a race, or one of these: */
 #define ASPECT_ORIGINAL 0

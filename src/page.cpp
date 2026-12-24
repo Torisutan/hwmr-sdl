@@ -36,23 +36,24 @@ typedef struct {
 
 /* The names and texts are close to those of recomplauncher.json, the values are the same. */
 static const Row rows[] = {
-    {"window", "Window", "Alt+Enter does the same.", NULL, {{"Whole screen", "0"}, {"Window", "1"}}},
-    {"hardware", "3D hardware", "The same as the 3D switch in the options of the game.", NULL, NO_YES},
-    {"aspect", "Shape of the picture", "Wide ones show more at the sides. From the next race.", "4:3",
-     {{"4:3", "4:3"}, {"16:10", "16:10"}, {"16:9", "16:9"}, {"21:9", "21:9"}, {"As the window", "auto"}}},
-    {"smooth", "Smooth motion", "As many pictures as the screen can show. For 3D hardware.", "0", NO_YES},
-    {"perspective", "Exact surfaces", "Textures do not bend. For 3D hardware. From the next race.", "0", NO_YES},
-    {"scale", "Resolution", "For 3D hardware. From the next race.", "0",
-     {{"As the screen", "0"}, {"1x", "1"}, {"2x", "2"}, {"3x", "3"}, {"4x", "4"}}},
-    {"filter", "Enlarging", "How the picture without 3D hardware is made larger.", "linear",
-     {{"Smooth", "linear"}, {"Sharp", "sharp"}, {"Hard pixels", "nearest"}}},
-    {"vsync", "Wait for the screen", "The picture does not tear. Smooth motion always waits.", "0", NO_YES},
+    {"window", "Display", "Alt+Enter does the same.", NULL, {{"Fullscreen", "0"}, {"Window", "1"}}},
+    {"hardware", "3D hardware", "Same as the 3D switch in the game's own options.", NULL, NO_YES},
+    {"aspect", "Aspect ratio", "Wider shows more at the sides. From the next race.", "4:3",
+     {{"4:3", "4:3"}, {"16:10", "16:10"}, {"16:9", "16:9"}, {"21:9", "21:9"}, {"Match window", "auto"}}},
+    {"smooth", "Smooth motion", "More than 40 fps. Needs 3D hardware.", "0", NO_YES},
+    {"perspective", "Perspective fix", "Textures don't warp. Needs 3D hardware. From the next race.", "0", NO_YES},
+    {"scale", "Resolution", "Needs 3D hardware. From the next race.", "0",
+     {{"Match screen", "0"}, {"1x", "1"}, {"2x", "2"}, {"3x", "3"}, {"4x", "4"}}},
+    {"antialias", "Anti-aliasing", "Smooths jagged edges. Needs 3D hardware.", "0", {{"Off", "0"}, {"2x", "2"}, {"4x", "4"}}},
+    {"filter", "Scaling", "How the picture is scaled up without 3D hardware.", "linear",
+     {{"Smooth", "linear"}, {"Sharp", "sharp"}, {"Pixels", "nearest"}}},
+    {"vsync", "V-sync", "Prevents tearing. Always on with smooth motion.", "0", NO_YES},
     {"sound-volume", "Sound volume", "", "100", {}},
     {"music-volume", "Music volume", "", "100", {}},
-    {"rumble", "Rumble", "The gamepad shakes when the car hits something.", "0", NO_YES},
-    {"fixes", "Repairs", "Of bugs, not of how cars drive. From the next race.", "0", NO_YES},
-    {NULL, "Controls ...", "Keys, buttons of the gamepad, steering.", NULL, {}},
-    {NULL, "Defaults", "For all but the window and the 3D hardware.", NULL, {}},
+    {"rumble", "Rumble", "When you hit something, land or blow up.", "0", NO_YES},
+    {"fixes", "Bug fixes", "For bugs in the original game. From the next race.", "0", NO_YES},
+    {NULL, "Controls ...", "Keys, gamepad buttons, steering.", NULL, {}},
+    {NULL, "Defaults", "Resets everything except display and 3D hardware.", NULL, {}},
     {NULL, "Close", "", NULL, {}}
 };
 
@@ -67,7 +68,7 @@ static const Row rows[] = {
 #define TOP 24
 #define BOTTOM 446
 #define FIRST_ROW 64
-#define ROW_H 22
+#define ROW_H 21
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
@@ -85,16 +86,16 @@ static bool waiting;            /* until all keys are up, before the page looks 
 #define GRID_LEFT 174
 #define COLUMN_W 131
 #define CELL_LETTERS 15
-static const char *const gridLabels[GRID_ROWS] = {"Gas", "Brake", "Left", "Right", "Push", "Camera", "Dead zone of the stick", "Steering with the stick",
-                                                   "Steering with the mouse", "Strength of the rumble", "Defaults", "Back"};
+static const char *const gridLabels[GRID_ROWS] = {"Gas", "Brake", "Left", "Right", "Push", "Camera", "Stick dead zone", "Stick sensitivity",
+                                                   "Mouse sensitivity", "Rumble strength", "Defaults", "Back"};
 static const struct {
     const char *name, *help;
     int from, to, step, first;
 } sliders[SLIDERS] = {
-    {"dead-zone", "More, if the car steers by itself. Less, if it reacts late.", 0, 90, 5, 25},
-    {"stick-steering", "Less turns the wheels less, more turns them sooner.", 10, 300, 10, 100},
-    {"mouse-steering", "How far the wheels turn when the mouse moves.", 10, 300, 10, 100},
-    {"rumble-strength", "Rumble itself is switched on on the page before.", 0, 100, 10, 100}
+    {"dead-zone", "Raise it if the car drifts by itself.", 0, 90, 5, 25},
+    {"stick-steering", "How far the wheels turn with the stick.", 10, 300, 10, 100},
+    {"mouse-steering", "How far the wheels turn with the mouse.", 10, 300, 10, 100},
+    {"rumble-strength", "Rumble has to be on, see the previous page.", 0, 100, 10, 100}
 };
 static bool gridOpen;
 static int gridRow, gridColumn;
@@ -533,28 +534,28 @@ static void gridDraw(SDL_Renderer *renderer)
         }
     }
     if (saveFailed)
-        help = "hwmr.ini could not be written.";
+        help = "Could not write hwmr.ini.";
     else if (capturing)
-        help = gridColumn == 2 ? "Press the new button. Start or Esc: leave it." : "Press the new key. Esc: leave it.";
+        help = gridColumn == 2 ? "Press a button. Start or Esc to cancel." : "Press a key. Esc to cancel.";
     else if (gridRow < ACTIONS && steersAlways(gridRow, gridColumn))
-        help = "The left stick and the D-pad always steer.";
+        help = "The left stick and D-pad always steer.";
     else if (gridRow < ACTIONS && optionFixed(controlName(gridColumn, gridRow).c_str()))
-        help = "* The command line sets this again at the next start.";
+        help = "* Set on the command line, so it comes back next time.";
     else if (gridRow < ACTIONS && gridColumn == 2 && !joystickCount)
         help = "Connect a gamepad to change its buttons.";
     else if (gridRow < ACTIONS)
-        help = "If something else has the new one, it gets the old one.";
+        help = "If it is already in use, the two are swapped.";
     else if (isSlider(gridRow))
-        help = optionFixed(sliders[gridRow - ACTIONS].name) ? "* The command line sets this again at the next start." : sliders[gridRow - ACTIONS].help;
+        help = optionFixed(sliders[gridRow - ACTIONS].name) ? "* Set on the command line, so it comes back next time." : sliders[gridRow - ACTIONS].help;
     else if (gridRow == GRID_DEFAULTS)
-        help = "Everything on this page as at the beginning.";
+        help = "Resets everything on this page.";
     SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
     small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 14, help);
     SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
-    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 32, "With one player the mouse drives too: left button gas,");
-    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 44, "right brake, both push, middle camera.");
-    small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: choose   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": change   " +
-          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": back   Del: none" : "Arrows: choose   Enter: change   Delete: none   Esc: back");
+    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 32, "In single player you can also use the mouse: left is gas,");
+    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 44, "right is brake, both is push, middle is camera.");
+    small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: select   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": change   " +
+          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": back   Del: clear" : "Arrows: select   Enter: change   Delete: clear   Esc: back");
 }
 
 void pageDraw(SDL_Renderer *renderer)
@@ -610,12 +611,12 @@ void pageDraw(SDL_Renderer *renderer)
         value = "< " + value + " >";
         text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 5, value.c_str());
     }
-    help = saveFailed ? "hwmr.ini could not be written." :
-           rows[row].name && optionFixed(rows[row].name) ? "* The command line sets this again at the next start." : rows[row].help;
+    help = saveFailed ? "Could not write hwmr.ini." :
+           rows[row].name && optionFixed(rows[row].name) ? "* Set on the command line, so it comes back next time." : rows[row].help;
     SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
     SDL_SetRenderScale(renderer, 1, 1);
     SDL_RenderDebugText(renderer, LEFT + 14, FIRST_ROW + ROWS * ROW_H + 14, help);
     SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
-    small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: choose, change   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": next   " +
-          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": close" : "Arrows: choose, change   Enter: next   Esc: close");
+    small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: select, change   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": next   " +
+          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": close" : "Arrows: select, change   Enter: next   Esc: close");
 }
