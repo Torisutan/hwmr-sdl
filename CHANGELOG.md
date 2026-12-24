@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-24)
 
 - Anti-aliasing for the hardware renderer (2x and 4x)
 - Custom textures: export the originals as PNG, edit or upscale them, and put them in the `textures` folder
