@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include "input.h"
 #include "options.h"
+#include "controls.h"
 #include "dd.h"
 
 #define KEY_DELAY 300       /* ms until a held key repeats */
@@ -73,12 +74,55 @@ struct InputDevice {
 
 /* The devices as the events left them. What was pressed and let go between two frames still counts for one. */
 static bool keyDown[256], keyTapped[256];
+static bool driveDown[256], driveTapped[256];   /* the same without what gamepadKey does, for driving */
+static bool drive[256];
 static bool buttonDown[3], buttonTapped[3];
 static bool releaseLeft, releaseRight;
 static int moveX;
 static SDL_JoystickID joysticks[JOYSTICKS];
 static SDL_Gamepad *listened[JOYSTICKS];        /* open all the time, because only open ones send events */
+static SDL_Joystick *listenedPlain[JOYSTICKS]; /* .. those without a known layout */
 static InputDevice devices[PLAYERS];
+static int capture;             /* CAPTURE_ */
+static bool captureDone;
+static int captureKey;
+static Buttons captureButtons;
+
+void captureStart(int what)
+{
+    capture = what;
+    captureDone = false;
+}
+
+bool captured(int *key, Buttons *buttons)
+{
+    if (!captureDone)
+        return false;
+    *key = captureKey;
+    *buttons = captureButtons;
+    captureStart(CAPTURE_NONE);
+    return true;
+}
+
+static void captureEnd(int what, int key, Uint32 gamepad, Uint32 joystick)
+{
+    if (capture != what || captureDone)
+        return;
+    captureDone = true;
+    captureKey = key;
+    captureButtons.gamepad = gamepad;
+    captureButtons.joystick = joystick;
+}
+
+SDL_Gamepad *gamepadFirst(void)
+{
+    int i;
+
+    for (i = 0; i < JOYSTICKS; i++)
+        if (listened[i])
+            return listened[i];
+    return NULL;
+}
 
 /* DIK_ codes by the scan codes of SDL. */
 static int keyCode(SDL_Scancode code)
@@ -123,13 +167,33 @@ static int keyCode(SDL_Scancode code)
     return 0;
 }
 
-void inputKey(int key, int down)
+SDL_Scancode keyScancode(int key)
+{
+    int i;
+
+    for (i = 1; i < SDL_SCANCODE_COUNT; i++)
+        if (keyCode((SDL_Scancode)i) == key)
+            return (SDL_Scancode)i;
+    return SDL_SCANCODE_UNKNOWN;
+}
+
+static void keySet(int key, bool down)
 {
     if (keyDown[key] != (down != 0))
         portRecord(down ? "down" : "up", keyNames[key], 0, 0);
     keyDown[key] = down != 0;
     if (down)
         keyTapped[key] = true;
+}
+
+void inputKey(int key, int down)
+{
+    keySet(key, down != 0);
+    driveDown[key] = down != 0;
+    if (down) {
+        driveTapped[key] = true;
+        captureEnd(CAPTURE_KEY, key, 0, 0);
+    }
 }
 
 void inputMouse(int x, int y, int dx, int dy)
@@ -183,7 +247,7 @@ void inputRelease(void)
     int i;
 
     for (i = 0; i < 256; i++)
-        if (keyDown[i])
+        if (keyDown[i] || driveDown[i])
             inputKey(i, false);
     for (i = 0; i < 3; i++)
         if (buttonDown[i])
@@ -211,7 +275,7 @@ static void gamepadKey(int button, bool down)
         if (buttons[i].button != button || down == held[i] || down && race && !buttons[i].race)
             continue;
         held[i] = down;
-        inputKey(buttons[i].key, down);
+        keySet(buttons[i].key, down);
     }
 }
 
@@ -260,11 +324,21 @@ void inputEvent(const SDL_Event *event)
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
     case SDL_EVENT_GAMEPAD_BUTTON_UP:
+        if (e.gbutton.down && buttonUsable(e.gbutton.button))
+            captureEnd(CAPTURE_BUTTON, KEY_NONE, 1u << e.gbutton.button, 0);
         gamepadKey(e.gbutton.button, e.gbutton.down);
         break;
     case SDL_EVENT_GAMEPAD_AXIS_MOTION:
         if (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX || e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY)
             gamepadStick(e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY, e.gaxis.value);
+        else if (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER && e.gaxis.value > 16000)
+            captureEnd(CAPTURE_BUTTON, KEY_NONE, BUTTON_LEFT_TRIGGER, 0);
+        else if (e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER && e.gaxis.value > 16000)
+            captureEnd(CAPTURE_BUTTON, KEY_NONE, BUTTON_RIGHT_TRIGGER, 0);
+        break;
+    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+        if (e.jbutton.button < 32 && !SDL_IsGamepad(e.jbutton.which))
+            captureEnd(CAPTURE_BUTTON, KEY_NONE, 0, 1u << e.jbutton.button);
         break;
     case SDL_EVENT_JOYSTICK_ADDED:
     case SDL_EVENT_JOYSTICK_REMOVED:
@@ -309,11 +383,15 @@ int joysticksFind(void)
     for (i = 0; i < JOYSTICKS; i++) {
         SDL_CloseGamepad(listened[i]);
         listened[i] = NULL;
+        SDL_CloseJoystick(listenedPlain[i]);
+        listenedPlain[i] = NULL;
     }
     list = SDL_GetJoysticks(&count);
     for (i = 0; list && i < count && joystickCount < JOYSTICKS; i++) {
         if (SDL_IsGamepad(list[i]))
             listened[joystickCount] = SDL_OpenGamepad(list[i]);
+        else
+            listenedPlain[joystickCount] = SDL_OpenJoystick(list[i]);
         joysticks[joystickCount++] = list[i];
     }
     SDL_free(list);
@@ -389,11 +467,32 @@ static short axisValue(int value)
     return value < 0 ? -size : size;
 }
 
+/* In the order of PlayerControls.keys. */
+static const int actionPads[ACTIONS] = {PADRup, PADRdown, PADRleft, PADRright, PADLdown, PADLup};
+
+static bool actionHeld(const InputDevice *device, int action)
+{
+    Uint32 wanted = device->gamepad ? padButtons[action].gamepad : padButtons[action].joystick;
+    int i;
+
+    if (!device->gamepad) {
+        for (i = 0; i < 32; i++)
+            if (wanted >> i & 1 && SDL_GetJoystickButton(device->joystick, i))
+                return true;
+        return false;
+    }
+    for (i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; i++)
+        if (wanted >> i & 1 && SDL_GetGamepadButton(device->gamepad, (SDL_GamepadButton)i))
+            return true;
+    return wanted & BUTTON_LEFT_TRIGGER && SDL_GetGamepadAxis(device->gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000 ||
+           wanted & BUTTON_RIGHT_TRIGGER && SDL_GetGamepadAxis(device->gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000;
+}
+
 static void joystickRead(Pad *pad)
 {
     InputDevice *device = pad->device;
     int x, y;
-    bool gas, brake, turbo, lookBack;
+    int i;
 
     if (device->gamepad) {
         SDL_Gamepad *g = device->gamepad;
@@ -404,32 +503,35 @@ static void joystickRead(Pad *pad)
             x = -32767;
         if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
             x = 32767;
-        gas = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_SOUTH) || SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000;
-        brake = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_WEST) || SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000;
-        turbo = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_EAST) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-        lookBack = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
     } else {
         SDL_Joystick *j = device->joystick;
 
         x = axisValue(SDL_GetJoystickAxis(j, 0));
         y = axisValue(SDL_GetJoystickAxis(j, 1));
-        gas = SDL_GetJoystickButton(j, 0);
-        brake = SDL_GetJoystickButton(j, 1);
-        turbo = SDL_GetJoystickButton(j, 2);
-        lookBack = SDL_GetJoystickButton(j, 3);
     }
     if (x)
         pad->x = (short)x;
     if (y)
         pad->y = (short)y;
-    if (gas)
-        pad->buttons |= PADRup;
-    if (brake)
-        pad->buttons |= PADRdown;
-    if (turbo)
-        pad->buttons |= PADLdown;
-    if (lookBack)
-        pad->buttons |= PADLup;
+    for (i = 0; i < ACTIONS; i++)
+        if (actionHeld(device, i))
+            pad->buttons |= actionPads[i];
+}
+
+static bool keyDrives(int key)
+{
+    switch (key) {
+    case KEY_NONE:
+        return false;
+    case KEY_SHIFT:
+        return drive[DIK_LSHIFT] || drive[DIK_RSHIFT];
+    case KEY_CTRL:
+        return drive[DIK_LCONTROL] || drive[DIK_RCONTROL];
+    case KEY_ALT:
+        return drive[DIK_LMENU] || drive[DIK_RMENU];
+    default:
+        return drive[key];
+    }
 }
 
 /* Read all devices and set the buttons of the pads. */
@@ -439,12 +541,14 @@ int inputRead(void)
     uint32_t time;
     bool left, right, middle;
     int move;
-    int i;
+    int i, j;
 
     memcpy(keysBefore, keys, sizeof(keys));
     for (i = 0; i < 256; i++) {
         keys[i] = keyDown[i] || keyTapped[i] ? 0x80 : 0;
         keyTapped[i] = false;
+        drive[i] = driveDown[i] || driveTapped[i];
+        driveTapped[i] = false;
     }
     time = portMillis();
     for (i = 0; i < 256; i++) {
@@ -474,18 +578,9 @@ int inputRead(void)
         pads[i].buttons = 0;
         pads[i].x = 0;
         pads[i].y = 0;
-        if (settings.controls[i].keys[0] != -1 && keys[settings.controls[i].keys[0]])
-            pads[i].buttons |= PADRup;
-        if (settings.controls[i].keys[1] != -1 && keys[settings.controls[i].keys[1]])
-            pads[i].buttons |= PADRdown;
-        if (settings.controls[i].keys[2] != -1 && keys[settings.controls[i].keys[2]])
-            pads[i].buttons |= PADRleft;
-        if (settings.controls[i].keys[3] != -1 && keys[settings.controls[i].keys[3]])
-            pads[i].buttons |= PADRright;
-        if (settings.controls[i].keys[4] != -1 && keys[settings.controls[i].keys[4]])
-            pads[i].buttons |= PADLdown;
-        if (settings.controls[i].keys[5] != -1 && keys[settings.controls[i].keys[5]])
-            pads[i].buttons |= PADLup;
+        for (j = 0; j < ACTIONS; j++)
+            if (keyDrives(settings.controls[i].keys[j]))
+                pads[i].buttons |= actionPads[j];
         if (!settings.raceTwoPlayers || settings.controls[i].device == CONTROL_MOUSE) {
             move = moveX * MOUSE_SPEED;
             moveX = 0;
@@ -530,6 +625,8 @@ int inputExit(void)
     for (i = 0; i < JOYSTICKS; i++) {
         SDL_CloseGamepad(listened[i]);
         listened[i] = NULL;
+        SDL_CloseJoystick(listenedPlain[i]);
+        listenedPlain[i] = NULL;
     }
     return 1;
 }

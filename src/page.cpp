@@ -1,6 +1,7 @@
 /* The page with the options of the port, over the menu of the game. F1 or the "back" button of a gamepad opens it. It is drawn by SDL into the
    window, so nothing of the game's own picture changes. */
 #include <SDL3/SDL.h>
+#include <set>
 #include <string>
 #include "dd.h"
 #include "options.h"
@@ -15,6 +16,7 @@ extern "C" {
 #include "race.h"
 #include "menu.h"
 #include "page.h"
+#include "controls.h"
 
 #define CHOICES_MAX 6
 
@@ -49,11 +51,13 @@ static const Row rows[] = {
     {"music-volume", "Music volume", "", "100", {}},
     {"rumble", "Rumble", "The gamepad shakes when the car hits something.", "0", NO_YES},
     {"fixes", "Repairs", "Of bugs, not of how cars drive. From the next race.", "0", NO_YES},
+    {NULL, "Keys and buttons ...", "What the keys and the buttons of the gamepad do.", NULL, {}},
     {NULL, "Defaults", "For all but the window and the 3D hardware.", NULL, {}},
     {NULL, "Close", "", NULL, {}}
 };
 
 #define ROWS ((int)SDL_arraysize(rows))
+#define ROW_CONTROLS (ROWS - 3)
 #define ROW_DEFAULTS (ROWS - 2)
 #define ROW_CLOSE (ROWS - 1)
 
@@ -63,12 +67,28 @@ static const Row rows[] = {
 #define TOP 24
 #define BOTTOM 446
 #define FIRST_ROW 64
-#define ROW_H 23
+#define ROW_H 22
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
 static int row;
 static bool changed[ROWS];
+static bool waiting;            /* until all keys are up, before the page looks at them again */
+
+/* The second page: rows of actions, columns for the keys of both players and for the gamepad. */
+#define COLUMNS 3
+#define GRID_DEFAULTS ACTIONS
+#define GRID_BACK (ACTIONS + 1)
+#define GRID_ROWS (ACTIONS + 2)
+#define GRID_TOP 92
+#define GRID_LEFT 174
+#define COLUMN_W 131
+#define CELL_LETTERS 15
+static const char *const gridLabels[GRID_ROWS] = {"Gas", "Brake", "Left", "Right", "Push", "Camera", "Defaults", "Back"};
+static bool gridOpen;
+static int gridRow, gridColumn;
+static bool capturing;
+static std::set<std::string> controlsChanged;
 static bool saveFailed;
 static u_char realKeys[256];
 static int realLeft, realRight;
@@ -142,6 +162,7 @@ static void valueStep(int r, int way)
 static void pageClose(void)
 {
     pageOpen = false;
+    gridOpen = false;
     closing = true;
     menuSound(0);
     pageSave();
@@ -153,6 +174,10 @@ static void rowPress(int r)
 
     if (r == ROW_CLOSE) {
         pageClose();
+    } else if (r == ROW_CONTROLS) {
+        gridOpen = true;
+        gridRow = 0;
+        menuSound(0);
     } else if (r == ROW_DEFAULTS) {
         for (i = 0; i < ROWS; i++)
             if (rows[i].first)
@@ -173,6 +198,137 @@ void pageSave(void)
             saveFailed = saveFailed || changed[i];
         }
     }
+    for (auto name = controlsChanged.begin(); name != controlsChanged.end();) {
+        if (optionSave(name->c_str(), controlGet(name->c_str()).c_str()))
+            name = controlsChanged.erase(name);
+        else {
+            saveFailed = true;
+            ++name;
+        }
+    }
+}
+
+static bool steersAlways(int r, int column)
+{
+    return column == 2 && (r == ACTION_LEFT || r == ACTION_RIGHT);
+}
+
+/* Do something to the keys and buttons, and remember which options are others now. */
+template <class Change> static void controlsChange(Change change)
+{
+    std::string before[COLUMNS][ACTIONS];
+    int i, j;
+
+    for (i = 0; i < COLUMNS; i++)
+        for (j = 0; j < ACTIONS; j++)
+            before[i][j] = controlGet(controlName(i, j).c_str());
+    change();
+    for (i = 0; i < COLUMNS; i++)
+        for (j = 0; j < ACTIONS; j++)
+            if (controlGet(controlName(i, j).c_str()) != before[i][j])
+                controlsChanged.insert(controlName(i, j));
+}
+
+static void gridClose(void)
+{
+    gridOpen = false;
+    menuSound(0);
+    pageSave();
+}
+
+static void gridPress(void)
+{
+    if (gridRow == GRID_BACK) {
+        gridClose();
+    } else if (gridRow == GRID_DEFAULTS) {
+        controlsChange(controlsReset);
+        menuSound(0);
+    } else if (!steersAlways(gridRow, gridColumn) && (gridColumn < 2 || joystickCount)) {
+        capturing = true;
+        captureStart(gridColumn == 2 ? CAPTURE_BUTTON : CAPTURE_KEY);
+        menuSound(0);
+    }
+}
+
+static void gridClear(void)
+{
+    static const Buttons none = {0, 0};
+
+    if (gridRow >= ACTIONS || steersAlways(gridRow, gridColumn))
+        return;
+    controlsChange([] {
+        if (gridColumn == 2)
+            buttonAssign(gridRow, none);
+        else
+            keyAssign(gridColumn, gridRow, KEY_NONE);
+    });
+    menuSound(3);
+}
+
+/* While the page waits for the new key. Escape, Start and the mouse stop that. */
+static void gridCapture(void)
+{
+    Buttons buttons;
+    int key;
+    bool done = captured(&key, &buttons);
+
+    if (done && key != DIK_ESCAPE) {
+        controlsChange([&] {
+            if (gridColumn == 2)
+                buttonAssign(gridRow, buttons);
+            else
+                keyAssign(gridColumn, gridRow, key);
+        });
+    } else if (!done && !keysPressed[DIK_ESCAPE] && !(mouseLeft && !leftBefore) && !(mouseRight && !rightBefore))
+        return;
+    captureStart(CAPTURE_NONE);
+    capturing = false;
+    waiting = true;             /* the same press is also one for the menu */
+    menuSound(3);
+}
+
+static void gridKeys(void)
+{
+    int over;
+
+    if (capturing) {
+        gridCapture();
+        return;
+    }
+    if (keysPressed[DIK_F1]) {
+        pageClose();
+        return;
+    }
+    if (keysPressed[DIK_ESCAPE] || keysPressed[DIK_BACK]) {
+        gridClose();
+        return;
+    }
+    if (keysPressed[DIK_UP] || keysPressed[DIK_DOWN]) {
+        gridRow = (gridRow + (keysPressed[DIK_UP] ? GRID_ROWS - 1 : 1)) % GRID_ROWS;
+        menuSound(1);
+    }
+    if (gridRow < ACTIONS && (keysPressed[DIK_LEFT] || keysPressed[DIK_RIGHT])) {
+        gridColumn = (gridColumn + (keysPressed[DIK_LEFT] ? COLUMNS - 1 : 1)) % COLUMNS;
+        menuSound(1);
+    }
+    if (keysPressed[DIK_DELETE])
+        gridClear();
+    if (keysPressed[DIK_RETURN] || keysPressed[DIK_NUMPADENTER]) {
+        gridPress();
+        return;
+    }
+    over = mouseX >= LEFT && mouseX < RIGHT && mouseY >= GRID_TOP ? (mouseY - GRID_TOP) / ROW_H : -1;
+    if (over < 0 || over >= GRID_ROWS || over < ACTIONS && mouseX < GRID_LEFT)
+        return;
+    if (mouseX != hoverX || mouseY != hoverY || mouseLeft && !leftBefore || mouseRight && !rightBefore) {
+        gridRow = over;
+        if (over < ACTIONS)
+            gridColumn = SDL_min((mouseX - GRID_LEFT) / COLUMN_W, COLUMNS - 1);
+    }
+    if (mouseLeft && !leftBefore)
+        gridPress();
+    else if (mouseRight && !rightBefore)
+        gridClear();
 }
 
 static void pageKeys(void)
@@ -214,13 +370,17 @@ void pageInput(void)
     hidden = false;
     if (mainFunc != menuRun)
         return;
-    if (closing) {
-        for (i = 0; i < 256; i++)
-            held = held || keys[i];
-        closing = held;
-    }
+    for (i = 0; i < 256; i++)
+        held = held || keys[i];
+    closing = closing && held;
+    waiting = waiting && held;
     if (pageOpen) {
-        pageKeys();
+        if (waiting)
+            ;
+        else if (gridOpen)
+            gridKeys();
+        else
+            pageKeys();
     } else if (!closing && keys[DIK_F1] && keysPressed[DIK_F1]) {
         pageOpen = true;
         row = 0;
@@ -260,18 +420,89 @@ static void text(SDL_Renderer *renderer, float x, float y, const char *line)
 
 static float textWidth(const char *line)
 {
-    return strlen(line) * SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE * LETTER;
+    return SDL_utf8strlen(line) * SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE * LETTER;
 }
 
 static void hintDraw(SDL_Renderer *renderer)
 {
-    const char *line = joystickCount ? "F1 or Back button: more options" : "F1: more options";
+    std::string all = joystickCount ? "F1 or " + gamepadText(SDL_GAMEPAD_BUTTON_BACK) + " button: more options" : "F1: more options";
+    const char *line = all.c_str();
     float x = 632 - textWidth(line);
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     text(renderer, x + 1, 463, line);
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     text(renderer, x, 462, line);
+}
+
+static void small(SDL_Renderer *renderer, float x, float y, const std::string &line)
+{
+    SDL_RenderDebugText(renderer, x, y, line.c_str());
+}
+
+/* The first letters; one of them can be two bytes. */
+static std::string shortened(const std::string &line)
+{
+    if (SDL_utf8strlen(line.c_str()) <= CELL_LETTERS)
+        return line;
+    return line.substr(0, CELL_LETTERS - 2) + "..";
+}
+
+static void gridDraw(SDL_Renderer *renderer)
+{
+    static const char *const titles[COLUMNS] = {"Player 1", "Player 2", "Gamepads"};
+    std::string help;
+    int i, j;
+
+    text(renderer, LEFT + 14, TOP + 14, "KEYS AND BUTTONS");
+    for (j = 0; j < COLUMNS; j++)
+        small(renderer, GRID_LEFT + j * COLUMN_W + 4, GRID_TOP - 14, titles[j]);
+    for (i = 0; i < GRID_ROWS; i++) {
+        float y = GRID_TOP + i * ROW_H;
+
+        if (i == gridRow) {
+            SDL_FRect bar = {LEFT + 6, y, RIGHT - LEFT - 12, ROW_H - 1};
+
+            if (i < ACTIONS) {
+                bar.x = (float)(GRID_LEFT + gridColumn * COLUMN_W);
+                bar.w = COLUMN_W - 3;
+            }
+            SDL_SetRenderDrawColor(renderer, 200, 40, 30, 255);
+            SDL_RenderFillRect(renderer, &bar);
+        }
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        text(renderer, LEFT + 14, y + 5, gridLabels[i]);
+        for (j = 0; i < ACTIONS && j < COLUMNS; j++) {
+            std::string value = steersAlways(i, j) ? "Stick, D-pad" : j == 2 ? buttonText(i) : keyText(settings.controls[j].keys[i]);
+
+            if (capturing && i == gridRow && j == gridColumn)
+                value = "...";
+            else if (optionFixed(controlName(j, i).c_str()))
+                value += " *";
+            small(renderer, (float)(GRID_LEFT + j * COLUMN_W + 4), y + 7, shortened(value));
+        }
+    }
+    if (saveFailed)
+        help = "hwmr.ini could not be written.";
+    else if (capturing)
+        help = gridColumn == 2 ? "Press the new button. Start or Esc: leave it." : "Press the new key. Esc: leave it.";
+    else if (gridRow < ACTIONS && steersAlways(gridRow, gridColumn))
+        help = "The left stick and the D-pad always steer.";
+    else if (gridRow < ACTIONS && optionFixed(controlName(gridColumn, gridRow).c_str()))
+        help = "* The command line sets this again at the next start.";
+    else if (gridRow < ACTIONS && gridColumn == 2 && !joystickCount)
+        help = "Connect a gamepad to change its buttons.";
+    else if (gridRow < ACTIONS)
+        help = "If something else has the new one, it gets the old one.";
+    else if (gridRow == GRID_DEFAULTS)
+        help = "All keys and buttons as at the beginning.";
+    SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
+    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 14, help);
+    SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
+    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 40, "With one player the mouse drives too: left button gas,");
+    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 52, "right brake, both push, middle camera.");
+    small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: choose   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": change   " +
+          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": back   Del: none" : "Arrows: choose   Enter: change   Delete: none   Esc: back");
 }
 
 void pageDraw(SDL_Renderer *renderer)
@@ -294,6 +525,10 @@ void pageDraw(SDL_Renderer *renderer)
     SDL_RenderFillRect(renderer, &page);
     SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
     SDL_RenderRect(renderer, &page);
+    if (gridOpen) {
+        gridDraw(renderer);
+        return;
+    }
     text(renderer, LEFT + 14, TOP + 14, "MORE OPTIONS");
     for (i = 0; i < ROWS; i++) {
         float y = FIRST_ROW + i * ROW_H;
@@ -306,7 +541,7 @@ void pageDraw(SDL_Renderer *renderer)
             SDL_RenderFillRect(renderer, &bar);
         }
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-        text(renderer, LEFT + 14, y + 6, rows[i].label);
+        text(renderer, LEFT + 14, y + 5, rows[i].label);
         if (!rows[i].name)
             continue;
         value = valueNow(i);
@@ -321,7 +556,7 @@ void pageDraw(SDL_Renderer *renderer)
         if (optionFixed(rows[i].name))
             value += " *";
         value = "< " + value + " >";
-        text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 6, value.c_str());
+        text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 5, value.c_str());
     }
     help = saveFailed ? "hwmr.ini could not be written." :
            rows[row].name && optionFixed(rows[row].name) ? "* The command line sets this again at the next start." : rows[row].help;
@@ -329,6 +564,6 @@ void pageDraw(SDL_Renderer *renderer)
     SDL_SetRenderScale(renderer, 1, 1);
     SDL_RenderDebugText(renderer, LEFT + 14, FIRST_ROW + ROWS * ROW_H + 14, help);
     SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
-    SDL_RenderDebugText(renderer, LEFT + 14, BOTTOM - 18,
-                        joystickCount ? "Cross: choose, change   South: next   East: close" : "Arrows: choose, change   Enter: next   Esc: close");
+    small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: choose, change   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": next   " +
+          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": close" : "Arrows: choose, change   Enter: next   Esc: close");
 }

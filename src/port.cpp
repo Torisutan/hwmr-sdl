@@ -6,6 +6,7 @@
 #include "options.h"
 #include "dd.h"
 #include "input.h"
+#include "controls.h"
 
 extern "C" int debugLog;
 extern "C" uint32_t stateHash(FILE *details);
@@ -71,6 +72,8 @@ bool optionSet(const char *name, const char *value)
         options.smooth = readBool(value);
     else if (!strcmp(name, "rumble"))
         options.rumble = readBool(value);
+    else if (isControl(name))
+        return controlSet(name, text);
     else if (!strcmp(name, "data"))
         SDL_strlcpy(options.data, text, sizeof(options.data));
     else if (!strcmp(name, "user"))
@@ -105,6 +108,8 @@ std::string optionGet(const char *name)
 {
     char text[40];
 
+    if (isControl(name))
+        return controlGet(name);
     if (!strcmp(name, "window"))
         return options.window ? "1" : "0";
     if (!strcmp(name, "aspect")) {

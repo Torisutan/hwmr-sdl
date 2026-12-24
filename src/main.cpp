@@ -16,6 +16,7 @@ extern "C" {
 #include "race.h"
 #include "menu.h"
 #include "page.h"
+#include "controls.h"
 
 extern "C" void logPrint(char *title, char *text);
 extern "C" short *sinTable;
@@ -51,6 +52,7 @@ void initHotWheels()
 {
     optionsDefault();
     optionsLoad();
+    controlsApply();
     if (options.hardware >= 0)
         settings.direct3d = options.hardware;
     soundPlayer.Init();

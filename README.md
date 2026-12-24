@@ -52,6 +52,8 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 | `smooth` | with the hardware renderer: as many pictures in a race as the screen can show, instead of 40 a second. The game itself still runs at its 40 steps, so driving and times stay the same |
 | `renderer` | SDL's driver, for example `vulkan` or `opengl` |
 | `sound-volume`, `music-volume` | in percent |
+| `key1-gas`, `key1-brake`, `key1-left`, `key1-right`, `key1-push`, `key1-camera` | keys of the first player, see below; `key2-...` those of the second |
+| `pad-gas`, `pad-brake`, `pad-push`, `pad-camera` | buttons of the gamepads |
 | `rumble` | the gamepad shakes when the car hits something, lands or blows up |
 | `fixes` | repair bugs of the original, see below |
 | `log` | say what happens |
@@ -66,10 +68,26 @@ Most of them can be changed in the game too: F1, or the Back button of a gamepad
 The original played the audio tracks of its CD. Copy them from the disc as `track02` to `track05` (`.wav` or `.ogg`) into `music` beside `DATA`
 or in the user's folder. An `.iso` file does not contain them. Without them the game runs without music.
 
+### Keys
+
+| | First player | Second player |
+|---|---|---|
+| Gas, brake | up, down | T, G |
+| Steer | left, right | F, H |
+| Extra push | right Shift | left Shift |
+| Camera | right Ctrl | left Ctrl |
+
+F1 in the menu, then "Keys and buttons", changes them and the buttons of the gamepads. In `hwmr.ini` a key has its English name by its place on a US
+keyboard, for example `key1-gas=W` or `key1-push=Right Shift`; `Shift`, `Ctrl` and `Alt` mean either side, and nothing after the `=` means no key.
+Esc always leaves the race. With one player the mouse drives too: left button gas, right brake, both together extra push, middle camera.
+
 ### Gamepads
 
 With one player the first gamepad works beside the keyboard; for two, choose the devices in the menu. Left stick or cross: steer. South or right
 trigger: gas. West or left trigger: brake. East or right shoulder: extra push. North or left shoulder: camera. Start: leave the race.
+
+All but steering and Start can be changed. In `hwmr.ini` the buttons have the names of an Xbox gamepad by their place, so `A` is the lower one of the
+four on every gamepad, and `|` stands between several: `pad-gas=A|RT`. Devices whose layout SDL does not know have `Button 1` and so on.
 
 In the menu: cross or left stick to choose, south to confirm, east to go back, Back button for more options.
 

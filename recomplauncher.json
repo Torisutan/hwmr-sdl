@@ -124,7 +124,53 @@
       "defaults": { "fixes": "0" }
     },
     {
-      "id": "rumble", "label": "Rumble", "group": "Game",
+      "id": "keys1", "label": "Keys, Player 1", "group": "Controls",
+      "help": "Keyboard keys only. The mouse drives too when one player plays.",
+      "bindings": {
+        "separator": "|", "max": 1,
+        "actions": [
+          { "label": "Gas", "key": "key1-gas" },
+          { "label": "Brake", "key": "key1-brake" },
+          { "label": "Left", "key": "key1-left" },
+          { "label": "Right", "key": "key1-right" },
+          { "label": "Extra Push", "key": "key1-push" },
+          { "label": "Camera", "key": "key1-camera" }
+        ]
+      },
+      "defaults": { "key1-gas": "Up", "key1-brake": "Down", "key1-left": "Left", "key1-right": "Right", "key1-push": "Right Shift", "key1-camera": "Right Ctrl" }
+    },
+    {
+      "id": "keys2", "label": "Keys, Player 2", "group": "Controls",
+      "help": "Keyboard keys only.",
+      "bindings": {
+        "separator": "|", "max": 1,
+        "actions": [
+          { "label": "Gas", "key": "key2-gas" },
+          { "label": "Brake", "key": "key2-brake" },
+          { "label": "Left", "key": "key2-left" },
+          { "label": "Right", "key": "key2-right" },
+          { "label": "Extra Push", "key": "key2-push" },
+          { "label": "Camera", "key": "key2-camera" }
+        ]
+      },
+      "defaults": { "key2-gas": "T", "key2-brake": "G", "key2-left": "F", "key2-right": "H", "key2-push": "Left Shift", "key2-camera": "Left Ctrl" }
+    },
+    {
+      "id": "pad", "label": "Controller Buttons", "group": "Controls",
+      "help": "Controller buttons only. The left stick and the D-pad left and right always steer, Start leaves the race.",
+      "bindings": {
+        "separator": "|", "max": 2,
+        "actions": [
+          { "label": "Gas", "key": "pad-gas", "pad": true },
+          { "label": "Brake", "key": "pad-brake", "pad": true },
+          { "label": "Extra Push", "key": "pad-push", "pad": true },
+          { "label": "Camera", "key": "pad-camera", "pad": true }
+        ]
+      },
+      "defaults": { "pad-gas": "A|RT", "pad-brake": "X|LT", "pad-push": "B|RB", "pad-camera": "Y|LB" }
+    },
+    {
+      "id": "rumble", "label": "Rumble", "group": "Controls",
       "help": "The controller shakes when your car hits something, lands or blows up.",
       "choices": [
         { "label": "Off", "set": { "rumble": "0" } },
