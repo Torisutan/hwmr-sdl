@@ -19,7 +19,7 @@ Everything the game writes then stays in the launcher's folder for it.
 
 ## Build
 
-CMake 3.16, a C and C++ compiler (GCC or Clang) and SDL 3 are needed. libvorbisfile is optional, for music as OGG files.
+CMake 3.16, a C and C++ compiler (GCC, Clang or Visual C++) and SDL 3 are needed. libvorbisfile is optional, for music as OGG files.
 
     cmake -S . -B build
     cmake --build build
