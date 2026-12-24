@@ -2,6 +2,7 @@
 #ifndef OBJECT_H
 #define OBJECT_H
 
+#include <stddef.h>
 #include "render.h"
 
 /* What objectMove and objectRotate do with the numbers. */
@@ -46,8 +47,9 @@ extern ViewLevel *viewLevels;
 extern const Matrix33 identity;
 
 /* Bytes of a Coord, by bits 4 and 5 of the kind. */
-#define COORD_SIZE0 0x30
-#define COORD_SIZE1 0x44
+#define COORD_UPTO(field) ((offsetof(Coord, field) + sizeof(void *) - 1) & ~(sizeof(void *) - 1))
+#define COORD_SIZE0 COORD_UPTO(rot)
+#define COORD_SIZE1 COORD_UPTO(rot2)
 #define COORD_SIZE2 sizeof(Coord)
 #define COORD_SIZE3 sizeof(CoordLarge)
 

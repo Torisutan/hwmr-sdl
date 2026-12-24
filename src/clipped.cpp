@@ -59,6 +59,7 @@ typedef struct {
     u_long *to;                  /* 288 */
     struct { int x0, y0, x1, y1; } clip;    /* 28c */
 } ClippedScratch;
+static_assert(sizeof(ClippedScratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
 /* The scratchpad as drawClipped2 lays it out. */
 typedef struct {
@@ -112,6 +113,7 @@ typedef struct {
     u_long *to;                  /* 1d0 */
     struct { int x0, y0, x1, y1; } clip;    /* 1d4 */
 } Clipped2Scratch;
+static_assert(sizeof(Clipped2Scratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
 #include "face.h"
 

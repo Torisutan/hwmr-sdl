@@ -240,6 +240,7 @@ void SetSemiTrans(void *p, int abe);
 void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT16 *tw);
 void SetDrawArea(DR_AREA *p, RECT16 *r);
 void AddPrim(u_long *ot, P_TAG *p);
+P_TAG *NextPrim(u_long **entry, u_long tag, u_long *end);
 void DrawSyncCallback(void (*func)(void));
 int ClearOTag(u_long *ot, int n);
 int ClearOTagR(u_long *ot, int n);

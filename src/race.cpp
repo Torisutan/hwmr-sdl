@@ -973,9 +973,9 @@ void chaseCamera(Object *camera, CameraCall *call, char event)
         look = objectCopy((Object *)startCalls[car->index]->work[2]);
         objectMove(from, startObject->coord->pos.vx, startObject->coord->pos.vy, startObject->coord->pos.vz, MOVE_LOCAL);
         objectMove(to, startObject->coord->pos.vx, startObject->coord->pos.vy, startObject->coord->pos.vz, MOVE_LOCAL);
-        call->work[0] = (int)from;
-        call->work[1] = (int)to;
-        call->work[2] = (int)look;
+        call->work[0] = (intptr_t)from;
+        call->work[1] = (intptr_t)to;
+        call->work[2] = (intptr_t)look;
         call->work[3] = 0;
         call->work[4] = 0;
         break;
@@ -1104,9 +1104,9 @@ void startCamera(Object *camera, CameraCall *call, char event)
                    startObject->coord->pos.vz - (startObject->coord->rot.m[0][0] * 2000 >> 12), MOVE_LOCAL);
         objectMove(c, startObject->coord->pos.vx - (startObject->coord->rot.m[0][2] * 1000 >> 12), startObject->coord->pos.vy - 300,
                    startObject->coord->pos.vz - (startObject->coord->rot.m[0][0] * 2000 >> 12), MOVE_LOCAL);
-        call->work[0] = (int)a;
-        call->work[1] = (int)b;
-        call->work[2] = (int)c;
+        call->work[0] = (intptr_t)a;
+        call->work[1] = (intptr_t)b;
+        call->work[2] = (intptr_t)c;
         call->work[3] = 0;
         break;
     case CALL_RUN:
@@ -1167,9 +1167,9 @@ void winCamera(Object *camera, CameraCall *call, char event)
         b = objectCopy((Object *)cameraCalls0[car->index]->work[1]);
         c = objectCopy((Object *)cameraCalls0[car->index]->work[2]);
         objectMove(a, a->coord->pos.vx, a->coord->pos.vy - 4000, a->coord->pos.vz, MOVE_LOCAL);
-        call->work[0] = (int)a;
-        call->work[1] = (int)b;
-        call->work[2] = (int)c;
+        call->work[0] = (intptr_t)a;
+        call->work[1] = (intptr_t)b;
+        call->work[2] = (intptr_t)c;
         call->work[3] = 3;
         call->work[4] = 0;
         call->unk18 = 0;

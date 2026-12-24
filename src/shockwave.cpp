@@ -51,6 +51,7 @@ ScreenEffect::ScreenEffect()
     screen[1].vx = -1;
     time[1] = 0;
     time[0] = 0;
+    fits = false;
     kind = 0;
     unkce7 = 0;
     unkcdc[1] = 0;
@@ -87,11 +88,11 @@ ScreenEffect::ScreenEffect()
 // FUNCTION: HOTWHEELS 0x00449340
 ScreenEffect::~ScreenEffect()
 {
-    delete stamp;
-    delete heights[0][0];
-    delete heights[0][1];
-    delete heights[1][0];
-    delete heights[1][1];
+    delete[] stamp;
+    delete[] heights[0][0];
+    delete[] heights[0][1];
+    delete[] heights[1][0];
+    delete[] heights[1][1];
 }
 
 // FUNCTION: HOTWHEELS 0x00449390

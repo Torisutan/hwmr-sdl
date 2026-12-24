@@ -69,6 +69,7 @@ typedef struct {
     int j;                       /* 1bc */
     Matrix33 rot;                /* 1c0 */
 } List0Scratch;
+static_assert(sizeof(List0Scratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
 #include "face.h"
 
@@ -80,6 +81,7 @@ void drawList0Begin(void)
 
     s->count = (u_char)drawCount0;
     s->item = drawItems0;
+    s->depthShift = viewCamera->unk20;
     s->prim = db->prim;
     s->ot = viewCamera->ot;
     s->clipped = (u_long *)unk477158;
@@ -116,8 +118,13 @@ void drawList0(void)
         *(u_long *)&s->mesh = *(u_long *)s->item;
         s->mesh.batches = s->item->batches;
         if (s->mesh.flags & 1) {
-            for (s->i = 0; s->i < 8; s->i++)
-                ((u_long *)&s->mesh)[s->i + 2] = ((u_long *)s->item)[s->i + 2];
+            s->mesh.textures = s->item->textures;
+            s->mesh.vertices = s->item->vertices;
+            s->mesh.normals = s->item->normals;
+            s->mesh.object = s->item->object;
+            s->mesh.unk18 = s->item->unk18;
+            s->mesh.scale = s->item->scale;
+            s->mesh.pos = s->item->pos;
             gteTR[0] = s->mesh.pos.vx;
             gteTR[1] = s->mesh.pos.vy;
             gteTR[2] = s->mesh.pos.vz;
@@ -175,7 +182,7 @@ void drawList0(void)
                     if (s->depth > s->farDepth)
                         continue;
                     gte_stsxy3(&s->xy[0], &s->xy[1], &s->xy[2]);
-                    gte_stsz3(&s->z[0], &s->z[1], &s->z[2]);
+                    STORE_SZ3(&s->z[0], &s->z[1], &s->z[2]);
                     if (!s->quad && s->z[0] <= s->nearDepth && s->z[1] <= s->nearDepth && s->z[2] <= s->nearDepth)
                         continue;
                     if (s->quad) {
@@ -370,7 +377,7 @@ void drawList0Facing(void)
         s->depth = gteOTZ;
         if (s->depth > s->farDepth)
             continue;
-        gte_stsz3(&s->z[0], &s->z[1], &s->z[2]);
+        STORE_SZ3(&s->z[0], &s->z[1], &s->z[2]);
         gte_stsxy3(&s->xy[0], &s->xy[1], &s->xy[2]);
         gte_ldv(gteV0, &s->out[3]);
         gte_rtps();

@@ -39,7 +39,7 @@ int memHeapCreate(char *name)
         return -1;
     memHeaps[id] = heap;
     if (name) {
-        for (i = 0; name[i] && i < MEM_NAME - 1; i++)
+        for (i = 0; i < MEM_NAME - 1 && name[i]; i++)
             heap->name[i] = name[i];
         heap->name[i] = 0;
     } else
@@ -64,11 +64,11 @@ void *memAlloc(int heap, int size)
     if (!memHeaps[heap])
         memHeaps[heap] = (MemHeap *)1234; /* so that using a missing heap faults */
     h = memHeaps[heap];
-    for (i = 0; h->groups[i] && i < MEM_GROUPS; i++) {
+    for (i = 0; i < MEM_GROUPS && h->groups[i]; i++) {
         group = h->groups[i];
-        for (j = 0; group->pages[j] && j < MEM_PAGES; j++) {
+        for (j = 0; j < MEM_PAGES && group->pages[j]; j++) {
             page = group->pages[j];
-            for (k = 0; page->blocks[k].size && k < MEM_BLOCKS; k++)
+            for (k = 0; k < MEM_BLOCKS && page->blocks[k].size; k++)
                 ;
             if (k != MEM_BLOCKS) {
                 ptr = calloc(1, size);

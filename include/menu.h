@@ -12,6 +12,7 @@ class Menu;
 
 class MenuItem {
 public:
+    virtual ~MenuItem() {}
     virtual void Refresh();         /* takes the choice from the setting */
     virtual void Reset();
     virtual bool HasChoice();

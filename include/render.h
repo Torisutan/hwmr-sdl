@@ -405,7 +405,8 @@ typedef struct {
 } RenderScratch;
 
 /* Stands for the fast memory of the PlayStation (1 KB there); on the PC a plain buffer. */
-extern u_long scratchPad[512];
+#define SCRATCH_SIZE 2048
+extern u_long scratchPad[SCRATCH_SIZE / 4];
 #define SCRATCH ((RenderScratch *)scratchPad)
 
 extern u_short drawCount0;

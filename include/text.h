@@ -24,6 +24,22 @@ typedef struct Font {
     Glyph *glyphs;          /* 14 */
 } Font;
 
+/* A font in its file, with offsets for the pointers. */
+typedef struct {
+    int next;
+    int name;
+    u_short tpage;
+    u_short clut;
+    u_char u, v;
+    u_char flags;
+    char width;
+    char height;
+    char gapX;
+    char spaceWidth;
+    char gapY;
+    int glyphs;             /* 14 */
+} LoadFont;
+
 /* What Object.type points to when the object is a text. */
 typedef struct {
     short used;

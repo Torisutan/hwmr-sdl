@@ -14,8 +14,13 @@ extern "C" FaceTexture *animBuffer;
 /* Vertex of the face; the face holds its byte offset. */
 #define VERTEX(offset) ((SVECTOR *)((u_char *)s->mesh.vertices + s->face->offset))
 
-/* Like gte_stsz, but only the low half of the long is written. */
-#define STORE_SZ(r) *(short *)(r) = gteSZ3
+/* The original wrote only the low half of the long, and compared all of it. What was in the high half came from other renderers: parts of
+   pointers, which are positive below 2 GB. */
+#define STORE_SZ(r) *(r) = (u_short)gteSZ3
+#define STORE_SZ3(r0, r1, r2) \
+    *(r0) = (u_short)gteSZ1; \
+    *(r1) = (u_short)gteSZ2; \
+    *(r2) = (u_short)gteSZ3
 
 #define gte_ldv(v, r) \
     (v).vx = (r)->vx; \

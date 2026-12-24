@@ -106,6 +106,7 @@ typedef struct {
         } color;
     } own;                       /* 1fc like DrawItem.object */
 } List2Scratch;
+static_assert(sizeof(List2Scratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
 #include "face.h"
 
@@ -367,7 +368,7 @@ void drawList2(void)
                     if (s->depth < s->nearDepth)
                         continue;
                     gte_stsxy3(&s->xy[0], &s->xy[1], &s->xy[2]);
-                    gte_stsz3(&s->z[0], &s->z[1], &s->z[2]);
+                    STORE_SZ3(&s->z[0], &s->z[1], &s->z[2]);
                     if (s->quad) {
                         gte_ldv(gteV0, NODE_VERTEX(nodeScreen, s->face->vertex3));
                         gte_rtps();

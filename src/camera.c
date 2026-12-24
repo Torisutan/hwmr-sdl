@@ -186,7 +186,7 @@ void viewDrawNext(void)
     if (unk468f0c == 1)
         return;
     if (!viewsDone) {
-        while (!views[viewNext] && viewNext < DRAWN_VIEWS)
+        while (viewNext < DRAWN_VIEWS && !views[viewNext])
             viewNext++;
         if (viewNext < DRAWN_VIEWS) {
             camera = CAMERA(views[viewNext]);
@@ -213,7 +213,7 @@ Object *cameraCreate(Coord *parent)
     int i;
 
     i = 0;
-    while (cameraUsed[i] && i < maxCameras)
+    while (i < maxCameras && cameraUsed[i])
         i++;
     if (i == maxCameras)
         SystemError('x', 10);
@@ -305,7 +305,7 @@ int cameraShow(Object *object, int last)
     }
     camera = CAMERA(object);
     i = 0;
-    while (bufferUsed[i] && i < viewCount)
+    while (i < viewCount && bufferUsed[i])
         i++;
     if (i == viewCount)
         SystemError('x', 30);
@@ -391,7 +391,7 @@ void cameraUnshare(Object *object)
             break;
     if (o) {
         i = 0;
-        while (bufferUsed[i] && i < viewCount)
+        while (i < viewCount && bufferUsed[i])
             i++;
         if (i == viewCount)
             SystemError('x', 31);
@@ -414,7 +414,7 @@ CameraCall *cameraAddCall(Object *object, CameraFunc func, void *data, char draw
     if (!object || !func)
         return 0;
     i = 0;
-    while (calls[i].func && i < maxCalls)
+    while (i < maxCalls && calls[i].func)
         i++;
     if (i == maxCalls)
         SystemError('x', 20);

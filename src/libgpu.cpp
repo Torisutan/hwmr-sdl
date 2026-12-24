@@ -116,6 +116,18 @@ void DrawOTag(u_long *p)
         drawSyncCallback();
 }
 
+/* The primitive a tag leads to; empty entries of the ordering table are skipped, up to end. */
+P_TAG *NextPrim(u_long **entry, u_long tag, u_long *end)
+{
+    while (tag == 1 || tag == 0xffffffff) {
+        if (*entry == end)
+            return 0;
+        *entry += tag == 1 ? 1 : -1;
+        tag = **entry;
+    }
+    return tag ? (P_TAG *)(db->primBase + (tag - 16)) : 0;
+}
+
 /* Extent covered by 0, a and b. */
 static __inline int Span(int a, int b)
 {

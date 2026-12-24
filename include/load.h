@@ -17,8 +17,8 @@ typedef struct {
     int angleX, angleY, angleZ;     /* 14 */
     short scale;            /* 20 */
     int radius;             /* 24 */
-    char *name;             /* 28 */
-    char *parent;           /* 2c */
+    int name;               /* 28 */
+    int parent;             /* 2c */
 } LoadObject;
 
 /* An animation node: one more coordinate system of an object. */
@@ -27,14 +27,14 @@ typedef struct {
     char flags;             /* 01 for Coord.flags */
     int x, y, z;            /* 04 */
     int unk10[4];
-    char *name;             /* 20 name of the object */
+    int name;               /* 20 name of the object */
     int unk24;
     int parent;             /* 28 index of the node above it, 0 = none */
 } LoadNode;
 
 /* Texture whose faces get a type from the text file. */
 typedef struct {
-    char *name;
+    int name;
     u_short tpage;          /* 04 */
     u_short clut;
     char type;              /* 08 */
@@ -63,22 +63,73 @@ typedef struct {
     short texture;          /* 08 */
 } LoadFace;
 
+/* Structures with pointers have them as offsets in the file. These are their forms there; see the ones without "Load" for the fields. */
 typedef struct {
-    int unk00;
-    char *data;
-} LoadBlockItem;
+    u_char setCount;
+    u_char normalCount[2];
+    u_char translucent;
+    short vertexCount[2];
+    short textureCount[2];
+    int meshSet;            /* 0c */
+    int textures[2];
+    int vertices[2];
+    int normals[2];
+    int lodList;            /* 28 -1 = none, which is so in all files of the game */
+} LoadObjectType;
 
-/* Data for heap2, meaning unknown. */
 typedef struct {
-    short unk00;
-    short itemCount;        /* 02 */
+    int radius;
+    short x, y, z;
+    int meshes[2];          /* 0c */
+} LoadMeshSet;
+
+typedef struct {
+    short count;
+    short unk02;
+    int batches;
+} LoadBatches;
+
+typedef struct {
+    FaceHead head;
+    int faces;
+} LoadBatch;
+
+typedef struct {
+    int root;               /* number of an object */
     int unk04;
-    char *unk08;
-    int *counts;            /* 0c of the first four lists */
-    char ***lists;          /* 10 eight */
-    LoadBlockItem *items;   /* 14 */
-    int unk18;
-} LoadBlock;
+    short unk08;
+    short corners[3][3];
+} LoadGate;
+
+typedef struct {
+    int next;
+    int name;
+    u_char kind;            /* 08 */
+    char nodeCount;
+    short frameCount;
+    int speed;
+    int pose;               /* 10 */
+    int nodes;
+    int nodeList;
+    int moves;
+    int turns;              /* 20 */
+    int turnLists;
+} LoadAnim;
+
+typedef struct {
+    int next;
+    int name;
+    u_char kind;            /* 08 */
+    char node;
+    char textureKeyCount;
+    char moveKeyCount;
+    short unk0c;
+    char u, v;
+    u_short tpage;          /* 10 */
+    u_short clut;
+    int textureKeys;
+    int moveKeys;
+} LoadTrack;
 
 int treeLoad(char *name);
 

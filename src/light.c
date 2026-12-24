@@ -95,7 +95,7 @@ char lightCorners[4][4] = {
 char lightAmbient;
 
 // GLOBAL: HOTWHEELS 0x0046bbdc
-u_long lightPad[256];
+ALIGNED(16) u_long lightPad[256];
 
 void lightClear(char level);
 
@@ -318,7 +318,7 @@ int lightRange(void)
 }
 
 /* Change the colours of the shaded, textured primitives in the ordering table.
-   Bug of the original: the addresses are still put together for the PlayStation's memory. */
+   In the original the addresses were still put together for the PlayStation's memory. */
 // FUNCTION: HOTWHEELS 0x0040b590
 int lightApply(void)
 {
@@ -326,10 +326,7 @@ int lightApply(void)
 
     s->otEnd = s->ot + s->from;
     s->otStart = s->ot + s->to;
-    s->prim = (P_TAG *)(*s->otStart | 0x80000000);
-    while (s->prim != (P_TAG *)s->otEnd) {
-        if ((s->prim->tag & 0xffffff) == 0xffffff)
-            break;
+    for (s->prim = NextPrim(&s->otStart, *s->otStart, s->otEnd); s->prim; s->prim = NextPrim(&s->otStart, s->prim->tag, s->otEnd)) {
         if (s->prim->code == 0x34 || s->prim->code == 0x3c) {
             s->corner = (ShadedCorner *)s->prim;
             for (s->i = (s->prim->code & 8) ? 4 : 3; s->i > 0; s->i--, s->corner++) {
@@ -391,6 +388,6 @@ int lightApply(void)
                 s->corner->b = s->b;
             }
         }
-        s->prim = (P_TAG *)((s->prim->tag & 0xffffff) | 0x80000000);
     }
+    return 1;
 }

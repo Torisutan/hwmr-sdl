@@ -78,7 +78,7 @@ void Cheats::Add(char key)
 
     for (i = 0; i < 30; i++)
         typed[i] = typed[i + 1];
-    typed[30] = keyNames[key][0];
+    typed[30] = keyNames[(u_char)key][0];
     typed[31] = 0;
 }
 

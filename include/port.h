@@ -13,6 +13,12 @@
 #define u_long uint32_t
 
 /* Visual C++ keeps the low 32 bits of a float that is too large for an int; the C standard leaves it open, and processors differ. */
+#ifdef _MSC_VER
+#define ALIGNED(n) __declspec(align(n))
+#else
+#define ALIGNED(n) __attribute__((aligned(n)))
+#endif
+
 #define FTOI(x) ((int)(int64_t)(x))
 
 #ifdef __cplusplus

@@ -81,6 +81,7 @@ typedef struct {
     int b;                       /* 15c */
     int unk160;                  /* 160 */
 } LodScratch;
+static_assert(sizeof(LodScratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
 #undef SCRATCH
 #define SCRATCH ((LodScratch *)scratchPad)

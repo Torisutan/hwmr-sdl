@@ -21,7 +21,7 @@ typedef void (*CameraFunc)(Object *camera, struct CameraCall *call, char event);
 
 typedef struct CameraCall {
     void *data;
-    int work[5];            /* for the callback */
+    intptr_t work[5];       /* for the callback: numbers and objects */
     int unk18;
     struct CameraCall *next;    /* 1c */
     CameraFunc func;        /* 20 0 = free */

@@ -169,7 +169,7 @@ Object *textCreate(int kind, Font *font, Coord *parent)
     if (kind != 0x40 && kind != 8)
         return 0;
     i = 0;
-    while (texts[i].used == 1 && i < textCount)
+    while (i < textCount && texts[i].used == 1)
         i++;
     if (i == textCount)
         SystemError('F', 2);
@@ -198,7 +198,7 @@ void textSet(Object *object, char *string)
     last = 0;
     i = 1;
     while (string[length]) {
-        while (letters[i].used == 1 && i < letterCount)
+        while (i < letterCount && letters[i].used == 1)
             i++;
         if (i == letterCount)
             SystemError('F', 3);
@@ -274,6 +274,7 @@ Font *fontLoad(char *file, Texture *tex, int x, int y)
     int id;
     TgaHeader *tga = 0;
     Font *font = 0;
+    LoadFont *data;
 
     fd = PCopen(file, 0);
     if (fd == (FILE *)-1)
@@ -283,8 +284,17 @@ Font *fontLoad(char *file, Texture *tex, int x, int y)
         while (chunkMore()) {
             id = chunkOpen();
             if (id == 0x13) {
-                font = (Font *)memAlloc(textHeap, chunk->size);
-                chunkRead(font);
+                data = (LoadFont *)memAlloc(textHeap, chunk->size);
+                chunkRead(data);
+                font = (Font *)memAllocClear(textHeap, sizeof(Font));
+                font->name = (char *)data + data->name;
+                font->flags = data->flags;
+                font->width = data->width;
+                font->height = data->height;
+                font->gapX = data->gapX;
+                font->spaceWidth = data->spaceWidth;
+                font->gapY = data->gapY;
+                font->glyphs = (Glyph *)((char *)data + data->glyphs);
             } else if (id == 0x14) {
                 tga = (TgaHeader *)memAlloc(0, chunk->size);
                 chunkRead(tga);
@@ -294,8 +304,6 @@ Font *fontLoad(char *file, Texture *tex, int x, int y)
     }
     PCclose(fd);
     if (font && tga) {
-        font->name = (char *)((int)font->name + (int)font);
-        font->glyphs = (Glyph *)((int)font->glyphs + (int)font);
         tex = textureLoadTga(tex, tga, 1, (u_char)x, (u_char)y);
         if (tex) {
             font->tpage = tex->id;

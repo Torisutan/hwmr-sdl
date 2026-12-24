@@ -9,7 +9,7 @@ extern void *unk477118;
 extern void *unk47715c;
 
 // GLOBAL: HOTWHEELS 0x0046b3d8
-u_long scratchPad[512];
+ALIGNED(16) u_long scratchPad[SCRATCH_SIZE / 4];
 // GLOBAL: HOTWHEELS 0x0045f068
 static FaceSizes faceSizes = {
     0x14, 0x14, 0x18, 0x18, 0x1c, 0x1c, 0x1c, 0x1c, 0x14, 0x14, 0x18, 0x18,

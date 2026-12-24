@@ -930,7 +930,7 @@ Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags)
             return a;
         }
         i = 0;
-        while (animPool[i].state && i < maxAnims)
+        while (i < maxAnims && animPool[i].state)
             i++;
         if (i != maxAnims) {
             animPool[i].kind = 0;
@@ -973,7 +973,7 @@ Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags)
             return animPlay(0, object, set, speed, flags);
         }
         i = 0;
-        while (partAnimPool[i].state && i < maxAnims)
+        while (i < maxAnims && partAnimPool[i].state)
             i++;
         if (i != maxAnims) {
             partAnimPool[i].kind = 1;

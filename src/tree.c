@@ -73,6 +73,7 @@ int treeInit(int size)
     radiusScale = 0x1000;
     treeHeap = memHeapCreate("TREE");
     memHeapSetSize(treeHeap, 0x8080ff);
+    size *= sizeof(void *) / 4;     /* objects are larger with 64-bit pointers */
     bytes = size;
     bytes <<= 10;
     treeMem = (char *)memAllocClear(treeHeap, bytes);
@@ -85,7 +86,7 @@ int treeInit(int size)
     freeObjects = (Object **)memAllocClear(treeHeap, bytes / (COORD_SIZE0 + sizeof(Object)) * sizeof(Object *));
     scenePtr = (Scene *)memAllocClear(treeHeap, sizeof(Scene));
     scenePtr->entries = (SceneEntry *)memAllocClear(treeHeap, TREE_ENTRIES * sizeof(SceneEntry));
-    scenePtr->views = (SceneView *)memAllocClear(treeHeap, 80 * sizeof(Object *));
+    scenePtr->views = (SceneView *)memAllocClear(treeHeap, 80 * sizeof(SceneView));
     scenePtr->objects4 = (Object **)memAllocClear(treeHeap, TREE_ENTRIES * sizeof(Object *));
     scenePtr->lights = (Object **)memAllocClear(treeHeap, TREE_ENTRIES * sizeof(Object *));
     scenePtr->unk10[0] = (Object **)memAllocClear(treeHeap, TREE_ENTRIES * sizeof(Object *));
@@ -124,6 +125,69 @@ int treeLoad(char *name)
 /* Face n of a batch; size is that of one face in shorts. */
 #define FACE(batch, n, size) ((LoadFace *)((short *)(batch).faces + (n) * (size)))
 
+/* Make the native form of an ObjectType with its meshes and batches, in one block. Vertices, normals, faces and textures stay where they are. */
+static ObjectType *objectTypeRead(int heap, char *data)
+{
+    LoadObjectType *from = (LoadObjectType *)data;
+    LoadMeshSet *sets = (LoadMeshSet *)(data + from->meshSet);
+    LoadBatches *mesh;
+    LoadBatch *batches;
+    ObjectType *type;
+    FaceBatches *mesh2;
+    char *pos;
+    int i, j, k, size;
+
+    if (from->lodList != -1)
+        SystemError('T', 0x29c);
+    if (!from->meshSet)
+        from->setCount = 0;
+    size = sizeof(ObjectType) + from->setCount * sizeof(MeshSet);
+    for (i = 0; i < from->setCount; i++)
+        for (j = 0; j < 2; j++)
+            if (sets[i].meshes[j])
+                size += sizeof(FaceBatches) + ((LoadBatches *)(data + sets[i].meshes[j]))->count * sizeof(FaceBatch);
+    pos = (char *)memAllocClear(heap, size);
+    type = (ObjectType *)pos;
+    pos += sizeof(ObjectType);
+    type->setCount = from->setCount;
+    type->translucent = from->translucent;
+    for (j = 0; j < 2; j++) {
+        type->normalCount[j] = from->normalCount[j];
+        type->vertexCount[j] = from->vertexCount[j];
+        type->textureCount[j] = from->textureCount[j];
+        type->textures[j] = from->textures[j] ? (u_char *)data + from->textures[j] : 0;
+        type->vertices[j] = from->vertices[j] ? (SVECTOR *)(data + from->vertices[j]) : 0;
+        type->normals[j] = from->normals[j] ? (SVECTOR *)(data + from->normals[j]) : 0;
+    }
+    if (from->meshSet)
+        type->meshSet = (MeshSet *)pos;
+    pos += from->setCount * sizeof(MeshSet);
+    for (i = 0; i < from->setCount; i++) {
+        type->meshSet[i].radius = sets[i].radius;
+        type->meshSet[i].x = sets[i].x;
+        type->meshSet[i].y = sets[i].y;
+        type->meshSet[i].z = sets[i].z;
+        for (j = 0; j < 2; j++) {
+            if (!sets[i].meshes[j])
+                continue;
+            mesh = (LoadBatches *)(data + sets[i].meshes[j]);
+            batches = (LoadBatch *)(data + mesh->batches);
+            mesh2 = (FaceBatches *)pos;
+            pos += sizeof(FaceBatches);
+            type->meshSet[i].meshes[j] = (Mesh *)mesh2;
+            mesh2->count = mesh->count;
+            mesh2->unk02 = mesh->unk02;
+            mesh2->batches = (FaceBatch *)pos;
+            pos += mesh->count * sizeof(FaceBatch);
+            for (k = 0; k < mesh->count; k++) {
+                mesh2->batches[k].head = batches[k].head;
+                mesh2->batches[k].faces = (Face *)(data + batches[k].faces);
+            }
+        }
+    }
+    return type;
+}
+
 /* Load the objects, nodes, textures and animations of a model file. "name" may also be a text file (.dat): its section SFP
    names the model file, its section DATA gives types to textures. */
 // FUNCTION: HOTWHEELS 0x0043b670
@@ -135,7 +199,6 @@ int modelLoad(char *name, int heap)
     int animCount = 0;
     int trackCount = 0;
     int faceTextureCount = 0;
-    int blockCount = 0;
     int *seen = 0;
     char *text = 0;
     char *word = 0;
@@ -146,13 +209,14 @@ int modelLoad(char *name, int heap)
     char *trackData = 0;
     char *lods = 0;
     char *textureNames = 0;
-    char *blockData = 0;
-    LoadBlock *blocks = 0;
     LoadTexture *faceTextures = 0;
     LoadObject *objects = 0;
     LoadNode *nodes = 0;
-    AnimSet *anims = 0;
-    AnimTrack *tracks = 0;
+    LoadAnim *anims = 0;
+    LoadTrack *tracks = 0;
+    AnimSet *anim;
+    AnimTrack *track;
+    void **converted = 0;
     Object **made = 0;
     Coord **places = 0;
     FaceBatches *mesh = 0;
@@ -161,13 +225,13 @@ int modelLoad(char *name, int heap)
     FILE *file;
     Object *object;
     ObjectType *type;
+    GateType *gates;
     int i, j, k, n, m, size, id;
     u_short tpage, clut;
     char *p, *end;
     LoadPage *image;
     char *q;
     LoadSprite *sprite;
-    MeshSet *meshSets;
     FaceBatch *batches;
 
     pages = (Texture **)memAlloc(0, 40 * sizeof(Texture *));
@@ -218,8 +282,8 @@ int modelLoad(char *name, int heap)
                         PCread(chunkFile, (char *)animData, chunk->size - 8);
                         chunkClose();
                     } else if (id == 10) {
-                        anims = (AnimSet *)memAlloc(heap, chunk->size);
-                        animCount = (chunk->size - 8) / sizeof(AnimSet);
+                        anims = (LoadAnim *)memAlloc(0, chunk->size);
+                        animCount = (chunk->size - 8) / sizeof(LoadAnim);
                         PCread(chunkFile, (char *)anims, chunk->size - 8);
                         chunkClose();
                     } else if (id == 12) {
@@ -227,8 +291,8 @@ int modelLoad(char *name, int heap)
                         PCread(chunkFile, (char *)trackData, chunk->size - 8);
                         chunkClose();
                     } else if (id == 13) {
-                        tracks = (AnimTrack *)memAlloc(heap, chunk->size);
-                        trackCount = (chunk->size - 8) / sizeof(AnimTrack);
+                        tracks = (LoadTrack *)memAlloc(0, chunk->size);
+                        trackCount = (chunk->size - 8) / sizeof(LoadTrack);
                         PCread(chunkFile, (char *)tracks, chunk->size - 8);
                         chunkClose();
                     } else if (id == 11) {
@@ -264,22 +328,6 @@ int modelLoad(char *name, int heap)
                         chunkSkip();
                     }
                 }
-            } else if (id == 16) {
-                while (chunkMore()) {
-                    id = chunkOpen();
-                    if (id == 17) {
-                        blockData = (char *)memAlloc(blockHeap, chunk->size);
-                        PCread(chunkFile, (char *)blockData, chunk->size - 8);
-                        chunkClose();
-                    } else if (id == 18) {
-                        blocks = (LoadBlock *)memAlloc(blockHeap, chunk->size);
-                        blockCount = (chunk->size - 8) / sizeof(LoadBlock);
-                        PCread(chunkFile, (char *)blocks, chunk->size - 8);
-                        chunkClose();
-                    } else {
-                        chunkSkip();
-                    }
-                }
             } else {
                 chunkSkip();
             }
@@ -292,6 +340,7 @@ int modelLoad(char *name, int heap)
     if (objectCount) {
         made = (Object **)memAlloc(0, objectCount * sizeof(Object *));
         seen = (int *)memAlloc(0, objectCount * sizeof(int));
+        converted = (void **)memAllocClear(0, objectCount * sizeof(void *));
         places = (Coord **)memAlloc(0, nodeCount * sizeof(Coord *));
         for (i = 0; i < objectCount; i++)
             seen[i] = -1;
@@ -312,46 +361,8 @@ int modelLoad(char *name, int heap)
                 break;
             case 7:
             case 0x23:
-                type = (ObjectType *)(objects[i].type + types);
-                if (type->meshSet)
-                    type->meshSet = (MeshSet *)((char *)type + (int)type->meshSet);
-                if (type->textures[0])
-                    type->textures[0] = (u_char *)type + (int)type->textures[0];
-                if (type->textures[1])
-                    type->textures[1] = (u_char *)type + (int)type->textures[1];
-                if (type->vertices[0])
-                    type->vertices[0] = (SVECTOR *)((char *)type + (int)type->vertices[0]);
-                if (type->vertices[1])
-                    type->vertices[1] = (SVECTOR *)((char *)type + (int)type->vertices[1]);
-                if (type->normals[0])
-                    type->normals[0] = (SVECTOR *)((char *)type + (int)type->normals[0]);
-                if (type->normals[1])
-                    type->normals[1] = (SVECTOR *)((char *)type + (int)type->normals[1]);
-                if ((int)type->lodList == -1) {
-                    type->lodList = 0;
-                } else {
-                    type->lodList = (LodList *)(lods + (int)type->lodList);
-                    type->lodList->lods[0] = (Lod *)(lods + (int)type->lodList->lods[0]);
-                    type->lodList->lods[1] = (Lod *)(lods + (int)type->lodList->lods[1]);
-                }
-                meshSets = type->meshSet;
-                for (j = 0; j < type->setCount; j++) {
-                    if (meshSets[j].meshes[0])
-                        meshSets[j].meshes[0] = (Mesh *)((char *)type + (int)meshSets[j].meshes[0]);
-                    if (meshSets[j].meshes[1])
-                        meshSets[j].meshes[1] = (Mesh *)((char *)type + (int)meshSets[j].meshes[1]);
-                    for (k = 0; k < 2; k++) {
-                        if (k == 0)
-                            mesh = (FaceBatches *)meshSets[j].meshes[0];
-                        else if (k == 1)
-                            mesh = (FaceBatches *)meshSets[j].meshes[1];
-                        if (mesh) {
-                            batches = mesh->batches = (FaceBatch *)((char *)mesh->batches + (int)type);
-                            for (n = 0; n < mesh->count; n++)
-                                batches[n].faces = (Face *)((char *)batches[n].faces + (int)type);
-                        }
-                    }
-                }
+                type = objectTypeRead(heap, types + objects[i].type);
+                converted[j] = type;
                 for (k = 0; k < 2; k++) {
                     if (k == 0)
                         texture = (FaceTexture *)type->textures[0];
@@ -373,18 +384,16 @@ int modelLoad(char *name, int heap)
                 break;
             }
         }
-        objects[i].name += (int)names;
-        objects[i].parent += (int)names;
         if (objects[i].type != -1) {
-            objects[i].type += (int)types;
-            made[i] = objectCreate(objects[i].kind, objects[i].radius, objects[i].name, (void *)objects[i].type, treeWorld);
+            made[i] = objectCreate(objects[i].kind, objects[i].radius, names + objects[i].name,
+                converted[j] ? converted[j] : types + objects[i].type, treeWorld);
         } else {
-            made[i] = objectCreate(objects[i].kind, objects[i].radius, objects[i].name, 0, treeWorld);
+            made[i] = objectCreate(objects[i].kind, objects[i].radius, names + objects[i].name, 0, treeWorld);
         }
     }
     for (i = 0; i < objectCount; i++) {
         for (j = 0; j < objectCount; j++)
-            if (!strcmp(objects[i].parent, objects[j].name))
+            if (objects[i].parent >= 0 && !strcmp(names + objects[i].parent, names + objects[j].name))
                 break;
         if (j != objectCount) {
             objectMove(made[i], objects[i].x - objects[j].x, objects[i].y - objects[j].y, objects[i].z - objects[j].z, MOVE_LOCAL);
@@ -403,15 +412,26 @@ int modelLoad(char *name, int heap)
             objectAttach(made[i], treeRoot, 1);
         }
     }
+    n = 0;
     for (i = 0; i < objectCount; i++)
         if (made[i]->kind == OBJECT_GATE || made[i]->kind == 0x21)
-            GATE(made[i])->root = made[(int)GATE(made[i])->root]->coord;
+            n++;
+    gates = (GateType *)memAlloc(heap, n * sizeof(GateType));
+    for (i = 0; i < objectCount; i++) {
+        if (made[i]->kind == OBJECT_GATE || made[i]->kind == 0x21) {
+            LoadGate *gate = (LoadGate *)(types + objects[i].type);
 
-    for (i = 0; i < nodeCount; i++)
-        nodes[i].name += (int)names;
+            gates->root = made[gate->root]->coord;
+            gates->unk04 = gate->unk04;
+            gates->unk08 = gate->unk08;
+            memcpy(gates->corners, gate->corners, sizeof(gates->corners));
+            made[i]->type = (ObjectType *)gates++;
+        }
+    }
+
     for (i = 0; i < nodeCount; i++) {
         if (nodes[i].node) {
-            places[i] = (Coord *)objectCreate(0x80, 0, 0, 0, (Object *)objectFind(nodes[i].name)->coord);
+            places[i] = (Coord *)objectCreate(0x80, 0, 0, 0, (Object *)objectFind(names + nodes[i].name)->coord);
             objectMove((Object *)places[i], nodes[i].x, nodes[i].y, nodes[i].z, MOVE_LOCAL);
             objectRotate((Object *)places[i], 0, 0, 0, MOVE_LOCAL);
             places[i]->flags |= nodes[i].flags;
@@ -426,36 +446,46 @@ int modelLoad(char *name, int heap)
         if (places[i])
             places[i]->node = nodes[i].node;
 
-    for (i = 0; i < animCount; i++) {
-        anims[i].pose = (AnimPose *)((char *)anims[i].pose + (int)animData);
-        anims[i].nodes = (AnimNode *)((char *)anims[i].nodes + (int)animData);
-        anims[i].nodeList += (int)animData;
-        anims[i].moves = (AnimMove *)((char *)anims[i].moves + (int)animData);
-        anims[i].turns = (AnimNode *)((char *)anims[i].turns + (int)animData);
-        anims[i].turnLists += (int)animData;
-        anims[i].name += (int)animData;
-        animSetAdd(&anims[i]);
+    anim = (AnimSet *)memAlloc(heap, animCount * sizeof(AnimSet));
+    for (i = 0; i < animCount; i++, anim++) {
+        anim->name = animData + anims[i].name;
+        anim->kind = anims[i].kind;
+        anim->nodeCount = anims[i].nodeCount;
+        anim->frameCount = anims[i].frameCount;
+        anim->speed = anims[i].speed;
+        anim->pose = (AnimPose *)(animData + anims[i].pose);
+        anim->nodes = (AnimNode *)(animData + anims[i].nodes);
+        anim->nodeList = animData + anims[i].nodeList;
+        anim->moves = (AnimMove *)(animData + anims[i].moves);
+        anim->turns = (AnimNode *)(animData + anims[i].turns);
+        anim->turnLists = animData + anims[i].turnLists;
+        animSetAdd(anim);
     }
-    for (i = 0; i < trackCount; i++) {
-        tracks[i].name += (int)trackData;
-        tracks[i].textureKeys = (TextureKey *)((char *)tracks[i].textureKeys + (int)trackData);
-        tracks[i].moveKeys = (MoveKey *)((char *)tracks[i].moveKeys + (int)trackData);
-        tpage = tracks[i].tpage;
-        clut = tracks[i].clut;
-        tracks[i].tpage = pages[tpage]->id;
-        tracks[i].clut = pages[tpage]->cluts[clut];
-        for (j = 0; j < tracks[i].textureKeyCount; j++) {
-            tpage = tracks[i].textureKeys[j].tpage;
-            clut = tracks[i].textureKeys[j].clut;
-            tracks[i].textureKeys[j].tpage = pages[tpage]->id;
-            tracks[i].textureKeys[j].clut = pages[tpage]->cluts[clut];
+    track = (AnimTrack *)memAlloc(heap, trackCount * sizeof(AnimTrack));
+    for (i = 0; i < trackCount; i++, track++) {
+        track->name = trackData + tracks[i].name;
+        track->kind = tracks[i].kind;
+        track->node = tracks[i].node;
+        track->textureKeyCount = tracks[i].textureKeyCount;
+        track->moveKeyCount = tracks[i].moveKeyCount;
+        track->unk0c = tracks[i].unk0c;
+        track->u = tracks[i].u;
+        track->v = tracks[i].v;
+        track->textureKeys = (TextureKey *)(trackData + tracks[i].textureKeys);
+        track->moveKeys = (MoveKey *)(trackData + tracks[i].moveKeys);
+        track->tpage = pages[tracks[i].tpage]->id;
+        track->clut = pages[tracks[i].tpage]->cluts[tracks[i].clut];
+        for (j = 0; j < track->textureKeyCount; j++) {
+            tpage = track->textureKeys[j].tpage;
+            clut = track->textureKeys[j].clut;
+            track->textureKeys[j].tpage = pages[tpage]->id;
+            track->textureKeys[j].clut = pages[tpage]->cluts[clut];
         }
-        animSetAdd((AnimSet *)&tracks[i]);
+        animSetAdd((AnimSet *)track);
     }
 
     if (text && faceTextures && textureNames) {
         for (i = 0; i < faceTextureCount; i++) {
-            faceTextures[i].name += (int)textureNames;
             tpage = faceTextures[i].tpage;
             clut = faceTextures[i].clut;
             faceTextures[i].tpage = pages[tpage]->id;
@@ -487,7 +517,7 @@ int modelLoad(char *name, int heap)
                 if (strstr(word2, "."))
                     *strstr(word2, ".") = 0;
                 i = 0;
-                while (strcmp(word2, faceTextures[i].name) && i < faceTextureCount)
+                while (i < faceTextureCount && strcmp(word2, textureNames + faceTextures[i].name))
                     i++;
                 if (i == faceTextureCount)
                     break;
@@ -576,22 +606,6 @@ int modelLoad(char *name, int heap)
         }
     }
 done:
-    for (i = 0; i < blockCount; i++) {
-        blocks[i].unk08 += (int)blockData;
-        blocks[i].counts = (int *)((char *)blocks[i].counts + (int)blockData);
-        blocks[i].lists = (char ***)((char *)blocks[i].lists + (int)blockData);
-        blocks[i].items = (LoadBlockItem *)((char *)blocks[i].items + (int)blockData);
-        for (j = 0; j < blocks[i].itemCount; j++)
-            blocks[i].items[j].data += (int)blockData;
-        for (j = 0; j < 8; j++) {
-            if (blocks[i].lists[j]) {
-                blocks[i].lists[j] = (char **)((char *)blocks[i].lists[j] + (int)blockData);
-                if (j >= 0 && j <= 3)
-                    for (k = 0; k < blocks[i].counts[j]; k++)
-                        blocks[i].lists[j][k] += (int)blockData;
-            }
-        }
-    }
     for (i = 1; i < TREE_KINDS; i++)
         for (object = objectLists[i]; object; object = object->next)
             coordUpdate(object->coord);
@@ -607,6 +621,12 @@ done:
         memFree(0, places);
     if (seen)
         memFree(0, seen);
+    if (converted)
+        memFree(0, converted);
+    if (anims)
+        memFree(0, anims);
+    if (tracks)
+        memFree(0, tracks);
     if (text)
         memFree(0, text);
     if (word)

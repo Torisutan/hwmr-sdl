@@ -68,7 +68,7 @@ void Trails::Exit()
             }
         }
     }
-    delete list;
+    delete[] list;
     list = 0;
 }
 
