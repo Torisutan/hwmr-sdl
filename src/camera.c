@@ -3,6 +3,7 @@
 #include "texture.h"
 #include "mem.h"
 #include "object.h"
+#include "smooth.h"
 
 extern Scene *scenePtr;
 
@@ -105,8 +106,6 @@ void viewsUpdate(void)
 // FUNCTION: HOTWHEELS 0x0040fe10
 void viewsRender(void)
 {
-    Object *object;
-    Camera *camera;
     CameraCall *call, *next;
     int i;
 
@@ -119,6 +118,19 @@ void viewsRender(void)
             }
         }
     }
+    smoothDisplay();
+    viewsFill();
+    smoothStep();
+}
+
+/* The second half of viewsRender, by itself for the pictures between the steps. */
+void viewsFill(void)
+{
+    Object *object;
+    Camera *camera;
+    CameraCall *call, *next;
+    int i;
+
     for (i = 0; i < viewCount; i++) {
         object = views[i];
         if (object) {

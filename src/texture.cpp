@@ -6,6 +6,7 @@
 #include "options.h"
 #include "render.h"
 #include "settings.h"
+#include "smooth.h"
 #include "texture.h"
 extern "C" {
 #include "file.h"
@@ -208,7 +209,10 @@ int renderFlip(void)
     if (exactView)
         memset(exactCorners, 0, (SDL_min(db->prim, db->primEnd) - db->primBase + EXACT_STEP - 1) / EXACT_STEP * sizeof(ExactCorners));
     db->prim = db->primBase;
-    dd.Flip();
+    if (smoothOn())
+        dd.presented = true;
+    else
+        dd.Flip();
     return 1;
 }
 

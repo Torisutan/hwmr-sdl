@@ -66,6 +66,8 @@ static bool optionSet(const char *name, const char *value)
         options.soundVolume = atoi(text);
     else if (!strcmp(name, "music-volume"))
         options.musicVolume = atoi(text);
+    else if (!strcmp(name, "smooth"))
+        options.smooth = readBool(value);
     else if (!strcmp(name, "rumble"))
         options.rumble = readBool(value);
     else if (!strcmp(name, "data"))

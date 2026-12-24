@@ -66,6 +66,15 @@
       "defaults": { "aspect": "4:3" }
     },
     {
+      "id": "smooth", "label": "Smooth Motion", "group": "Picture",
+      "help": "In races as many pictures as the screen can show, instead of 40 a second. Driving stays the same. Only with the hardware renderer.",
+      "choices": [
+        { "label": "Off, as the original", "set": { "smooth": "0" } },
+        { "label": "On", "set": { "smooth": "1" } }
+      ],
+      "defaults": { "smooth": "0" }
+    },
+    {
       "id": "perspective", "label": "Exact Surfaces", "group": "Picture",
       "help": "Textures do not bend and nothing is missing close to the camera. Only with the hardware renderer.",
       "choices": [

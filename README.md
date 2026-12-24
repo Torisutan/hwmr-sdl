@@ -49,6 +49,7 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 | `scale` | with the hardware renderer: pixels for one of the game, 0 = as many as fit |
 | `aspect` | shape of the picture in a race: `16:9`, another ratio up to 2.4:1, or `auto` for that of the window. More is seen at the sides. The menu stays 4:3 |
 | `perspective` | with the hardware renderer: exact corners. Textures do not bend, nothing is missing close to the camera, no gaps between surfaces |
+| `smooth` | with the hardware renderer: as many pictures in a race as the screen can show, instead of 40 a second. The game itself still runs at its 40 steps, so driving and times stay the same |
 | `renderer` | SDL's driver, for example `vulkan` or `opengl` |
 | `sound-volume`, `music-volume` | in percent |
 | `rumble` | the gamepad shakes when the car hits something, lands or blows up |

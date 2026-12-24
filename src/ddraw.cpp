@@ -55,7 +55,7 @@ void DDraw::Init()
         renderer = SDL_CreateRenderer(window, NULL);
     if (!renderer)
         portFatal("Hot Wheels Micro Racers", SDL_GetError());
-    SDL_SetRenderVSync(renderer, options.vsync);
+    SDL_SetRenderVSync(renderer, options.vsync || options.smooth);
     logPrint("Renderer", (char *)SDL_GetRendererName(renderer));
     active = true;
 }
@@ -270,6 +270,15 @@ void DDraw::Present()
         SDL_RenderTexture(renderer, picture, NULL, NULL);
     }
     SDL_RenderPresent(renderer);
+}
+
+/* The shortest time between two pictures in ns: a little less than the screen's, so that the wait for the screen decides if there is one. */
+uint64_t DDraw::PictureTime()
+{
+    const SDL_DisplayMode *mode = window ? SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window)) : 0;
+    float rate = mode && mode->refresh_rate >= 30 ? mode->refresh_rate : 60;
+
+    return (uint64_t)(0.95e9 / rate);
 }
 
 /* Screens then showed at least 60 pictures a second, and the fades and the menu count pictures. */

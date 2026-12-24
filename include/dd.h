@@ -76,6 +76,7 @@ public:
     bool BeginDraw();
     bool EndDraw();
     bool WaitBlank();
+    uint64_t PictureTime();
     void Flip();
     void Show() { OffscreenToBack(); Flip(); }
     bool OffscreenToBack();

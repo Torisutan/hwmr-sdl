@@ -16,6 +16,7 @@ extern "C" {
 }
 #include "sound.h"
 #include "race.h"
+#include "smooth.h"
 #include "input.h"
 #include "dd.h"
 
@@ -305,6 +306,7 @@ int gameInit(void)
         CAMERA(turnedCamera)->unk04 = mode.h * 4 / 3 * 4096 / 320;
     effect = new ScreenEffect;
     screenEffect = effect;
+    smoothReset();
     mainFunc = gameUpdate;
     mainExit = gameExit;
     dd.Clear();
@@ -455,7 +457,10 @@ int gameUpdate(void)
     raceShow(0);
     viewsUpdate();
     logPrint("gameUpdate", "camUpdate");
-    if (dd.BeginDraw()) {
+    if (smoothOn()) {           /* the pictures come in clockStep */
+        if (raceFade >= 0)
+            raceFade++;
+    } else if (dd.BeginDraw()) {
         hiddenStars.Draw();
         viewsDraw();
         dd.EndDraw();
@@ -482,7 +487,9 @@ void fadeDraw(void)
 
     if (raceFade < 0)
         return;
-    step = raceFade++;
+    step = smoothPicture ? raceFade - 1 : raceFade++;
+    if (step < 0)
+        return;
     for (i = 0; i <= settings.twoPlayers; i++) {
         if (i == 1 && unk468fc0 == 1)
             return;
@@ -807,6 +814,11 @@ void clockStep(void)
         clockBefore = portClock();
         clockFactor = 163840.0 / portClockRate();
         unk468f8c = 4096;
+    }
+    if (smoothWait(&clockBefore, (int64_t)(4096 / clockFactor))) {
+        unk468f8c = 4096;
+        unk468f90 = 4096;
+        return;
     }
     last = unk468f8c;
     do {

@@ -17,6 +17,7 @@ typedef struct {
     float aspect;               /* width / height of the picture in a race, or one of these: */
 #define ASPECT_ORIGINAL 0
 #define ASPECT_SCREEN -1        /* as the window */
+    bool smooth;                /* pictures between the steps of a race, with the hardware renderer */
     bool rumble;                /* of gamepads */
     int soundVolume;            /* percent */
     int musicVolume;
