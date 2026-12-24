@@ -52,7 +52,7 @@ from the CD doesn't work, so use an image there.
 If you already have the tracks as files, name them `track02` to `track05` (`.ogg` or `.wav`) and import that folder, or put them in a folder called
 `music` next to `DATA`. Without them you just get no music.
 
-I could only test copying from a CD drive with a simulated one so far. If it doesn't work with yours, please open an issue.
+Copying music straight from a CD drive is new and only tested on Linux with a simulated drive. If it doesn't work with yours, please open an issue.
 
 ## Controls
 
