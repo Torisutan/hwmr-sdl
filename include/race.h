@@ -90,6 +90,7 @@ public:
 };
 
 #define TRAILS 10
+#define TRAIL_LENGTH_MAX 750    /* of a piece */
 
 /* The trails of an extra push (GFX_SPAR). */
 class Trails {

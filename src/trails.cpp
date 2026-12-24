@@ -16,7 +16,6 @@ int SquareRoot0(int n);
 #include "sound.h"
 #include "race.h"
 
-#define LENGTH_MAX 750          /* of a piece */
 #define HALF_WIDTH 40.0f
 
 // GLOBAL: HOTWHEELS 0x0047353c
@@ -87,7 +86,7 @@ int Trails::Add(int number, Vec3 *pos, Vec3f *dir, int life)
         }
         if (trail) {
             last = trail->Add(pos, dir);
-            if (trail != last && last->length > LENGTH_MAX) {
+            if (trail != last && last->length > TRAIL_LENGTH_MAX) {
                 delete last;
                 trail->next = 0;
                 return Add(-1, pos, dir, life);
@@ -191,7 +190,7 @@ void Trails::Draw(Object *camera)
             p->v2 = 216;
             p->u3 = u;
             p->v3 = 209;
-            if (trail->length > LENGTH_MAX) {
+            if (trail->length > TRAIL_LENGTH_MAX) {
                 continue;
             }
             d.vx = trail->pos.vx - camera->coord->pos.vx;

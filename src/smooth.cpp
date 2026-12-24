@@ -12,6 +12,7 @@ extern "C" {
 #include "camera.h"
 #include "texture.h"
 #include "gte.h"
+#include "skid.h"
 }
 #include "race.h"
 #include "options.h"
@@ -33,6 +34,7 @@ struct Place {
     Object *owner;
     Vec3 pos;
     Matrix33 rot;
+    int scale;
 };
 
 struct Moved {
@@ -45,9 +47,40 @@ struct Moved {
 
 typedef std::unordered_map<Coord *, Place> Places;
 
+/* What is not in the tree, after a step. */
+struct Ribbon {
+    int length, total;
+    Vec3 corners[4];
+};
+
+struct Mark {
+    Object *object;
+    Skid *skid;                 /* its newest piece, the one that grows */
+    SVECTOR corners[4];
+};
+
+struct Effects {
+    int dustAges[DUSTS];        /* 0 = not used */
+    std::unordered_map<int, Ribbon> ribbons;            /* by the numbers of the pieces */
+    std::unordered_map<Shard *, std::pair<int, Vec3>> shards;     /* time left, place */
+    std::vector<Mark> marks;                            /* one for each wheel */
+    int waveTimes[2];           /* -1 = no wave */
+};
+
+/* A number that changed in the last step. */
+template <class T> struct Changed {
+    T *number;
+    T from, to;
+};
+
 static Places places[2];        /* of the last two steps */
 static int newest;
 static std::vector<Moved> moved;
+static Effects effects[2];
+static std::vector<Changed<int>> changed;
+static std::vector<Changed<short>> changedShorts;
+static std::vector<Object *> newDusts;                      /* they come with the end of the step */
+static Shard *oldShards;                                    /* the first one that is not new; new ones are put before it */
 static std::vector<u_char> startPrims;                      /* what the cameras' callbacks drew: the display of the race */
 static std::vector<u_long> startOts[DRAWN_VIEWS];
 static bool ready;
@@ -62,6 +95,12 @@ void smoothReset(void)
     places[0].clear();
     places[1].clear();
     moved.clear();
+    for (Effects &e : effects)
+        e = Effects();
+    changed.clear();
+    changedShorts.clear();
+    newDusts.clear();
+    oldShards = NULL;
     ready = false;
 }
 
@@ -71,6 +110,7 @@ static void placeAdd(Places &all, Coord *coord)
 
     place.owner = coord->owner;
     place.pos = coord->pos;
+    place.scale = coord->owner->scale;
     if (TURNS(coord))
         place.rot = coord->rot;
     else
@@ -85,6 +125,121 @@ static void placesAdd(Places &all, Coord *coord)
             placeAdd(all, coord);
         placesAdd(all, coord->child);
     }
+}
+
+template <class T> static void changedAdd(std::vector<Changed<T>> &all, T *number, T from)
+{
+    if (*number != from)
+        all.push_back({number, from, *number});
+}
+
+static void changedAdd(Vec3 *pos, const Vec3 &from)
+{
+    changedAdd(changed, &pos->vx, from.vx);
+    changedAdd(changed, &pos->vy, from.vy);
+    changedAdd(changed, &pos->vz, from.vz);
+}
+
+static void dustsCompare(Effects &before, Effects &now, Places &placesBefore)
+{
+    int i;
+
+    newDusts.clear();
+    for (i = 0; i < DUSTS; i++) {
+        now.dustAges[i] = dusts[i].used ? dusts[i].age : 0;
+        if (now.dustAges[i] && (!before.dustAges[i] || now.dustAges[i] <= before.dustAges[i])) {
+            newDusts.push_back(dusts[i].object);
+            placesBefore.erase(dusts[i].object->coord);     /* that was another puff */
+        }
+    }
+}
+
+/* The last piece has no length until the next one is put behind it, so a trail grows with its car. */
+static void trailsCompare(Effects &before, Effects &now)
+{
+    int i, j;
+    Trail *trail;
+
+    now.ribbons.clear();
+    for (i = 0; trails.list && i < TRAILS; i++) {
+        for (trail = trails.list[i]; trail; trail = trail->next) {
+            std::unordered_map<int, Ribbon>::iterator old = before.ribbons.find(trail->id);
+            Ribbon &r = now.ribbons[trail->id];
+
+            r.length = trail->length;
+            r.total = trail->total;
+            for (j = 0; j < 4; j++)
+                r.corners[j] = trail->corners[j];
+            if (old == before.ribbons.end())
+                continue;
+            if (trail->length <= TRAIL_LENGTH_MAX)          /* longer ones are not drawn, and must not be on the way there */
+                changedAdd(changed, &trail->length, old->second.length);
+            changedAdd(changed, &trail->total, old->second.total);
+            for (j = 0; j < 4; j++)
+                changedAdd(&trail->corners[j], old->second.corners[j]);
+        }
+    }
+}
+
+static void shardsCompare(Effects &before, Effects &now)
+{
+    Shard *shard;
+
+    now.shards.clear();
+    oldShards = NULL;
+    for (shard = shards.first; shard; shard = shard->next) {
+        std::unordered_map<Shard *, std::pair<int, Vec3>>::iterator old = before.shards.find(shard);
+
+        now.shards[shard] = std::make_pair(shard->life, shard->pos);
+        if (old == before.shards.end() || shard->life > old->second.first)
+            continue;
+        if (!oldShards)
+            oldShards = shard;
+        changedAdd(&shard->pos, old->second.second);
+    }
+}
+
+static void marksCompare(Effects &before, Effects &now)
+{
+    int i, j;
+
+    now.marks.assign(carCount * 4, Mark());
+    for (i = 0; i < carCount * 4; i++) {
+        Mark &m = now.marks[i];
+
+        m.object = cars[i / 4].skids[i % 4];
+        m.skid = m.object ? ((SkidList *)m.object->type)->first : NULL;
+        if (!m.skid)
+            continue;
+        memcpy(m.corners, m.skid->corners, sizeof(m.corners));
+        if (i >= (int)before.marks.size())
+            continue;
+        Mark &old = before.marks[i];
+        if (old.object != m.object || old.skid != m.skid || memcmp(old.corners, m.corners, 2 * sizeof(SVECTOR)))
+            continue;
+        for (j = 2; j < 4; j++) {
+            changedAdd(changedShorts, &m.skid->corners[j].vx, old.corners[j].vx);
+            changedAdd(changedShorts, &m.skid->corners[j].vy, old.corners[j].vy);
+            changedAdd(changedShorts, &m.skid->corners[j].vz, old.corners[j].vz);
+        }
+    }
+}
+
+static void wavesCompare(Effects &before, Effects &now)
+{
+    int i, kind = screenEffect ? screenEffect->kind : 0;
+
+    for (i = 0; i < 2; i++) {
+        now.waveTimes[i] = kind == 4 || (i ? kind == 3 : kind == 1 || kind == 2) ? screenEffect->time[i] : -1;
+        if (now.waveTimes[i] >= 0)
+            changedAdd(changed, &screenEffect->time[i], before.waveTimes[i] < 0 || before.waveTimes[i] > now.waveTimes[i] ? 0 : before.waveTimes[i]);
+    }
+}
+
+template <class T> static void changedSet(std::vector<Changed<T>> &all, double part)
+{
+    for (Changed<T> &c : all)
+        *c.number = part < 1 ? (T)lround(c.from + ((double)c.to - c.from) * part) : c.to;
 }
 
 /* The cameras are at their places and nothing but the display is in the ordering tables. */
@@ -112,6 +267,13 @@ extern "C" void smoothStep(void)
 
     if (!smoothOn())
         return;
+    changed.clear();
+    changedShorts.clear();
+    dustsCompare(effects[newest], effects[newest ^ 1], before);
+    trailsCompare(effects[newest], effects[newest ^ 1]);
+    shardsCompare(effects[newest], effects[newest ^ 1]);
+    marksCompare(effects[newest], effects[newest ^ 1]);
+    wavesCompare(effects[newest], effects[newest ^ 1]);
     newest ^= 1;
     now.clear();
     placesAdd(now, treeRoot->coord->child);
@@ -129,7 +291,8 @@ extern "C" void smoothStep(void)
         m.coord = p->first;
         m.from = old->second;
         m.to = p->second;
-        if (!memcmp(&m.from.pos, &m.to.pos, sizeof(Vec3)) && !memcmp(&m.from.rot, &m.to.rot, sizeof(Matrix33)))
+        if (!memcmp(&m.from.pos, &m.to.pos, sizeof(Vec3)) && !memcmp(&m.from.rot, &m.to.rot, sizeof(Matrix33)) &&
+            m.from.scale == m.to.scale)
             continue;
         x = (double)m.to.pos.vx - m.from.pos.vx;
         y = (double)m.to.pos.vy - m.from.pos.vy;
@@ -213,6 +376,7 @@ static void pictureBetween(double part)
 {
     size_t used = SDL_min(db->prim, db->primEnd) - db->primBase;
     int i, view = screenEffect ? screenEffect->view : 0;
+    Shard *firstShard = shards.first;
 
     if (part < 1) {
         for (Moved &m : moved) {
@@ -226,8 +390,14 @@ static void pictureBetween(double part)
                 coord->pos.vz = (int)lround(m.from.pos.vz + ((double)m.to.pos.vz - m.from.pos.vz) * part);
                 if (TURNS(coord))
                     rotBetween(m.from.rot, m.to.rot, part, &coord->rot);
+                m.to.owner->scale = (int)lround(m.from.scale + ((double)m.to.scale - m.from.scale) * part);
             }
         }
+        changedSet(changed, part);
+        changedSet(changedShorts, part);
+        for (Object *dust : newDusts)
+            dust->unk01 = 0;
+        shards.first = oldShards;
     }
     if (exactView)
         memset(exactCorners, 0, (used + EXACT_STEP - 1) / EXACT_STEP * sizeof(ExactCorners));
@@ -254,8 +424,14 @@ static void pictureBetween(double part)
         screenEffect->view = view;
     smoothPicture = 0;
     if (part < 1) {
+        shards.first = firstShard;
+        for (Object *dust : newDusts)
+            dust->unk01 = 1;
+        changedSet(changed, 1);
+        changedSet(changedShorts, 1);
         for (Moved &m : moved) {
             if (m.coord) {
+                m.to.owner->scale = m.to.scale;
                 m.coord->pos = m.to.pos;
                 if (TURNS(m.coord))
                     m.coord->rot = m.to.rot;
