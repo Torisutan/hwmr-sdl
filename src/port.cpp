@@ -11,6 +11,7 @@ extern "C" uint32_t stateHash(FILE *details);
 extern char keyNames[256][20];
 
 Options options;
+bool launched;
 
 /* ---- options ---- */
 
@@ -19,13 +20,23 @@ static bool readBool(const char *value)
     return !value || !*value || (SDL_strcasecmp(value, "0") && SDL_strcasecmp(value, "no") && SDL_strcasecmp(value, "off") && SDL_strcasecmp(value, "false"));
 }
 
+/* The whole screen as in the original, but RecompLauncher's players expect a window unless they came from its full-screen view. */
+static bool windowAuto(void)
+{
+    const char *mode = SDL_getenv("RECOMPLAUNCHER_MODE");
+
+    return launched && mode && !strcmp(mode, "desktop");
+}
+
 /* Returns false if there is no such option. */
 static bool optionSet(const char *name, const char *value)
 {
     const char *text = value ? value : "";
 
     if (!strcmp(name, "window"))
-        options.window = readBool(value);
+        options.window = !SDL_strcasecmp(text, "auto") ? windowAuto() : readBool(value);
+    else if (!strcmp(name, "hardware"))
+        options.hardware = !SDL_strcasecmp(text, "menu") ? -1 : readBool(value);
     else if (!strcmp(name, "size"))
         sscanf(text, "%dx%d", &options.windowWidth, &options.windowHeight);
     else if (!strcmp(name, "vsync"))
@@ -48,13 +59,15 @@ static bool optionSet(const char *name, const char *value)
         if (!SDL_strcasecmp(text, "auto"))
             options.aspect = ASPECT_SCREEN;
         else if (sscanf(text, "%f:%f", &w, &h) == 2 && w > 0 && h > 0)
-            options.aspect = w / h;
+            options.aspect = w * 3 == h * 4 ? ASPECT_ORIGINAL : w / h;
         else
             return false;
     } else if (!strcmp(name, "sound-volume"))
         options.soundVolume = atoi(text);
     else if (!strcmp(name, "music-volume"))
         options.musicVolume = atoi(text);
+    else if (!strcmp(name, "rumble"))
+        options.rumble = readBool(value);
     else if (!strcmp(name, "data"))
         SDL_strlcpy(options.data, text, sizeof(options.data));
     else if (!strcmp(name, "user"))
@@ -131,11 +144,18 @@ static void commandRead(int argc, char **argv)
 /* The command line is read twice: it can name the folder of hwmr.ini, and it overrides that file. */
 void optionsRead(int argc, char **argv)
 {
+    const char *data = SDL_getenv("RECOMPLAUNCHER_DATA");
+
     options.scaleMode = SDL_SCALEMODE_LINEAR;
     options.soundVolume = 100;
     options.musicVolume = 100;
     options.step = 4096;
+    options.hardware = -1;
+    launched = data && *data;
+    options.window = windowAuto();
     commandRead(argc, argv);
+    if (!options.user[0] && launched)
+        SDL_strlcpy(options.user, data, sizeof(options.user));
     if (!options.user[0]) {
         char *path = SDL_GetPrefPath(NULL, "hwmr-sdl");
 
@@ -254,10 +274,56 @@ extern "C" int portRename(const char *from, const char *to)
     return path.empty() ? -1 : rename(path.c_str(), findBelow(options.user, to, true).c_str());
 }
 
+/* ---- log ---- */
+
+#define LOGS 3              /* files that are kept */
+#define LOG_LINES 2000
+
+static FILE *logFile;
+static int logLines;
+
+/* A line for logs/hwmr.log in the user's folder. */
+extern "C" void portLog(const char *title, const char *text)
+{
+    if (!logFile || logLines++ >= LOG_LINES)
+        return;
+    fprintf(logFile, "%s: %s\n", title, text);
+    fflush(logFile);
+}
+
+static void SDLCALL logSDL(void *data, int category, SDL_LogPriority priority, const char *message)
+{
+    fprintf(stderr, "%s\n", message);
+    portLog("SDL", message);
+}
+
+static void logOpen(void)
+{
+    char name[2][32];
+    int i;
+
+    SDL_SetLogOutputFunction(logSDL, NULL);
+    if (options.headless)
+        return;
+    for (i = LOGS - 1; i > 0; i--) {
+        SDL_snprintf(name[0], sizeof(name[0]), i > 1 ? "logs/hwmr.%d.log" : "logs/hwmr.log", i - 1);
+        SDL_snprintf(name[1], sizeof(name[1]), "logs/hwmr.%d.log", i);
+        if (!findBelow(options.user, name[0], false).empty()) {
+            portRemove(name[1]);        /* Windows does not rename onto a file */
+            portRename(name[0], name[1]);
+        }
+    }
+    logFile = portOpen("logs/hwmr.log", "w");
+    portLog("System", SDL_GetPlatform());
+    portLog("SDL", SDL_GetRevision());
+}
+
 static bool isData(const char *folder)
 {
     return !findBelow(folder, "data\\sinus.sin", false).empty();
 }
+
+static int fatalResult = 1;
 
 static void dataFind(void)
 {
@@ -279,9 +345,11 @@ static void dataFind(void)
     for (i = 0; i < folders.size(); i++) {
         if (isData(folders[i].c_str())) {
             SDL_strlcpy(options.data, folders[i].c_str(), sizeof(options.data));
+            portLog("Data", options.data);
             return;
         }
     }
+    fatalResult = EXIT_NO_DATA;
     portFatal("Hot Wheels Micro Racers", (std::string("The files of the game were not found. Copy the folder DATA of the installed game to\n") +
               (options.data[0] ? options.data : options.user) + "\nor start with --data=FOLDER, the folder that contains DATA.").c_str());
 }
@@ -347,9 +415,10 @@ extern "C" int portStricmp(const char *a, const char *b)
 extern "C" void portFatal(const char *title, const char *text)
 {
     fprintf(stderr, "%s: %s\n", title, text);
-    if (!options.headless)
+    portLog(title, text);
+    if (!options.headless && !(launched && fatalResult == EXIT_NO_DATA))     /* the launcher says it itself */
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text, dd.window);
-    exit(1);
+    exit(fatalResult);
 }
 
 /* ---- scripts ---- */
@@ -456,6 +525,7 @@ static void shotWrite(const char *name)
 
 void portStart(void)
 {
+    logOpen();
     dataFind();
     if (options.script[0])
         scriptRead();

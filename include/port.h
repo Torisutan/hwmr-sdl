@@ -58,6 +58,7 @@ extern uint32_t portRandState;
 
 int portStricmp(const char *a, const char *b);
 void portFatal(const char *title, const char *text);    /* shows a message and ends the program */
+void portLog(const char *title, const char *text);      /* a line for the log file, if there is one */
 
 #ifdef __cplusplus
 }

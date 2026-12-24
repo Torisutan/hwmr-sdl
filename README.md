@@ -5,6 +5,16 @@ A port of the PC game *Hot Wheels Micro Racers* (January 2000) to SDL3, made fro
 
 The game plays as the original did. Everything new is an option.
 
+## How to play
+
+1. You need the files of an installed copy of the game: the folder with `HotWheels.exe` and `DATA` in it. On Linux and Mac, Wine can install it from
+   the disc.
+2. Get the file for your system from the [releases](https://github.com/Torisutan/hwmr-sdl/releases), or build it yourself (below).
+3. Put the program into that folder and start it, or say where the folder is: `hwmr --data=/path/to/game`.
+
+With [RecompLauncher](https://recomplauncher.com), choose the folder of the game there; it starts the game and has all options on the game's page.
+Everything the game writes then stays in the launcher's folder for it.
+
 ## Build
 
 CMake 3.16, a C and C++ compiler (GCC or Clang) and SDL 3 are needed. libvorbisfile is optional, for music as OGG files.
@@ -12,17 +22,15 @@ CMake 3.16, a C and C++ compiler (GCC or Clang) and SDL 3 are needed. libvorbisf
     cmake -S . -B build
     cmake --build build
 
-- Without SDL 3 on the computer: `-DHWMR_FETCH_SDL=ON` downloads and builds it.
+- Without SDL 3 on the computer: `-DHWMR_FETCH_SDL=ON` downloads and builds it, and Ogg Vorbis.
+- `packaging/pack.sh` makes the files of a release; a tag like `v1.2.3` on GitHub does it for all systems.
 - 32-bit x86 on 64-bit Linux: `-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`.
 - With checks for memory errors: `-DHWMR_SANITIZE=ON`.
 
-## Play
+## Options
 
-Start `hwmr` in the folder of the installed game (the one that contains `DATA`), or say where it is:
-
-    hwmr --data=/path/to/game
-
-Upper and lower case in file names do not matter. Settings and best times go to the user's own folder, never to that of the game.
+Upper and lower case in file names do not matter. Settings, best times and `logs/hwmr.log` go to the user's own folder, never to that of the game:
+`%APPDATA%\hwmr-sdl` on Windows, `~/.local/share/hwmr-sdl` on Linux, `~/Library/Application Support/hwmr-sdl` on a Mac, or the one `user` names.
 Alt+Enter changes between window and whole screen.
 
 Options stand on the command line as `--name=value`, or as `name=value` in `hwmr.ini` in the user's folder:
@@ -33,6 +41,7 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 | `user` | folder for settings, best times and pictures |
 | `music` | folder with the music |
 | `window`, `size=960x720` | a window, and its size |
+| `hardware` | begin with the hardware renderer, `hardware=0` with that of the original; otherwise as chosen in the menu |
 | `vsync` | wait for the screen |
 | `filter` | how the picture is enlarged: `nearest`, `sharp` or `linear` |
 | `scale` | with the hardware renderer: pixels for one of the game, 0 = as many as fit |
@@ -40,6 +49,7 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 | `perspective` | with the hardware renderer: exact corners. Textures do not bend, nothing is missing close to the camera, no gaps between surfaces |
 | `renderer` | SDL's driver, for example `vulkan` or `opengl` |
 | `sound-volume`, `music-volume` | in percent |
+| `rumble` | the gamepad shakes when the car hits something, lands or blows up |
 | `fixes` | repair bugs of the original, see below |
 | `log` | say what happens |
 
@@ -52,8 +62,10 @@ or in the user's folder. An `.iso` file does not contain them. Without them the 
 
 ### Gamepads
 
-Choose a joystick in the menu. Left stick or cross: steer. South or right trigger: gas. West or left trigger: brake. East or right shoulder:
-extra push. North or left shoulder: camera.
+With one player the first gamepad works beside the keyboard; for two, choose the devices in the menu. Left stick or cross: steer. South or right
+trigger: gas. West or left trigger: brake. East or right shoulder: extra push. North or left shoulder: camera. Start: leave the race.
+
+In the menu: cross or left stick to choose, south to confirm, east to go back.
 
 ### Repairs
 

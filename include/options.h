@@ -7,6 +7,7 @@
 
 typedef struct {
     bool window;                /* not the whole screen */
+    int hardware;               /* which renderer the game begins with: 1 = hardware, 0 = software, -1 = as chosen in the menu */
     int windowWidth, windowHeight;
     int vsync;
     char renderer[32];          /* of SDL; empty = the best one */
@@ -16,6 +17,7 @@ typedef struct {
     float aspect;               /* width / height of the picture in a race, or one of these: */
 #define ASPECT_ORIGINAL 0
 #define ASPECT_SCREEN -1        /* as the window */
+    bool rumble;                /* of gamepads */
     int soundVolume;            /* percent */
     int musicVolume;
     char data[1024];            /* the folder that contains DATA */
@@ -34,6 +36,10 @@ typedef struct {
 } Options;
 
 extern Options options;
+
+#define EXIT_NO_DATA 20         /* the program's result if the files of the game are not there; recomplauncher.json explains it to the player */
+
+extern bool launched;           /* by RecompLauncher or another program that knows recomplauncher.json */
 
 void optionsRead(int argc, char **argv);
 void portStart(void);               /* finds the folders, opens the script */

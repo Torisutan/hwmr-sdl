@@ -44,6 +44,7 @@ int joystickClose(int pad);
 void mouseNextFrame(void);
 int inputRead(void);
 int inputExit(void);
+void padRumble(int pad, int strength, int time);      /* 0 to 255, and ms; with the option "rumble" */
 
 extern short mouseX, mouseY;
 extern MousePos mousePosBefore, mouseMove;

@@ -50,6 +50,8 @@ void initHotWheels()
 {
     optionsDefault();
     optionsLoad();
+    if (options.hardware >= 0)
+        settings.direct3d = options.hardware;
     soundPlayer.Init();
     silence = soundPlayer.Load("data\\sound\\silence.wav");
     if (silence)

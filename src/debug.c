@@ -1,5 +1,7 @@
 /* Messages for the developers; everything is empty in the finished game. Names inferred. */
 #include <stdio.h>
+#include <string.h>
+#include "port.h"
 
 int fixBugs;
 int debugLog;       /* not in the original: the option --log */
@@ -19,6 +21,8 @@ void logPrint(char *title, char *text)
 {
     if (debugLog)
         fprintf(stderr, "%s: %s\n", title ? title : "", text ? text : "");
+    if (!title || strcmp(title, "gameUpdate"))      /* that comes several times in every frame */
+        portLog(title ? title : "", text ? text : "");
 }
 
 // FUNCTION: HOTWHEELS 0x00448520

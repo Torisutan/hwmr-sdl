@@ -321,6 +321,26 @@ int gameInit(void)
     return 1;
 }
 
+/* Of the port: shake the gamepads of the players when their cars hit something, land or blow up. */
+static void padsRumble(void)
+{
+    static int before[PLAYERS], offBefore[PLAYERS];
+    int i;
+
+    for (i = 0; i < settings.twoPlayers + 1; i++) {
+        int pad = firstOut == 1 ? 1 : i;
+
+        if (cars[i].off && !offBefore[i])
+            padRumble(pad, 255, 500);
+        else if (cars[i].unk3d3 > before[i] && !before[i])      /* a crash after some time without */
+            padRumble(pad, 60 + cars[i].crash * 3 / 4, 150 + cars[i].crash);
+        else if (cars[i].landed && !cars[i].off)
+            padRumble(pad, 70, 100);
+        before[i] = cars[i].unk3d3;
+        offBefore[i] = cars[i].off;
+    }
+}
+
 /* One picture of a race. The name comes from its log texts. */
 // FUNCTION: HOTWHEELS 0x00411d70
 int gameUpdate(void)
@@ -430,6 +450,7 @@ int gameUpdate(void)
         }
     }
     unk468f8c = time;
+    padsRumble();
     logPrint("gameUpdate", "physicUpdate");
     raceShow(0);
     viewsUpdate();

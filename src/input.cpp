@@ -9,6 +9,9 @@
 #define MOUSE_SPEED 900
 #define JOYSTICK_DEADZONE 8192      /* a quarter of the way */
 
+extern int (*mainFunc)(void);
+int gameUpdate(void);
+
 void portRecord(const char *word, const char *name, int a, int b);
 
 /* The names of the keys, in the order of the DIK_ codes. */
@@ -74,6 +77,7 @@ static bool buttonDown[3], buttonTapped[3];
 static bool releaseLeft, releaseRight;
 static int moveX;
 static SDL_JoystickID joysticks[JOYSTICKS];
+static SDL_Gamepad *listened[JOYSTICKS];        /* open all the time, because only open ones send events */
 static InputDevice devices[PLAYERS];
 
 /* DIK_ codes by the scan codes of SDL. */
@@ -186,6 +190,47 @@ void inputRelease(void)
             inputButton(i, false);
 }
 
+/* Gamepads in the menu, which only knows keys, and for leaving a race. Driving is in joystickRead. */
+static void gamepadKey(int button, bool down)
+{
+    static const struct {
+        int button;
+        u_char key;
+        bool race;              /* also while a race runs */
+    } buttons[] = {
+        {SDL_GAMEPAD_BUTTON_DPAD_UP, DIK_UP, false}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, DIK_DOWN, false},
+        {SDL_GAMEPAD_BUTTON_DPAD_LEFT, DIK_LEFT, false}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, DIK_RIGHT, false},
+        {SDL_GAMEPAD_BUTTON_SOUTH, DIK_RETURN, true}, {SDL_GAMEPAD_BUTTON_EAST, DIK_ESCAPE, false}, {SDL_GAMEPAD_BUTTON_START, DIK_ESCAPE, true}
+    };
+    static bool held[SDL_arraysize(buttons)];
+    bool race = mainFunc == gameUpdate;
+    size_t i;
+
+    for (i = 0; i < SDL_arraysize(buttons); i++) {
+        if (buttons[i].button != button || down == held[i] || down && race && !buttons[i].race)
+            continue;
+        held[i] = down;
+        inputKey(buttons[i].key, down);
+    }
+}
+
+/* The left stick in the menu is like the cross. */
+static void gamepadStick(int axis, int value)
+{
+    static int side[2];
+    int now = value < -20000 ? -1 : value > 20000 ? 1 : abs(value) < 12000 ? 0 : side[axis];
+
+    if (now == side[axis])
+        return;
+    if (side[axis])
+        gamepadKey(axis ? side[axis] < 0 ? SDL_GAMEPAD_BUTTON_DPAD_UP : SDL_GAMEPAD_BUTTON_DPAD_DOWN :
+                   side[axis] < 0 ? SDL_GAMEPAD_BUTTON_DPAD_LEFT : SDL_GAMEPAD_BUTTON_DPAD_RIGHT, false);
+    side[axis] = now;
+    if (now)
+        gamepadKey(axis ? now < 0 ? SDL_GAMEPAD_BUTTON_DPAD_UP : SDL_GAMEPAD_BUTTON_DPAD_DOWN :
+                   now < 0 ? SDL_GAMEPAD_BUTTON_DPAD_LEFT : SDL_GAMEPAD_BUTTON_DPAD_RIGHT, true);
+}
+
 void inputEvent(const SDL_Event *event)
 {
     SDL_Event e = *event;
@@ -211,6 +256,14 @@ void inputEvent(const SDL_Event *event)
     case SDL_EVENT_MOUSE_BUTTON_UP:
         inputButton(e.button.button == SDL_BUTTON_LEFT ? 0 : e.button.button == SDL_BUTTON_RIGHT ? 1 : e.button.button == SDL_BUTTON_MIDDLE ? 2 : -1,
                     e.button.down);
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_UP:
+        gamepadKey(e.gbutton.button, e.gbutton.down);
+        break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        if (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX || e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY)
+            gamepadStick(e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY, e.gaxis.value);
         break;
     case SDL_EVENT_JOYSTICK_ADDED:
     case SDL_EVENT_JOYSTICK_REMOVED:
@@ -252,9 +305,16 @@ int joysticksFind(void)
     joystickCount = 0;
     if (options.headless)
         return 1;
+    for (i = 0; i < JOYSTICKS; i++) {
+        SDL_CloseGamepad(listened[i]);
+        listened[i] = NULL;
+    }
     list = SDL_GetJoysticks(&count);
-    for (i = 0; list && i < count && joystickCount < JOYSTICKS; i++)
+    for (i = 0; list && i < count && joystickCount < JOYSTICKS; i++) {
+        if (SDL_IsGamepad(list[i]))
+            listened[joystickCount] = SDL_OpenGamepad(list[i]);
         joysticks[joystickCount++] = list[i];
+    }
     SDL_free(list);
     return 1;
 }
@@ -306,6 +366,15 @@ void mouseNextFrame(void)
         mouseRight = 0;
     releaseLeft = false;
     releaseRight = false;
+}
+
+void padRumble(int pad, int strength, int time)
+{
+    InputDevice *device = pads[pad].device;
+    int size = SDL_clamp(strength, 0, 255) * 257;
+
+    if (options.rumble && pads[pad].state == PAD_OPEN && device)
+        SDL_RumbleJoystick(device->joystick, (Uint16)size, (Uint16)(size / 2), time);
 }
 
 /* An axis outside of the dead zone, from 0 at its edge, as DirectInput gave it. */
@@ -457,5 +526,9 @@ int inputExit(void)
 
     for (i = 0; i < PLAYERS; i++)
         joystickClose(i);
+    for (i = 0; i < JOYSTICKS; i++) {
+        SDL_CloseGamepad(listened[i]);
+        listened[i] = NULL;
+    }
     return 1;
 }
