@@ -313,6 +313,19 @@ bool DDraw::TemporaryToBack()
     return copyPicture(backBuffer, temporary, height * pitch);
 }
 
+/* What the hardware renderer has drawn, in its own resolution; NULL in the other mode. */
+SDL_Surface *DDraw::HardwarePicture()
+{
+    SDL_Surface *read;
+
+    if (!hardware || !d3d || !d3d->target)
+        return NULL;
+    SDL_SetRenderTarget(renderer, d3d->target);
+    read = SDL_RenderReadPixels(renderer, NULL);
+    SDL_SetRenderTarget(renderer, NULL);
+    return read;
+}
+
 /* For pictures of the screen. */
 bool DDraw::BackToOffscreen()
 {
@@ -320,9 +333,7 @@ bool DDraw::BackToOffscreen()
         SDL_Surface *read, *surface;
         bool ok;
 
-        SDL_SetRenderTarget(renderer, d3d->target);
-        read = SDL_RenderReadPixels(renderer, NULL);
-        SDL_SetRenderTarget(renderer, NULL);
+        read = HardwarePicture();
         if (!read)
             return false;
         surface = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XRGB8888, offscreen, pitch);

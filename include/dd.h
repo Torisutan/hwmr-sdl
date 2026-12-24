@@ -7,6 +7,7 @@
 struct SDL_Window;
 struct SDL_Renderer;
 struct SDL_Texture;
+struct SDL_Surface;
 
 class DDraw;
 
@@ -79,6 +80,7 @@ public:
     void Show() { OffscreenToBack(); Flip(); }
     bool OffscreenToBack();
     bool TemporaryToBack();
+    SDL_Surface *HardwarePicture();
     bool BackToOffscreen();
     bool TemporaryToOffscreen();
     void Clear();

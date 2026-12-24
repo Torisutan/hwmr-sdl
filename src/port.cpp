@@ -420,10 +420,12 @@ static void shotWrite(const char *name)
     SDL_Surface *surface;
     int x, y;
 
-    if (!dd.front || dd.hardware)
+    surface = dd.HardwarePicture();
+    if (!surface && (!dd.front || dd.hardware))
         return;
-    surface = SDL_CreateSurface(dd.width, dd.height, SDL_PIXELFORMAT_XRGB8888);
-    for (y = 0; y < dd.height; y++) {
+    if (!surface)
+        surface = SDL_CreateSurface(dd.width, dd.height, SDL_PIXELFORMAT_XRGB8888);
+    for (y = 0; !dd.hardware && y < dd.height; y++) {
         uint32_t *to = (uint32_t *)((u_char *)surface->pixels + y * surface->pitch);
 
         for (x = 0; x < dd.width; x++) {
