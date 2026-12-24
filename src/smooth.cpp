@@ -18,7 +18,7 @@ extern "C" {
 #include "smooth.h"
 #include "dd.h"
 
-#define JUMP 2000               /* what goes farther in one step was put there; cars and cameras stay below 1000 */
+#define JUMP 2000               /* what goes farther in one step was put there; measured: cars drive up to 500, cameras move up to 1500 */
 #define STEPS_SKIPPED 3         /* without a picture, on a slow computer */
 
 extern "C" {
