@@ -55,6 +55,9 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 | `key1-gas`, `key1-brake`, `key1-left`, `key1-right`, `key1-push`, `key1-camera` | keys of the first player, see below; `key2-...` those of the second |
 | `pad-gas`, `pad-brake`, `pad-push`, `pad-camera` | buttons of the gamepads |
 | `rumble` | the gamepad shakes when the car hits something, lands or blows up |
+| `rumble-strength` | in percent |
+| `dead-zone` | percent of the way of a stick that does not count yet, 25 by default |
+| `stick-steering`, `mouse-steering` | how strongly they steer, 100 percent by default, from 10 to 300 |
 | `fixes` | repair bugs of the original, see below |
 | `log` | say what happens |
 
@@ -77,7 +80,7 @@ or in the user's folder. An `.iso` file does not contain them. Without them the 
 | Extra push | right Shift | left Shift |
 | Camera | right Ctrl | left Ctrl |
 
-F1 in the menu, then "Keys and buttons", changes them and the buttons of the gamepads. In `hwmr.ini` a key has its English name by its place on a US
+F1 in the menu, then "Controls", changes them, the buttons of the gamepads, the dead zone and how strongly stick and mouse steer. In `hwmr.ini` a key has its English name by its place on a US
 keyboard, for example `key1-gas=W` or `key1-push=Right Shift`; `Shift`, `Ctrl` and `Alt` mean either side, and nothing after the `=` means no key.
 Esc always leaves the race. With one player the mouse drives too: left button gas, right brake, both together extra push, middle camera.
 

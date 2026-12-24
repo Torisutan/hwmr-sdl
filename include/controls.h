@@ -45,6 +45,7 @@ std::string gamepadText(SDL_GamepadButton button);
 void captureStart(int what);
 bool captured(int *key, Buttons *buttons);              /* ends it */
 SDL_Gamepad *gamepadFirst(void);                        /* NULL = none */
+void rumbleTry(void);                                   /* so that the player feels the strength */
 SDL_Scancode keyScancode(int key);
 bool buttonUsable(int button);                          /* the others belong to the menu and to steering */
 

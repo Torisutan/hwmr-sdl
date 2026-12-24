@@ -8,7 +8,6 @@
 #define KEY_DELAY 300       /* ms until a held key repeats */
 #define KEY_REPEAT 50
 #define MOUSE_SPEED 900
-#define JOYSTICK_DEADZONE 8192      /* a quarter of the way */
 
 extern int (*mainFunc)(void);
 int gameUpdate(void);
@@ -450,20 +449,29 @@ void mouseNextFrame(void)
 void padRumble(int pad, int strength, int time)
 {
     InputDevice *device = pads[pad].device;
-    int size = SDL_clamp(strength, 0, 255) * 257;
+    int size = SDL_clamp(strength, 0, 255) * 257 * options.rumbleStrength / 100;
 
     if (options.rumble && pads[pad].state == PAD_OPEN && device)
         SDL_RumbleJoystick(device->joystick, (Uint16)size, (Uint16)(size / 2), time);
 }
 
+void rumbleTry(void)
+{
+    SDL_Gamepad *gamepad = gamepadFirst();
+    int size = 65535 * options.rumbleStrength / 100;
+
+    if (options.rumble && gamepad)
+        SDL_RumbleGamepad(gamepad, (Uint16)size, (Uint16)(size / 2), 250);
+}
+
 /* An axis outside of the dead zone, from 0 at its edge, as DirectInput gave it. */
 static short axisValue(int value)
 {
-    int size = abs(value);
+    int size = abs(value), zone = options.deadZone * 32768 / 100;
 
-    if (size <= JOYSTICK_DEADZONE)
+    if (size <= zone)
         return 0;
-    size = SDL_min((size - JOYSTICK_DEADZONE) * 32767 / (32767 - JOYSTICK_DEADZONE), 32767);
+    size = SDL_min((size - zone) * 32767 / (32767 - zone), 32767);
     return value < 0 ? -size : size;
 }
 
@@ -498,6 +506,7 @@ static void joystickRead(Pad *pad)
         SDL_Gamepad *g = device->gamepad;
 
         x = axisValue(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX));
+        x = SDL_clamp(x * options.stickSteering / 100, -32767, 32767);
         y = 0;                          /* triggers and buttons drive; the stick only steers */
         if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT))
             x = -32767;
@@ -506,7 +515,7 @@ static void joystickRead(Pad *pad)
     } else {
         SDL_Joystick *j = device->joystick;
 
-        x = axisValue(SDL_GetJoystickAxis(j, 0));
+        x = SDL_clamp(axisValue(SDL_GetJoystickAxis(j, 0)) * options.stickSteering / 100, -32767, 32767);
         y = axisValue(SDL_GetJoystickAxis(j, 1));
     }
     if (x)
@@ -582,7 +591,7 @@ int inputRead(void)
             if (keyDrives(settings.controls[i].keys[j]))
                 pads[i].buttons |= actionPads[j];
         if (!settings.raceTwoPlayers || settings.controls[i].device == CONTROL_MOUSE) {
-            move = moveX * MOUSE_SPEED;
+            move = SDL_clamp(moveX, -10000, 10000) * (MOUSE_SPEED * options.mouseSteering / 100);
             moveX = 0;
             pads[i].x = (short)SDL_clamp(move, -32768, 32767);
             left = buttonDown[0] || buttonTapped[0];

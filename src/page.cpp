@@ -51,7 +51,7 @@ static const Row rows[] = {
     {"music-volume", "Music volume", "", "100", {}},
     {"rumble", "Rumble", "The gamepad shakes when the car hits something.", "0", NO_YES},
     {"fixes", "Repairs", "Of bugs, not of how cars drive. From the next race.", "0", NO_YES},
-    {NULL, "Keys and buttons ...", "What the keys and the buttons of the gamepad do.", NULL, {}},
+    {NULL, "Controls ...", "Keys, buttons of the gamepad, steering.", NULL, {}},
     {NULL, "Defaults", "For all but the window and the 3D hardware.", NULL, {}},
     {NULL, "Close", "", NULL, {}}
 };
@@ -77,14 +77,25 @@ static bool waiting;            /* until all keys are up, before the page looks 
 
 /* The second page: rows of actions, columns for the keys of both players and for the gamepad. */
 #define COLUMNS 3
-#define GRID_DEFAULTS ACTIONS
-#define GRID_BACK (ACTIONS + 1)
-#define GRID_ROWS (ACTIONS + 2)
+#define SLIDERS 4               /* rows below the actions */
+#define GRID_DEFAULTS (ACTIONS + SLIDERS)
+#define GRID_BACK (GRID_DEFAULTS + 1)
+#define GRID_ROWS (GRID_DEFAULTS + 2)
 #define GRID_TOP 92
 #define GRID_LEFT 174
 #define COLUMN_W 131
 #define CELL_LETTERS 15
-static const char *const gridLabels[GRID_ROWS] = {"Gas", "Brake", "Left", "Right", "Push", "Camera", "Defaults", "Back"};
+static const char *const gridLabels[GRID_ROWS] = {"Gas", "Brake", "Left", "Right", "Push", "Camera", "Dead zone of the stick", "Steering with the stick",
+                                                   "Steering with the mouse", "Strength of the rumble", "Defaults", "Back"};
+static const struct {
+    const char *name, *help;
+    int from, to, step, first;
+} sliders[SLIDERS] = {
+    {"dead-zone", "More, if the car steers by itself. Less, if it reacts late.", 0, 90, 5, 25},
+    {"stick-steering", "Less turns the wheels less, more turns them sooner.", 10, 300, 10, 100},
+    {"mouse-steering", "How far the wheels turn when the mouse moves.", 10, 300, 10, 100},
+    {"rumble-strength", "Rumble itself is switched on on the page before.", 0, 100, 10, 100}
+};
 static bool gridOpen;
 static int gridRow, gridColumn;
 static bool capturing;
@@ -199,7 +210,7 @@ void pageSave(void)
         }
     }
     for (auto name = controlsChanged.begin(); name != controlsChanged.end();) {
-        if (optionSave(name->c_str(), controlGet(name->c_str()).c_str()))
+        if (optionSave(name->c_str(), optionGet(name->c_str()).c_str()))
             name = controlsChanged.erase(name);
         else {
             saveFailed = true;
@@ -229,6 +240,31 @@ template <class Change> static void controlsChange(Change change)
                 controlsChanged.insert(controlName(i, j));
 }
 
+static void sliderSet(int i, int value)
+{
+    std::string text = std::to_string(SDL_clamp(value, sliders[i].from, sliders[i].to));
+
+    if (optionGet(sliders[i].name) == text)
+        return;
+    optionSet(sliders[i].name, text.c_str());
+    controlsChanged.insert(sliders[i].name);
+}
+
+static bool isSlider(int r)
+{
+    return r >= ACTIONS && r < ACTIONS + SLIDERS;
+}
+
+static void sliderStep(int r, int way)
+{
+    int i = r - ACTIONS, step = sliders[i].step;
+
+    sliderSet(i, (atoi(optionGet(sliders[i].name).c_str()) + way * step) / step * step);
+    if (!strcmp(sliders[i].name, "rumble-strength"))
+        rumbleTry();
+    menuSound(3);
+}
+
 static void gridClose(void)
 {
     gridOpen = false;
@@ -242,7 +278,11 @@ static void gridPress(void)
         gridClose();
     } else if (gridRow == GRID_DEFAULTS) {
         controlsChange(controlsReset);
+        for (int i = 0; i < SLIDERS; i++)
+            sliderSet(i, sliders[i].first);
         menuSound(0);
+    } else if (isSlider(gridRow)) {
+        sliderStep(gridRow, 1);
     } else if (!steersAlways(gridRow, gridColumn) && (gridColumn < 2 || joystickCount)) {
         capturing = true;
         captureStart(gridColumn == 2 ? CAPTURE_BUTTON : CAPTURE_KEY);
@@ -311,6 +351,8 @@ static void gridKeys(void)
         gridColumn = (gridColumn + (keysPressed[DIK_LEFT] ? COLUMNS - 1 : 1)) % COLUMNS;
         menuSound(1);
     }
+    if (isSlider(gridRow) && (keysPressed[DIK_LEFT] || keysPressed[DIK_RIGHT]))
+        sliderStep(gridRow, keysPressed[DIK_LEFT] ? -1 : 1);
     if (keysPressed[DIK_DELETE])
         gridClear();
     if (keysPressed[DIK_RETURN] || keysPressed[DIK_NUMPADENTER]) {
@@ -327,6 +369,8 @@ static void gridKeys(void)
     }
     if (mouseLeft && !leftBefore)
         gridPress();
+    else if (mouseRight && !rightBefore && isSlider(gridRow))
+        sliderStep(gridRow, -1);
     else if (mouseRight && !rightBefore)
         gridClear();
 }
@@ -454,7 +498,7 @@ static void gridDraw(SDL_Renderer *renderer)
     std::string help;
     int i, j;
 
-    text(renderer, LEFT + 14, TOP + 14, "KEYS AND BUTTONS");
+    text(renderer, LEFT + 14, TOP + 14, "CONTROLS");
     for (j = 0; j < COLUMNS; j++)
         small(renderer, GRID_LEFT + j * COLUMN_W + 4, GRID_TOP - 14, titles[j]);
     for (i = 0; i < GRID_ROWS; i++) {
@@ -472,6 +516,12 @@ static void gridDraw(SDL_Renderer *renderer)
         }
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
         text(renderer, LEFT + 14, y + 5, gridLabels[i]);
+        if (isSlider(i)) {
+            const char *name = sliders[i - ACTIONS].name;
+            std::string value = "< " + optionGet(name) + " %" + (optionFixed(name) ? " *" : "") + " >";
+
+            text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 5, value.c_str());
+        }
         for (j = 0; i < ACTIONS && j < COLUMNS; j++) {
             std::string value = steersAlways(i, j) ? "Stick, D-pad" : j == 2 ? buttonText(i) : keyText(settings.controls[j].keys[i]);
 
@@ -494,13 +544,15 @@ static void gridDraw(SDL_Renderer *renderer)
         help = "Connect a gamepad to change its buttons.";
     else if (gridRow < ACTIONS)
         help = "If something else has the new one, it gets the old one.";
+    else if (isSlider(gridRow))
+        help = optionFixed(sliders[gridRow - ACTIONS].name) ? "* The command line sets this again at the next start." : sliders[gridRow - ACTIONS].help;
     else if (gridRow == GRID_DEFAULTS)
-        help = "All keys and buttons as at the beginning.";
+        help = "Everything on this page as at the beginning.";
     SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
     small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 14, help);
     SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
-    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 40, "With one player the mouse drives too: left button gas,");
-    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 52, "right brake, both push, middle camera.");
+    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 32, "With one player the mouse drives too: left button gas,");
+    small(renderer, LEFT + 14, GRID_TOP + GRID_ROWS * ROW_H + 44, "right brake, both push, middle camera.");
     small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: choose   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": change   " +
           gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": back   Del: none" : "Arrows: choose   Enter: change   Delete: none   Esc: back");
 }

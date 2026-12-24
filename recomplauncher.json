@@ -170,6 +170,24 @@
       "defaults": { "pad-gas": "A|RT", "pad-brake": "X|LT", "pad-push": "B|RB", "pad-camera": "Y|LB" }
     },
     {
+      "id": "deadzone", "label": "Dead Zone", "group": "Controls",
+      "help": "In percent. More, if the car steers by itself.",
+      "slider": { "key": "dead-zone", "min": 0, "max": 90, "step": 5, "format": "%g" },
+      "defaults": { "dead-zone": "25" }
+    },
+    {
+      "id": "sticksteering", "label": "Steering with the Stick", "group": "Controls",
+      "help": "In percent. Less turns the wheels less, more turns them sooner.",
+      "slider": { "key": "stick-steering", "min": 10, "max": 300, "step": 10, "format": "%g" },
+      "defaults": { "stick-steering": "100" }
+    },
+    {
+      "id": "mousesteering", "label": "Steering with the Mouse", "group": "Controls",
+      "help": "In percent.",
+      "slider": { "key": "mouse-steering", "min": 10, "max": 300, "step": 10, "format": "%g" },
+      "defaults": { "mouse-steering": "100" }
+    },
+    {
       "id": "rumble", "label": "Rumble", "group": "Controls",
       "help": "The controller shakes when your car hits something, lands or blows up.",
       "choices": [
@@ -177,6 +195,12 @@
         { "label": "On", "set": { "rumble": "1" } }
       ],
       "defaults": { "rumble": "0" }
+    },
+    {
+      "id": "rumblestrength", "label": "Rumble Strength", "group": "Controls",
+      "help": "In percent. Rumble has to be on.",
+      "slider": { "key": "rumble-strength", "min": 0, "max": 100, "step": 10, "format": "%g" },
+      "defaults": { "rumble-strength": "100" }
     },
     {
       "id": "sound", "label": "Sound Volume", "group": "Sound",

@@ -72,6 +72,14 @@ bool optionSet(const char *name, const char *value)
         options.smooth = readBool(value);
     else if (!strcmp(name, "rumble"))
         options.rumble = readBool(value);
+    else if (!strcmp(name, "rumble-strength"))
+        options.rumbleStrength = SDL_clamp(atoi(text), 0, 100);
+    else if (!strcmp(name, "dead-zone"))
+        options.deadZone = SDL_clamp(atoi(text), 0, 90);
+    else if (!strcmp(name, "stick-steering"))
+        options.stickSteering = SDL_clamp(atoi(text), 10, 300);
+    else if (!strcmp(name, "mouse-steering"))
+        options.mouseSteering = SDL_clamp(atoi(text), 10, 300);
     else if (isControl(name))
         return controlSet(name, text);
     else if (!strcmp(name, "data"))
@@ -138,6 +146,14 @@ std::string optionGet(const char *name)
         return options.vsync ? "1" : "0";
     if (!strcmp(name, "rumble"))
         return options.rumble ? "1" : "0";
+    if (!strcmp(name, "rumble-strength"))
+        return std::to_string(options.rumbleStrength);
+    if (!strcmp(name, "dead-zone"))
+        return std::to_string(options.deadZone);
+    if (!strcmp(name, "stick-steering"))
+        return std::to_string(options.stickSteering);
+    if (!strcmp(name, "mouse-steering"))
+        return std::to_string(options.mouseSteering);
     if (!strcmp(name, "fixes"))
         return fixBugs ? "1" : "0";
     if (!strcmp(name, "scale"))
@@ -263,6 +279,10 @@ void optionsRead(int argc, char **argv)
     options.scaleMode = SDL_SCALEMODE_LINEAR;
     options.soundVolume = 100;
     options.musicVolume = 100;
+    options.rumbleStrength = 100;
+    options.deadZone = 25;      /* as DirectInput was told by the original */
+    options.stickSteering = 100;
+    options.mouseSteering = 100;
     options.step = 4096;
     options.hardware = -1;
     launched = data && *data;

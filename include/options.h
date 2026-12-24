@@ -20,6 +20,10 @@ typedef struct {
 #define ASPECT_SCREEN -1        /* as the window */
     bool smooth;                /* pictures between the steps of a race, with the hardware renderer */
     bool rumble;                /* of gamepads */
+    int rumbleStrength;         /* percent, as the next three */
+    int deadZone;               /* of a stick: what does not count yet */
+    int stickSteering;          /* 100 = the wheels are fully turned when the stick is */
+    int mouseSteering;
     int soundVolume;            /* percent */
     int musicVolume;
     char data[1024];            /* the folder that contains DATA */
