@@ -40,7 +40,18 @@ static bool optionSet(const char *name, const char *value)
                             SDL_SCALEMODE_LINEAR;
     else if (!strcmp(name, "scale"))
         options.scale = atoi(text);
-    else if (!strcmp(name, "sound-volume"))
+    else if (!strcmp(name, "perspective"))
+        options.perspective = readBool(value);
+    else if (!strcmp(name, "aspect")) {
+        float w = 0, h = 0;
+
+        if (!SDL_strcasecmp(text, "auto"))
+            options.aspect = ASPECT_SCREEN;
+        else if (sscanf(text, "%f:%f", &w, &h) == 2 && w > 0 && h > 0)
+            options.aspect = w / h;
+        else
+            return false;
+    } else if (!strcmp(name, "sound-volume"))
         options.soundVolume = atoi(text);
     else if (!strcmp(name, "music-volume"))
         options.musicVolume = atoi(text);
@@ -120,8 +131,6 @@ static void commandRead(int argc, char **argv)
 /* The command line is read twice: it can name the folder of hwmr.ini, and it overrides that file. */
 void optionsRead(int argc, char **argv)
 {
-    options.windowWidth = 960;
-    options.windowHeight = 720;
     options.scaleMode = SDL_SCALEMODE_LINEAR;
     options.soundVolume = 100;
     options.musicVolume = 100;
@@ -135,6 +144,10 @@ void optionsRead(int argc, char **argv)
     }
     iniRead();
     commandRead(argc, argv);
+    if (options.windowWidth <= 0 || options.windowHeight <= 0) {
+        options.windowHeight = 720;
+        options.windowWidth = options.aspect == ASPECT_ORIGINAL ? 960 : options.aspect == ASPECT_SCREEN ? 1280 : (int)(720 * options.aspect);
+    }
 }
 
 /* ---- files ---- */

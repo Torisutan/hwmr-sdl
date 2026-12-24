@@ -36,6 +36,8 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 | `vsync` | wait for the screen |
 | `filter` | how the picture is enlarged: `nearest`, `sharp` or `linear` |
 | `scale` | with the hardware renderer: pixels for one of the game, 0 = as many as fit |
+| `aspect` | shape of the picture in a race: `16:9`, another ratio up to 2.4:1, or `auto` for that of the window. More is seen at the sides. The menu stays 4:3 |
+| `perspective` | with the hardware renderer: textures do not bend on surfaces that lead away from the camera |
 | `renderer` | SDL's driver, for example `vulkan` or `opengl` |
 | `sound-volume`, `music-volume` | in percent |
 | `fixes` | repair bugs of the original, see below |

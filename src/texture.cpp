@@ -3,6 +3,7 @@
 #include <string.h>
 #include "dd.h"
 #include "drawtri.h"
+#include "options.h"
 #include "render.h"
 #include "settings.h"
 #include "texture.h"
@@ -109,6 +110,9 @@ int renderInit(int maxPrims)
     screenMode = (ScreenMode *)memAllocClear(renderHeap, sizeof(ScreenMode));
     dbs[0].primBase = dbs[0].prim = (u_char *)memAlloc(renderHeap, PRIM_ROOM * maxPrims * sizeof(POLY_FT4));
     dbs[0].primEnd = dbs[0].primBase + PRIM_ROOM * maxPrims * sizeof(POLY_FT4);
+    primDepths = 0;
+    if (options.perspective)
+        primDepths = (u_short (*)[4])memAllocClear(renderHeap, ((dbs[0].primEnd - dbs[0].primBase) / PRIM_DEPTH_STEP + 1) * sizeof(*primDepths));
     lightMap = (char *)memAlloc(renderHeap, 32 * 32);
     unk477118 = memAlloc(renderHeap, 0xef10);
     unk47715c = memAlloc(renderHeap, 0xb6d0);
@@ -162,9 +166,9 @@ ScreenMode *screenModeGet(ScreenMode *mode, int size, u_char hardware, u_char un
     found = dd.FindMode(size, false);
     if (!found)
         return 0;
-    sprintf(text, "Resolution = (%ix%ix%i)", found->desc.dwWidth, found->desc.dwHeight, found->desc.ddpfPixelFormat.dwRGBBitCount);
-    mode->w = (u_short)found->desc.dwWidth;
+    sprintf(text, "Resolution = (%ix%ix%i)", hardware ? dd.RaceWidth(found) : found->desc.dwWidth, found->desc.dwHeight, found->desc.ddpfPixelFormat.dwRGBBitCount);
     mode->h = (u_short)found->desc.dwHeight;
+    mode->w = (u_short)(hardware ? dd.RaceWidth(found) : found->desc.dwWidth);      /* 0 for the menu */
     mode->bpp = (u_char)found->desc.ddpfPixelFormat.dwRGBBitCount;
     mode->hardware = hardware;
     mode->unk06 = unk06;
@@ -199,6 +203,8 @@ int screenModeSet(ScreenMode *mode)
 // FUNCTION: HOTWHEELS 0x00404880
 int renderFlip(void)
 {
+    if (primDepths)
+        memset(primDepths, 0, (SDL_min(db->prim, db->primEnd) - db->primBase + PRIM_DEPTH_STEP - 1) / PRIM_DEPTH_STEP * sizeof(*primDepths));
     db->prim = db->primBase;
     dd.Flip();
     return 1;

@@ -1,5 +1,5 @@
 /* The hardware renderer: the primitives of the game as triangles, drawn by SDL. It draws the same as the original did with Direct3D:
-   flat textures without perspective and without the shades of the corners, and four ways of blending. */
+   flat textures without perspective (unless the option of that name is on) and without the shades of the corners, and four ways of blending. */
 #include <SDL3/SDL.h>
 #include "dd.h"
 #include "libgpu.h"
@@ -129,6 +129,54 @@ static int Span(int a, int b)
     return SDL_max(0, SDL_max(a, b)) - SDL_min(0, SDL_min(a, b));
 }
 
+#define MAX_CUTS 16
+
+/* A triangle with the right perspective. SDL draws only flat ones, so it is cut into cuts * cuts of them. cuts is a power of two: all corners then
+   are at exact places, and neighbours that are cut differently leave no gaps. */
+static void DrawCut(SDL_Renderer *renderer, SDL_Texture *texture, const SDL_Vertex *a, const SDL_Vertex *b, const SDL_Vertex *c,
+                    float za, float zb, float zc, int cuts)
+{
+    static SDL_Vertex v[(MAX_CUTS + 1) * (MAX_CUTS + 2) / 2];
+    static int index[MAX_CUTS * MAX_CUTS * 3];
+    int count = 0, used = 0;
+    int row, i;
+
+    for (row = 0; row <= cuts; row++) {
+        for (i = 0; i <= row; i++) {
+            float pa = (float)(cuts - row), pb = (float)(row - i), pc = (float)i;
+            float wa = pa / za, wb = pb / zb, wc = pc / zc;
+            float w = 1.0f / (wa + wb + wc);
+
+            v[count] = *a;
+            v[count].position.x = (pa * a->position.x + pb * b->position.x + pc * c->position.x) / cuts;
+            v[count].position.y = (pa * a->position.y + pb * b->position.y + pc * c->position.y) / cuts;
+            v[count].tex_coord.x = (wa * a->tex_coord.x + wb * b->tex_coord.x + wc * c->tex_coord.x) * w;
+            v[count].tex_coord.y = (wa * a->tex_coord.y + wb * b->tex_coord.y + wc * c->tex_coord.y) * w;
+            if (row < cuts) {
+                index[used++] = count;
+                index[used++] = count + row + 1;
+                index[used++] = count + row + 2;
+                if (i < row) {
+                    index[used++] = count;
+                    index[used++] = count + row + 2;
+                    index[used++] = count + 1;
+                }
+            }
+            count++;
+        }
+    }
+    SDL_RenderGeometry(renderer, texture, v, count, index, used);
+}
+
+/* How far a flat triangle would show the texture beside its place along an edge, at most, in texels. */
+static float EdgeError(const SDL_Vertex *a, const SDL_Vertex *b, int za, int zb)
+{
+    float length = SDL_max(SDL_fabsf(a->tex_coord.x - b->tex_coord.x), SDL_fabsf(a->tex_coord.y - b->tex_coord.y)) * 255;
+    float ratio = SDL_sqrtf((float)SDL_max(za, zb) / SDL_min(za, zb));
+
+    return length * (ratio - 1) / (ratio + 1);
+}
+
 /* Draw one primitive. The texture coordinates of corners 0 and 2 are swapped, like in the software renderer. */
 void D3d::DrawPrim(void *prim)
 {
@@ -140,6 +188,7 @@ void D3d::DrawPrim(void *prim)
     u_char code = ((P_TAG *)prim)->code;
     u_short tpage;
     D3dTexture *tex;
+    u_short *z = PrimDepthsOf(prim);
     int i;
 
 #define CORNER(n, uvFrom) \
@@ -224,6 +273,26 @@ void D3d::DrawPrim(void *prim)
         v[i].tex_coord.y = t[i] * (1.0f / 255);
     }
     SDL_SetTextureBlendMode(tex->texture, blendModes[code & 2 ? (tpage >> 5) & 3 : BLEND_NONE]);
+    if (z && z[0] && z[1] && z[2] && (count == 3 || z[3])) {
+        float error = 0;
+        int cuts = 1;
+
+        for (i = 0; i < (count == 3 ? 3 : 6); i++) {
+            int from = corners[i], to = corners[i % 3 == 2 ? i - 2 : i + 1];
+
+            error = SDL_max(error, EdgeError(&v[from], &v[to], z[from], z[to]));
+        }
+        while (cuts < MAX_CUTS && error > 0.1f * cuts * cuts)
+            cuts *= 2;
+        if (cuts > 1) {
+            for (i = 0; i < (count == 3 ? 3 : 6); i += 3) {
+                int a = corners[i], b = corners[i + 1], c = corners[i + 2];
+
+                DrawCut(owner->renderer, tex->texture, &v[a], &v[b], &v[c], z[a], z[b], z[c], cuts);
+            }
+            return;
+        }
+    }
     SDL_RenderGeometry(owner->renderer, tex->texture, v, count, corners, count == 3 ? 3 : 6);
 }
 

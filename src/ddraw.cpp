@@ -116,6 +116,24 @@ VideoMode *DDraw::FindMode(int size, bool hardware)
     return &modes[0][size];
 }
 
+int DDraw::RaceWidth(VideoMode *mode)
+{
+    float aspect = options.aspect;
+    int w, h;
+
+    if (aspect == ASPECT_ORIGINAL)
+        return mode->desc.dwWidth;
+    if (aspect == ASPECT_SCREEN) {
+        w = options.windowWidth;
+        h = options.windowHeight;
+        if (window)
+            SDL_GetWindowSizeInPixels(window, &w, &h);
+        aspect = (float)w / SDL_max(h, 1);
+    }
+    aspect = SDL_clamp(aspect, 4.0f / 3, 2.4f);
+    return SDL_max((int)(mode->desc.dwHeight * aspect + 0.01f) & ~1, mode->desc.dwWidth);
+}
+
 bool DDraw::SetMode(u_short w, u_short h, char bpp)
 {
     if (offscreen && temporary && w == width && h == height && bpp == format.dwRGBBitCount) {

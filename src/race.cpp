@@ -306,8 +306,8 @@ void raceHud(Object *camera, CameraCall *call, char event)
             shakeX = 0;
             shakeY = 0;
             if (settings.gameMode == 2 && cars[i].place == carCount - 1) {
-                shakeX = portRand() % 4 * screenMode->w / 320;
-                shakeY = portRand() % 4 * screenMode->w / 320;
+                shakeX = portRand() % 4 * screenMode->h / 240;
+                shakeY = portRand() % 4 * screenMode->h / 240;
                 shakeX += -(shakeX / 2);
                 shakeY += -(shakeY / 2);
             }
@@ -423,6 +423,9 @@ void playerMark(Object *camera, CameraCall *call, char event)
 /* What the screens after a race show: cars on turntables, each seen by a camera of its own, with a text beside it. */
 #define ROWS 4
 #define BEST 5
+/* They are laid out for 4:3; in a wider picture that part is in the middle. */
+#define ROWS_LEFT ((screenMode->w - screenMode->h * 4 / 3) / 2)
+#define ROWS_X1(camera) (CAMERA(camera)->x1 - ROWS_LEFT * 2)
 #define SPARKS 20
 
 // GLOBAL: HOTWHEELS 0x00468f44
@@ -503,9 +506,9 @@ void timesShow(Object *camera, CameraCall *call, char event)
 
     switch (event) {
     case CALL_ADD:
-        unit = (CAMERA(camera)->x1 + 1) / 160;
-        rowLeft = unit * 50;
-        rowRight = unit * 100;
+        unit = (ROWS_X1(camera) + 1) / 160;
+        rowLeft = ROWS_LEFT + unit * 50;
+        rowRight = ROWS_LEFT + unit * 100;
         rowHigh = unit * 35;
         for (i = 0; i < ROWS; i++) {
             timeCameras[i] = cameraCreate((Coord *)endTarget);
@@ -532,7 +535,7 @@ void timesShow(Object *camera, CameraCall *call, char event)
         for (i = 0; i < carCount; i++) {
             rowTexts[i] = textCreate(0x40, fontSmall, (Coord *)camera);
             textSet(rowTexts[i], "");
-            objectMove(rowTexts[i], unit * 58, unit * (i * 20 + 25), 0, MOVE_LOCAL);
+            objectMove(rowTexts[i], ROWS_LEFT + unit * 58, unit * (i * 20 + 25), 0, MOVE_LOCAL);
             timeShown[i] = 0;
         }
         timeCount = 0;
@@ -565,7 +568,7 @@ void timesShow(Object *camera, CameraCall *call, char event)
         for (i = 0; i < count; i++) {
             a = list[i];
             text[0] = cars[a].place + '1';
-            for (j = 0; j < (CAMERA(camera)->x1 + 1) * 4 / 160; j++)
+            for (j = 0; j < (ROWS_X1(camera) + 1) * 4 / 160; j++)
                 text[j + 1] = ' ';
             timeText(&text[j], cars[a].time);
             timeModels[a] = objectCopy(carModels[cars[a].kind]);
@@ -583,7 +586,7 @@ void timesShow(Object *camera, CameraCall *call, char event)
                 objectRotate(timeModels[i], 0, timeAngle, 0, MOVE_LOCAL);
         }
         hudDraw(camera, hudTexture, PART(titleParts[hudLayout]),
-                (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - (titleParts[hudLayout].u1 - titleParts[hudLayout].u0) / 2, CAMERA(camera)->x1 / 160 * 3, 1);
+                (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - (titleParts[hudLayout].u1 - titleParts[hudLayout].u0) / 2, ROWS_X1(camera) / 160 * 3, 1);
         if (settings.twoPlayers == 0 && cars[0].finalPlace == 0 || settings.twoPlayers == 1 && (cars[0].finalPlace == 0 || cars[1].finalPlace == 0))
             settings.raceWon = 1;
         break;
@@ -613,9 +616,9 @@ void placesShow(Object *camera, CameraCall *call, char event)
 
     switch (event) {
     case CALL_ADD:
-        unit = (CAMERA(camera)->x1 + 1) / 160;
-        rowLeft = unit * 50;
-        rowRight = unit * 100;
+        unit = (ROWS_X1(camera) + 1) / 160;
+        rowLeft = ROWS_LEFT + unit * 50;
+        rowRight = ROWS_LEFT + unit * 100;
         rowHigh = unit * 35;
         for (i = 0; i < ROWS; i++) {
             placeCameras[i] = cameraCreate((Coord *)endTarget);
@@ -642,7 +645,7 @@ void placesShow(Object *camera, CameraCall *call, char event)
         for (i = 0; i < carTotal; i++) {
             rowTexts[i] = textCreate(0x40, fontSmall, (Coord *)camera);
             textSet(rowTexts[i], "");
-            objectMove(rowTexts[i], unit * 58, unit * (i * 20 + 25), 0, MOVE_LOCAL);
+            objectMove(rowTexts[i], ROWS_LEFT + unit * 58, unit * (i * 20 + 25), 0, MOVE_LOCAL);
             placeShown[i] = 0;
         }
         placeCount = 0;
@@ -694,7 +697,7 @@ void placesShow(Object *camera, CameraCall *call, char event)
                 objectRotate(placeModels[i], 0, placeAngle, 0, MOVE_LOCAL);
         }
         hudDraw(camera, hudTexture, PART(titleParts[hudLayout]),
-                (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - (titleParts[hudLayout].u1 - titleParts[hudLayout].u0) / 2, CAMERA(camera)->x1 / 160 * 3, 1);
+                (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - (titleParts[hudLayout].u1 - titleParts[hudLayout].u0) / 2, ROWS_X1(camera) / 160 * 3, 1);
         if (cars[0].finalPlace == 0)
             settings.raceWon = 1;
         break;
@@ -726,9 +729,9 @@ void bestShow(Object *camera, CameraCall *call, char event)
 
     switch (event) {
     case CALL_ADD:
-        unit = (CAMERA(camera)->x1 + 1) / 160;
-        rowLeft = unit * 50;
-        rowRight = unit * 100;
+        unit = (ROWS_X1(camera) + 1) / 160;
+        rowLeft = ROWS_LEFT + unit * 50;
+        rowRight = ROWS_LEFT + unit * 100;
         rowHigh = unit * 35;
         for (i = 0; i < BEST; i++) {
             bestCameras[i] = cameraCreate((Coord *)endTarget);
@@ -759,11 +762,11 @@ void bestShow(Object *camera, CameraCall *call, char event)
             objectRotate(bestModels[i], 0, 130 * DEGREE, 0, MOVE_BY);
             rowTexts[i] = textCreate(0x40, fontSmall, (Coord *)camera);
             text[0] = i + '1';
-            for (j = 0; j < (CAMERA(camera)->x1 + 1) * 4 / 160; j++)
+            for (j = 0; j < (ROWS_X1(camera) + 1) * 4 / 160; j++)
                 text[j + 1] = ' ';
             timeText(&text[j], time * 1638);
             textSet(rowTexts[i], text);
-            objectMove(rowTexts[i], unit * 58, unit * (i * 20 + 25), 0, MOVE_LOCAL);
+            objectMove(rowTexts[i], ROWS_LEFT + unit * 58, unit * (i * 20 + 25), 0, MOVE_LOCAL);
         }
         break;
     case CALL_RUN:
@@ -774,9 +777,9 @@ void bestShow(Object *camera, CameraCall *call, char event)
             if (bestModels[i])
                 objectRotate(bestModels[i], 0, bestAngle, 0, MOVE_LOCAL);
         }
-        hudDraw(camera, hudTexture, PART(recordPart), (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - 5, (CAMERA(camera)->x1 + 1) / 160 * 5 + 1, 1);
+        hudDraw(camera, hudTexture, PART(recordPart), (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - 5, (ROWS_X1(camera) + 1) / 160 * 5 + 1, 1);
         hudDraw(camera, hudTexture, PART(clockParts[hudLayout]),
-                (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - timeParts[hudLayout].u1 + timeParts[hudLayout].u0, (CAMERA(camera)->x1 + 1) / 160 * 5, 1);
+                (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - timeParts[hudLayout].u1 + timeParts[hudLayout].u0, (ROWS_X1(camera) + 1) / 160 * 5, 1);
         break;
     case CALL_REMOVE:
         for (i = 0; i < BEST; i++) {
@@ -1232,8 +1235,8 @@ void gaugeDraw(Object *camera, Car *car)
     float full;
 
     if (car->unk05a && (car->unk06c == 1 || car->unk06c == 2)) {
-        gaugeX = portRand() % 5 * screenMode->w / 320;
-        gaugeY = portRand() % 5 * screenMode->w / 320;
+        gaugeX = portRand() % 5 * screenMode->h / 240;
+        gaugeY = portRand() % 5 * screenMode->h / 240;
     } else {
         gaugeX = 0;
         gaugeY = 0;

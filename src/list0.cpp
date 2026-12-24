@@ -235,6 +235,7 @@ void drawList0(void)
                         PRIM_XY(s->prim, xy1) = s->xy[1];
                         PRIM_XY(s->prim, xy2) = s->xy[2];
                         TEXTURED(s->prim)->xy0 = s->xy[0];
+                        PrimDepths(s->prim, s->kind.head.type & 8 ? s->primSize : 0, s->z[2], s->z[1], s->z[0], s->z[3]);
                         PRIM_RGB(s->prim, rgb3) = s->corners[3].color;
                         PRIM_RGB(s->prim, rgb1) = s->corners[1].color;
                         PRIM_RGB(s->prim, rgb2) = s->corners[2].color;
@@ -445,6 +446,7 @@ void drawList0Facing(void)
             TEXTURED(s->prim)->xy1 = s->xy[1];
             TEXTURED(s->prim)->xy2 = s->xy[2];
             TEXTURED(s->prim)->xy3 = s->xy[3];
+            PrimDepths(s->prim, 0, s->z[2], s->z[1], s->z[0], s->z[3]);
             TEXTURED(s->prim)->rgb0 = s->corners[0].color;
             TEXTURED(s->prim)->rgb1 = s->corners[1].color;
             TEXTURED(s->prim)->rgb2 = s->corners[2].color;

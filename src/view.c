@@ -3,6 +3,7 @@
 #include "object.h"
 #include "camera.h"
 #include "trig.h"
+#include "texture.h"
 
 extern Scene *scenePtr;
 extern Object *treeWorld;
@@ -76,6 +77,8 @@ int sceneBuild(Object *camera)
     cameraRot.m[0][0] = CAMERA(camera)->unk08;
     cameraRot.m[1][1] = CAMERA(camera)->unk0a;
     viewTop->slopeX = (CAMERA(sceneCamera)->unk04 * 2000) >> 12;
+    if (screenMode->w * 3 > screenMode->h * 4)      /* wider than the original: more is seen at the sides */
+        viewTop->slopeX = viewTop->slopeX * (screenMode->h * 4 / 3) / screenMode->w;
     viewTop->slopeY = (CAMERA(sceneCamera)->unk04 * 2500) >> 12;
     lightLevel = 0xff;
     viewTop->level = 0;

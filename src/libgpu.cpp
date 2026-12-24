@@ -64,6 +64,37 @@ void AddPrim(u_long *ot, P_TAG *p)
     *ot = (u_long)((u_char *)p - db->primBase) + 16;
 }
 
+u_short (*primDepths)[4];
+
+void PrimDepths(void *p, int size, int z0, int z1, int z2, int z3)
+{
+    u_char *at = (u_char *)p;
+    u_short *z;
+
+    if (!primDepths)
+        return;
+    for (;;) {
+        if (at < db->primBase || at >= db->primEnd)
+            return;
+        z = primDepths[(at - db->primBase) / PRIM_DEPTH_STEP];
+        z[0] = z0;
+        z[1] = z1;
+        z[2] = z2;
+        z[3] = z3;
+        if (!size)
+            return;
+        at += size;
+        size = 0;
+    }
+}
+
+u_short *PrimDepthsOf(void *p)
+{
+    if (!primDepths || (u_char *)p < db->primBase || (u_char *)p >= db->primEnd)
+        return 0;
+    return primDepths[((u_char *)p - db->primBase) / PRIM_DEPTH_STEP];
+}
+
 // FUNCTION: HOTWHEELS 0x0041c100
 void DrawSyncCallback(void (*func)(void))
 {

@@ -68,6 +68,7 @@ public:
     void Release();
     void ReleaseSurfaces();
     VideoMode *FindMode(int size, bool hardware);
+    int RaceWidth(VideoMode *mode);  /* its width in a race, by the option "aspect"; the menu is always 4:3 */
     bool SetMode(u_short w, u_short h, char bpp);
     bool SetPalette();
     void ClearPalette();

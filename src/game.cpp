@@ -260,13 +260,13 @@ int gameInit(void)
         CAMERA(playerCameras[i])->unk00 = 18000;
         CAMERA(playerCameras[i])->unk00 = 25000;
         if (settings.screenSize == 0) {
-            CAMERA(playerCameras[i])->unk04 = mode.w * 4500 / 320;
+            CAMERA(playerCameras[i])->unk04 = mode.h * 4 / 3 * 4500 / 320;
             radiusScale = 4096;
         } else if (settings.screenSize == 1) {
-            CAMERA(playerCameras[i])->unk04 = mode.w * 4500 / 320;
+            CAMERA(playerCameras[i])->unk04 = mode.h * 4 / 3 * 4500 / 320;
             radiusScale = 4800;
         } else if (settings.screenSize == 2) {
-            CAMERA(playerCameras[i])->unk04 = mode.w * 4500 / 320;
+            CAMERA(playerCameras[i])->unk04 = mode.h * 4 / 3 * 4500 / 320;
             radiusScale = 7000;
         }
     }
@@ -298,11 +298,11 @@ int gameInit(void)
     objectRotate(turnedCamera, 0, 0, 0, MOVE_LOCAL);
     CAMERA(turnedCamera)->unk00 = 25000;
     if (settings.screenSize == 0)
-        CAMERA(turnedCamera)->unk04 = mode.w * 4096 / 320;
+        CAMERA(turnedCamera)->unk04 = mode.h * 4 / 3 * 4096 / 320;
     else if (settings.screenSize == 1)
-        CAMERA(turnedCamera)->unk04 = mode.w * 4096 / 320;
+        CAMERA(turnedCamera)->unk04 = mode.h * 4 / 3 * 4096 / 320;
     else if (settings.screenSize == 2)
-        CAMERA(turnedCamera)->unk04 = mode.w * 4096 / 320;
+        CAMERA(turnedCamera)->unk04 = mode.h * 4 / 3 * 4096 / 320;
     effect = new ScreenEffect;
     screenEffect = effect;
     mainFunc = gameUpdate;

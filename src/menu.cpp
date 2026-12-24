@@ -118,18 +118,18 @@ int menuInit()
         dd.Release();
         dd.Create(false);
     }
-    menuModes[0][0].width = dd.FindMode(0, false)->desc.dwWidth;
+    menuModes[0][0].width = dd.RaceWidth(dd.FindMode(0, false));
     menuModes[0][0].height = dd.FindMode(0, false)->desc.dwHeight;
-    menuModes[0][1].width = dd.FindMode(1, false)->desc.dwWidth;
+    menuModes[0][1].width = dd.RaceWidth(dd.FindMode(1, false));
     menuModes[0][1].height = dd.FindMode(1, false)->desc.dwHeight;
-    menuModes[0][2].width = dd.FindMode(2, false)->desc.dwWidth;
+    menuModes[0][2].width = dd.RaceWidth(dd.FindMode(2, false));
     menuModes[0][2].height = dd.FindMode(2, false)->desc.dwHeight;
     if (dd.FindMode(0, true)) {
-        menuModes[1][0].width = dd.FindMode(0, true)->desc.dwWidth;
+        menuModes[1][0].width = dd.RaceWidth(dd.FindMode(0, true));
         menuModes[1][0].height = dd.FindMode(0, true)->desc.dwHeight;
-        menuModes[1][1].width = dd.FindMode(1, true)->desc.dwWidth;
+        menuModes[1][1].width = dd.RaceWidth(dd.FindMode(1, true));
         menuModes[1][1].height = dd.FindMode(1, true)->desc.dwHeight;
-        menuModes[1][2].width = dd.FindMode(2, true)->desc.dwWidth;
+        menuModes[1][2].width = dd.RaceWidth(dd.FindMode(2, true));
         menuModes[1][2].height = dd.FindMode(2, true)->desc.dwHeight;
     } else {
         menuModes[1][0].width = menuModes[1][0].height = 0;
