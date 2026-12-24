@@ -369,7 +369,7 @@ typedef struct { PrimLayout prims[4]; } FaceLayout;  /* G3, GT3, G4, GT4 */
 /* How to cut a quad at the near plane: the new corners 4 and 5 lie on the edges edge[0]-edge[1] and edge[2]-edge[3]. */
 typedef struct {
     u_char edge[4];
-    u_char unk04[3];        /* never read; look like a triangle that completes the polygon, 0x0f = none */
+    u_char unk04[3];        /* triangle that completes the polygon, 0x0f = none, 0x10 + n = corner n and the new ones; the original never read it */
     u_char draw;
 } QuadCut;
 typedef struct { QuadCut cuts[14]; } ClipTable112;   /* by the mask of the corners nearer than the plane, minus 1 */

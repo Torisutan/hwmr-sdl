@@ -85,7 +85,7 @@ void HiddenStars::Step()
             Enter(i);
         if (inside[i] == 1) {
             if (touched[i]) {
-                steps = (int)(unk468f90 * (1 / 3072.0));
+                steps = FTOI(unk468f90 * (1 / 3072.0));
                 if (steps == 0)
                     steps = 1;
                 for (; steps > 0; steps--)
@@ -155,7 +155,7 @@ void HiddenStars::Fly(short car)
     objectRotate(stars[room[car]], 0, unk468f90 * (15 * DEGREE) >> 11, 0, 1);
     if (time[car] == 0)
         shrink = 500;
-    fade[car] = (int)(time[car] * (16.0 / 38.0));
+    fade[car] = FTOI(time[car] * (16.0 / 38.0));
     if (time[car] >= 0 && time[car] < 8.0f) {
         if (stars[room[car]]->scale > shrink)
             stars[room[car]]->scale -= shrink;

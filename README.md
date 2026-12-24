@@ -1,0 +1,90 @@
+# Hot Wheels Micro Racers with SDL
+
+A port of the PC game *Hot Wheels Micro Racers* (January 2000) to SDL3, made from the source of
+[HWMR-decomp](https://github.com/Torisutan/HWMR-decomp). It needs the files of the original game; none are included.
+
+The game plays as the original did. Everything new is an option.
+
+## Build
+
+CMake 3.16, a C and C++ compiler (GCC or Clang) and SDL 3 are needed. libvorbisfile is optional, for music as OGG files.
+
+    cmake -S . -B build
+    cmake --build build
+
+- Without SDL 3 on the computer: `-DHWMR_FETCH_SDL=ON` downloads and builds it.
+- 32-bit x86 on 64-bit Linux: `-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`.
+- With checks for memory errors: `-DHWMR_SANITIZE=ON`.
+
+## Play
+
+Start `hwmr` in the folder of the installed game (the one that contains `DATA`), or say where it is:
+
+    hwmr --data=/path/to/game
+
+Upper and lower case in file names do not matter. Settings and best times go to the user's own folder, never to that of the game.
+Alt+Enter changes between window and whole screen.
+
+Options stand on the command line as `--name=value`, or as `name=value` in `hwmr.ini` in the user's folder:
+
+| Option | Meaning |
+|---|---|
+| `data` | folder with `DATA` |
+| `user` | folder for settings, best times and pictures |
+| `music` | folder with the music |
+| `window`, `size=960x720` | a window, and its size |
+| `vsync` | wait for the screen |
+| `filter` | how the picture is enlarged: `nearest`, `sharp` or `linear` |
+| `scale` | with the hardware renderer: pixels for one of the game, 0 = as many as fit |
+| `renderer` | SDL's driver, for example `vulkan` or `opengl` |
+| `sound-volume`, `music-volume` | in percent |
+| `fixes` | repair bugs of the original, see below |
+| `log` | say what happens |
+
+The hardware renderer is chosen in the menu of the game, as "Direct3D" was.
+
+### Music
+
+The original played the audio tracks of its CD. Copy them from the disc as `track02` to `track05` (`.wav` or `.ogg`) into `music` beside `DATA`
+or in the user's folder. An `.iso` file does not contain them. Without them the game runs without music.
+
+### Gamepads
+
+Choose a joystick in the menu. Left stick or cross: steer. South or right trigger: gas. West or left trigger: brake. East or right shoulder:
+extra push. North or left shoulder: camera.
+
+### Repairs
+
+`fixes` changes only what does not touch the handling of the cars:
+
+- reflections use the right normals
+- holes in surfaces close to the camera are closed
+- skid marks stay on the ground
+- broken-off pieces do not hang in the air, and show the right part of the picture
+- the player's car does not get slower or faster with every race
+- the first puff of dust is free again in the next race
+- tall surfaces near the camera are not left out by the hardware renderer
+
+`BUGS.md` lists what is known about the original.
+
+## Test
+
+`--script` plays keys from a file, with a clock that goes on by the same step in every frame. `--record=file` writes such a file while somebody
+plays. `--headless` needs no screen. `--hash=file` writes a line for every frame, so that two builds can be compared:
+
+    tests/run.py --data /path/to/game build/hwmr
+
+All builds have to agree in every pixel. After a change that is meant to be seen, `--update` writes the new results.
+
+## Source
+
+The names of functions and files are those of the decompilation, and most of the code is the same. New are `port.cpp` (options, files, clock,
+scripts), `ddraw.cpp`, `d3d.cpp`, `input.cpp`, `mixer.cpp`, `cd.cpp`, `music.cpp` (SDL instead of DirectX), `span.c` (was assembler) and `state.c`.
+
+What to keep in mind when changing it:
+
+- Structures of the files have fixed sizes and offsets, in `include/load.h`. Those with pointers are made from them.
+- `u_long` has 32 bits everywhere. Primitives are linked by offsets, not addresses.
+- Floating point numbers become integers only through `FTOI()`; processors differ in what they make of numbers out of range.
+- Random numbers must not be asked for twice in one expression; the order differs between compilers.
+- The options for the compiler in `CMakeLists.txt` are needed: signed `char`, overflow that wraps, no contracted floating point.

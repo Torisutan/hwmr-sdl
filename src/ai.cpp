@@ -48,14 +48,14 @@ void aiUpdate(void)
         speed = sqrt(x * x + y * y + z * z);
         if (speed < 100.0)
             speed = 100.0;
-        limit = (int)(40000000.0 / speed);
+        limit = FTOI(40000000.0 / speed);
         if (limit > 400000)
             limit = 400000;
         factor = levelSpeeds[settings.gameLevel] * 0.005;
         factor += 1.0;
         cars[i].gateTime += unk468f90;
         if (cars[i].gateTime > limit)
-            cars[i].gateTime = (int)(factor * -250000.0);
+            cars[i].gateTime = FTOI(factor * -250000.0);
         if (raceStage != 2 || cars[i].fallen || cars[i].spawning)
             cars[i].gateTime = 0;
         car = &cars[i];
@@ -89,14 +89,14 @@ void aiUpdate(void)
                     car->gateBehind->length);
         if (part > 1.0)
             part = 1.0;
-        steer = (int)((1.0 - part) * b + a * part);
+        steer = FTOI((1.0 - part) * b + a * part);
         if (back)
             steer = -steer;
         steer -= car->lastSteer;
         car->steerWish = steer;
         approach(&car->steer, 20, 20, steer);
         car->lastSteer = car->steer;
-        wish = (int)((levelSpeeds[settings.gameLevel] + car->gate->unk46 * 10) * kindSkills[car->kind]);
+        wish = FTOI((levelSpeeds[settings.gameLevel] + car->gate->unk46 * 10) * kindSkills[car->kind]);
         if (back)
             wish = -wish;
         if (car->speed < wish) {
@@ -136,5 +136,5 @@ int aiSteer(Car *car, Gate *gate)
         turn -= 360.0;
     else if (turn < -180.0)
         turn += 360.0;
-    return (int)turn;
+    return FTOI(turn);
 }

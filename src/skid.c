@@ -70,13 +70,13 @@ Object *skidAdd(Object *object, int x, int y, int z, double dirX, double dirZ)
             skidStart(object, x, y + height, z, dirX, dirZ);
         } else {
             skid->empty = 0;
-            skid->corners[2].vx = (short)(x - object->coord->pos.vx - skid->dirZ * 20.0f);
-            skid->corners[2].vy = y - object->coord->pos.vy;
-            skid->corners[2].vz = (short)(z - object->coord->pos.vz + skid->dirX * 20.0f);
-            skid->corners[3].vx = (short)(x - object->coord->pos.vx + skid->dirZ * 20.0f);
-            skid->corners[3].vy = y - object->coord->pos.vy;
-            skid->corners[3].vz = (short)(z - object->coord->pos.vz - skid->dirX * 20.0f);
-            skid->length = (int)sqrt(distance);
+            skid->corners[2].vx = (short)FTOI(x - object->coord->pos.vx - skid->dirZ * 20.0f);
+            skid->corners[2].vy = y + (fixBugs ? height : 0) - object->coord->pos.vy;
+            skid->corners[2].vz = (short)FTOI(z - object->coord->pos.vz + skid->dirX * 20.0f);
+            skid->corners[3].vx = (short)FTOI(x - object->coord->pos.vx + skid->dirZ * 20.0f);
+            skid->corners[3].vy = y + (fixBugs ? height : 0) - object->coord->pos.vy;
+            skid->corners[3].vz = (short)FTOI(z - object->coord->pos.vz - skid->dirX * 20.0f);
+            skid->length = FTOI(sqrt(distance));
             object->radius = 0;
             while (skid) {
                 object->radius += skid->length;
@@ -119,12 +119,12 @@ void skidStart(Object *object, int x, int y, int z, double dirX, double dirZ)
         skid->corners[0] = skid->next->corners[2];
         skid->corners[1] = skid->next->corners[3];
     } else {
-        skid->corners[0].vx = (short)(x - object->coord->pos.vx - dirZ * 20.0);
+        skid->corners[0].vx = (short)FTOI(x - object->coord->pos.vx - dirZ * 20.0);
         skid->corners[0].vy = y - object->coord->pos.vy;
-        skid->corners[0].vz = (short)(z - object->coord->pos.vz + dirX * 20.0);
-        skid->corners[1].vx = (short)(x - object->coord->pos.vx + dirZ * 20.0);
+        skid->corners[0].vz = (short)FTOI(z - object->coord->pos.vz + dirX * 20.0);
+        skid->corners[1].vx = (short)FTOI(x - object->coord->pos.vx + dirZ * 20.0);
         skid->corners[1].vy = y - object->coord->pos.vy;
-        skid->corners[1].vz = (short)(z - object->coord->pos.vz - dirX * 20.0);
+        skid->corners[1].vz = (short)FTOI(z - object->coord->pos.vz - dirX * 20.0);
     }
     skid->corners[2] = skid->corners[0];
     skid->corners[3] = skid->corners[1];

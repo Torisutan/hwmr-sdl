@@ -164,7 +164,7 @@ void D3d::DrawPrim(void *prim)
         rect.w = (p->code[1] >> 12) & 0xfff;
         rect.h = p->code[1] & 0xfff;
         maxPolyW = rect.w * 2100 / 320;
-        maxPolyH = rect.h * 1000 / 240;
+        maxPolyH = rect.h * (fixBugs ? 2100 : 1000) / 240;
         SDL_SetRenderClipRect(owner->renderer, &rect);
         return;
     }

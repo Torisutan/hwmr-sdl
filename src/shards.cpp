@@ -40,7 +40,7 @@ void Shards::Add(Car *car, int count, float life)
 
     while (count--) {
         shard = new Shard(&first, car);
-        shard->life = (int)(life * SECOND);
+        shard->life = FTOI(life * SECOND);
     }
 }
 
@@ -155,6 +155,13 @@ void Shards::Step(int time)
 
     if (!time)
         return;
+    if (fixBugs) {      /* the original left the last piece in the air, and one stood still after each that was deleted */
+        for (shard = first; shard; shard = next) {
+            next = shard->next;
+            if (shard->life <= time)
+                delete shard;
+        }
+    }
     for (shard = first; shard; shard = shard->next) {
         shard->life -= time;
         if (shard->life <= 0) {
@@ -165,10 +172,10 @@ void Shards::Step(int time)
             shard = next;
         } else {
             t = time * (1 / SECOND);
-            shard->speed.vy += (int)(t * -600.0f);
-            shard->pos.vx += (int)(shard->speed.vx * t);
-            shard->pos.vy -= (int)(shard->speed.vy * t);
-            shard->pos.vz += (int)(shard->speed.vz * t);
+            shard->speed.vy += FTOI(t * -600.0f);
+            shard->pos.vx += FTOI(shard->speed.vx * t);
+            shard->pos.vy -= FTOI(shard->speed.vy * t);
+            shard->pos.vz += FTOI(shard->speed.vz * t);
         }
     }
 }
@@ -274,7 +281,11 @@ Shard::Shard(Shard **list, Car *car)
     v = portRand() % h + v0;
     for (i = 0; i < 3; i++) {
         du[i] = portRand() % 100 - 50;
-        du[i] = portRand() % 100 - 50;      /* sic */
+        if (fixBugs) {      /* the original set du twice, so dv stayed as above */
+            dv[i] = portRand() % 100 - 50;
+        } else {
+            du[i] = portRand() % 100 - 50;
+        }
         if (u + du[i] < u0)
             du[i] = u0 - u;
         if (u + du[i] > u0 + w)

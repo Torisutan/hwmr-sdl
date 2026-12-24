@@ -533,7 +533,7 @@ int menuRun()
         titles[title]->unk01 = 1;
         objectMove(titles[title], 0, 0, 40000, MOVE_LOCAL);
         titleSwing += menuStep * (PI / 102400);
-        objectRotate(titles[title], sin(titleSwing * 0.5) * 1820, sin(titleSwing) * 5460, 0, MOVE_LOCAL);
+        objectRotate(titles[title], FTOI(sin(titleSwing * 0.5) * 1820), FTOI(sin(titleSwing) * 5460), 0, MOVE_LOCAL);
     }
     menuPicture = 14;
     menuClock();
@@ -715,9 +715,9 @@ void menuSwing()
     for (i = 0; i < menu->count; i++) {
         MenuItem *other = menu->items[i];
         if (other == item)
-            objectRotate(other->objects[other->choice], sin(swingFront * 0.5) * 1820, sin(swingFront) * 5460 + 6370, 0, MOVE_LOCAL);
+            objectRotate(other->objects[other->choice], FTOI(sin(swingFront * 0.5) * 1820), FTOI(sin(swingFront) * 5460 + 6370), 0, MOVE_LOCAL);
         else
-            objectRotate(other->objects[other->choice], sin(swingOthers * 0.5) * 364, sin(swingOthers) * 1092 + 6370, 0,
+            objectRotate(other->objects[other->choice], FTOI(sin(swingOthers * 0.5) * 364), FTOI(sin(swingOthers) * 1092 + 6370), 0,
                          MOVE_LOCAL);
     }
 }
@@ -897,10 +897,10 @@ int menuLeave()
         pictures.FadeIn(picture);
         if (settings.twoPlayers == 1) {
             leaveSwing += menuStep * (PI / 102400);
-            objectRotate(leaveCars[0], sin(leaveSwing * 0.5) * 1820, sin(leaveSwing) * 5460 + 2730, 0, MOVE_LOCAL);
-            objectRotate(leaveCars[1], sin(leaveSwing * 0.5) * 1820, sin(leaveSwing) * 5460 - 5460, 0, MOVE_LOCAL);
-            objectRotate(leaveControls[0], sin(leaveSwing * 0.5) * 1820, sin(leaveSwing) * 5460 + 2730, 0, MOVE_LOCAL);
-            objectRotate(leaveControls[1], sin(leaveSwing * 0.5) * 1820, sin(leaveSwing) * 5460 - 5460, 0, MOVE_LOCAL);
+            objectRotate(leaveCars[0], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 + 2730), 0, MOVE_LOCAL);
+            objectRotate(leaveCars[1], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 - 5460), 0, MOVE_LOCAL);
+            objectRotate(leaveControls[0], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 + 2730), 0, MOVE_LOCAL);
+            objectRotate(leaveControls[1], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 - 5460), 0, MOVE_LOCAL);
         }
         if (settings.gameMode == 0) {
             for (i = 0; i < settings.triesLeft; i++) {

@@ -52,6 +52,8 @@ static bool optionSet(const char *name, const char *value)
         SDL_strlcpy(options.music, text, sizeof(options.music));
     else if (!strcmp(name, "log"))
         debugLog = readBool(value);
+    else if (!strcmp(name, "fixes"))
+        fixBugs = readBool(value);
     else if (!strcmp(name, "headless"))
         options.headless = options.scripted = readBool(value);
     else if (!strcmp(name, "step"))

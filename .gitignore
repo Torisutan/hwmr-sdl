@@ -2,3 +2,8 @@ build*/
 /DATA
 /data
 *.iso
+
+/MUSIC
+/music
+__pycache__/
+hwmr.ini

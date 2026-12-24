@@ -186,7 +186,7 @@ void Trails::Draw(Object *camera)
             p->u1 = u;
             p->v1 = 209;
             place -= trail->length * scale;
-            u = (int)place;
+            u = FTOI(place);
             p->u2 = u;
             p->v2 = 216;
             p->u3 = u;
@@ -275,12 +275,12 @@ Trail::Trail(Vec3 *pos, Vec3f *dir, int life)
     this->pos = *pos;
     this->dir = *dir;
     alive = true;
-    corners[0].vx = corners[2].vx = (int)(this->dir.vx * HALF_WIDTH);
-    corners[0].vy = corners[2].vy = (int)(this->dir.vy * HALF_WIDTH);
-    corners[0].vz = corners[2].vz = (int)(this->dir.vz * HALF_WIDTH);
-    corners[1].vx = corners[3].vx = (int)(this->dir.vx * -HALF_WIDTH);
-    corners[1].vy = corners[3].vy = (int)(this->dir.vy * -HALF_WIDTH);
-    corners[1].vz = corners[3].vz = (int)(this->dir.vz * -HALF_WIDTH);
+    corners[0].vx = corners[2].vx = FTOI(this->dir.vx * HALF_WIDTH);
+    corners[0].vy = corners[2].vy = FTOI(this->dir.vy * HALF_WIDTH);
+    corners[0].vz = corners[2].vz = FTOI(this->dir.vz * HALF_WIDTH);
+    corners[1].vx = corners[3].vx = FTOI(this->dir.vx * -HALF_WIDTH);
+    corners[1].vy = corners[3].vy = FTOI(this->dir.vy * -HALF_WIDTH);
+    corners[1].vz = corners[3].vz = FTOI(this->dir.vz * -HALF_WIDTH);
     fresh = true;
     even = true;
     next = 0;
@@ -307,14 +307,14 @@ Trail *Trail::Add(Vec3 *to, Vec3f *across)
     if (distance < 100 && (dir.vx * across->vx + dir.vy * across->vy + dir.vz * across->vz > 0.97 || fresh)) {
         length = distance;
         x = (float)d.vx;
-        corners[2].vx = (int)(x + across->vx * HALF_WIDTH);
+        corners[2].vx = FTOI(x + across->vx * HALF_WIDTH);
         y = (float)d.vy;
-        corners[2].vy = (int)(y + across->vy * HALF_WIDTH);
+        corners[2].vy = FTOI(y + across->vy * HALF_WIDTH);
         z = (float)d.vz;
-        corners[2].vz = (int)(z + across->vz * HALF_WIDTH);
-        corners[3].vx = (int)(x - across->vx * HALF_WIDTH);
-        corners[3].vy = (int)(y - across->vy * HALF_WIDTH);
-        corners[3].vz = (int)(z - across->vz * HALF_WIDTH);
+        corners[2].vz = FTOI(z + across->vz * HALF_WIDTH);
+        corners[3].vx = FTOI(x - across->vx * HALF_WIDTH);
+        corners[3].vy = FTOI(y - across->vy * HALF_WIDTH);
+        corners[3].vz = FTOI(z - across->vz * HALF_WIDTH);
         fresh = false;
         return this;
     }
@@ -328,7 +328,7 @@ Trail *Trail::Add(Vec3 *to, Vec3f *across)
     next->corners[1].vy -= d.vy;
     next->corners[1].vz -= d.vz;
     next->even = !even;
-    next->length = (int)(sqrt(distance) - length);
+    next->length = FTOI(sqrt(distance) - length);
     return next;
 }
 
@@ -340,14 +340,14 @@ void Trail::Step(int time, Trail *back)
     int dx, dy, dz;
 
     x = width * dir.vx;
-    corners[0].vx = (int)(x * HALF_WIDTH);
+    corners[0].vx = FTOI(x * HALF_WIDTH);
     y = width * dir.vy;
-    corners[0].vy = (int)(y * HALF_WIDTH);
+    corners[0].vy = FTOI(y * HALF_WIDTH);
     z = width * dir.vz;
-    corners[0].vz = (int)(z * HALF_WIDTH);
-    corners[1].vx = (int)(x * -HALF_WIDTH);
-    corners[1].vy = (int)(y * -HALF_WIDTH);
-    corners[1].vz = (int)(z * -HALF_WIDTH);
+    corners[0].vz = FTOI(z * HALF_WIDTH);
+    corners[1].vx = FTOI(x * -HALF_WIDTH);
+    corners[1].vy = FTOI(y * -HALF_WIDTH);
+    corners[1].vz = FTOI(z * -HALF_WIDTH);
     if (back) {
         dx = pos.vx - back->pos.vx;
         dy = pos.vy - back->pos.vy;

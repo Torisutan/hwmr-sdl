@@ -83,7 +83,7 @@ static_assert(sizeof(List1Scratch) <= SCRATCH_SIZE, "the scratchpad is too small
 
 /* Normal by the number in a corner.
    Bug of the original: the byte offset is applied to a pointer to short, so every second normal is skipped. */
-#define NORMAL(base, n) ((SVECTOR *)((short *)(base) + ((char)(n) << 3)))
+#define NORMAL(base, n) (fixBugs ? (base) + (u_char)(n) : (SVECTOR *)((short *)(base) + ((char)(n) << 3)))
 
 // GLOBAL: HOTWHEELS 0x004770e0
 Matrix33 unk4770e0;

@@ -54,8 +54,8 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
             y0 = y1;
             y1 = t;
         }
-        i0 = (int)y0;
-        i1 = (int)y1;
+        i0 = FTOI(y0);
+        i1 = FTOI(y1);
         fx0 = FTOI(x0 * FIX);
         fx1 = FTOI(x1 * FIX);
         fy0 = FTOI(y0 * FIX);
@@ -128,8 +128,8 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
             y0 = y1;
             y1 = t;
         }
-        i0 = (int)x0;
-        i1 = (int)x1;
+        i0 = FTOI(x0);
+        i1 = FTOI(x1);
         fx0 = FTOI(x0 * FIX);
         fx1 = FTOI(x1 * FIX);
         fy0 = FTOI(y0 * FIX);

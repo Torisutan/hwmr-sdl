@@ -199,8 +199,8 @@ void blastCamera(Object *camera, CameraCall *call, char event)
         strength = (0x5a000 - car->blastTimes[0]) * 2 * (1.0 / 0xb4000);
         if (strength < 0)
             strength = 0;
-        x = (int)(portRand() % 400 * strength);
-        z = (int)(portRand() % 400 * strength);
+        x = FTOI(portRand() % 400 * strength);
+        z = FTOI(portRand() % 400 * strength);
         objectMove(camera, x - (x >> 1), 0, z - (z >> 1), MOVE_BY);
         if (!car->fallen)
             cameraRemoveCall(camera, call);
@@ -540,7 +540,7 @@ void timesShow(Object *camera, CameraCall *call, char event)
     case CALL_RUN:
         step = unk468f8c / 2048.0;
         timePhase += step * 0.05;
-        timeAngle = (short)(sin(timePhase) * 8190.0 + 32760.0);
+        timeAngle = (short)FTOI(sin(timePhase) * 8190.0 + 32760.0);
         for (i = count = 0; i < carCount; i++) {
             if (cars[i].lap >= lapCount && !timeShown[i]) {
                 list[count++] = i;
@@ -649,7 +649,7 @@ void placesShow(Object *camera, CameraCall *call, char event)
         break;
     case CALL_RUN:
         placePhase += (step = unk468f8c / 2048.0) * 0.05;
-        placeAngle = (short)(sin(placePhase) * 8190.0 + 32760.0);
+        placeAngle = (short)FTOI(sin(placePhase) * 8190.0 + 32760.0);
         count = 0;
         for (i = 0; i < carTotal; i++) {
             if ((cars[i].lap >= lapCount || i >= carCount) && !placeShown[i]) {
@@ -769,7 +769,7 @@ void bestShow(Object *camera, CameraCall *call, char event)
     case CALL_RUN:
         step = unk468f8c / 2048.0;
         bestPhase += step * 0.05;
-        bestAngle = (short)(sin(bestPhase) * 8190.0 + 32760.0);
+        bestAngle = (short)FTOI(sin(bestPhase) * 8190.0 + 32760.0);
         for (i = 0; i < BEST; i++) {
             if (bestModels[i])
                 objectRotate(bestModels[i], 0, bestAngle, 0, MOVE_LOCAL);
@@ -858,7 +858,7 @@ void prizeShow(Object *camera, CameraCall *call, char event)
     case CALL_RUN:
         step = unk468f8c / 2048.0;
         prizePhase += step * 0.05;
-        prizeAngle = (short)(sin(prizePhase) * 8190.0 + 32760.0);
+        prizeAngle = (short)FTOI(sin(prizePhase) * 8190.0 + 32760.0);
         objectRotate(prizeModel, 0, prizeAngle, 0, MOVE_LOCAL);
         if (prizeModel2)
             objectRotate(prizeModel2, 0, prizeAngle, 0, MOVE_LOCAL);
@@ -997,8 +997,8 @@ void chaseCamera(Object *camera, CameraCall *call, char event)
             ahead = 1475;
         } else {
             facing = along + 1.1;
-            behind = (int)(facing * (gate->distance / 4) * 0.5);
-            ahead = 800 - (int)(facing * (gate->distance / 2) * -0.5);
+            behind = FTOI(facing * (gate->distance / 4) * 0.5);
+            ahead = 800 - FTOI(facing * (gate->distance / 2) * -0.5);
         }
         if (!hiddenStars.inside[(short)car->index]) {
             if (along < 0.0)
@@ -1015,21 +1015,21 @@ void chaseCamera(Object *camera, CameraCall *call, char event)
             lift = (side + 1.0) * height * 0.5;
         }
         if (!hiddenStars.inside[(short)car->index] && (car->unk1a4 == 2 || car->unk1a4 == 1)) {
-            objectMove(a, (int)(model->coord->pos.vx - (behind * dirX)), model->coord->pos.vy - height, (int)(model->coord->pos.vz - (behind * dirZ)), MOVE_LOCAL);
-            objectMove(b, (int)(model->coord->pos.vx + (ahead * dirX)), model->coord->pos.vy - 200, (int)(model->coord->pos.vz + (ahead * dirZ)), MOVE_LOCAL);
+            objectMove(a, FTOI(model->coord->pos.vx - (behind * dirX)), model->coord->pos.vy - height, FTOI(model->coord->pos.vz - (behind * dirZ)), MOVE_LOCAL);
+            objectMove(b, FTOI(model->coord->pos.vx + (ahead * dirX)), model->coord->pos.vy - 200, FTOI(model->coord->pos.vz + (ahead * dirZ)), MOVE_LOCAL);
         } else {
             if (hiddenStars.inside[(short)car->index] == 1)
-                objectMove(a, (int)(model->coord->pos.vx + (behind * dirX)), model->coord->pos.vy - 2000, (int)(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
+                objectMove(a, FTOI(model->coord->pos.vx + (behind * dirX)), model->coord->pos.vy - 2000, FTOI(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
             else if (car->fallen)
-                objectMove(a, (int)(model->coord->pos.vx + (behind * dirX)), model->coord->pos.vy - car->blastTimes[0] / 150 - height,
-                           (int)(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
+                objectMove(a, FTOI(model->coord->pos.vx + (behind * dirX)), model->coord->pos.vy - car->blastTimes[0] / 150 - height,
+                           FTOI(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
             else if (car->unk06c == 2)
-                objectMove(a, (int)(model->coord->pos.vx + (behind * dirX)), (int)(model->coord->pos.vy - car->blastTimes[0] / 150 - height * 1.2),
-                           (int)(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
+                objectMove(a, FTOI(model->coord->pos.vx + (behind * dirX)), FTOI(model->coord->pos.vy - car->blastTimes[0] / 150 - height * 1.2),
+                           FTOI(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
             else
-                objectMove(a, (int)(model->coord->pos.vx + (behind * dirX)), (int)(model->coord->pos.vy - (height + lift)),
-                           (int)(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
-            objectMove(b, (int)(model->coord->pos.vx - (ahead * dirX)), model->coord->pos.vy - 200, (int)(model->coord->pos.vz - (ahead * dirZ)), MOVE_LOCAL);
+                objectMove(a, FTOI(model->coord->pos.vx + (behind * dirX)), FTOI(model->coord->pos.vy - (height + lift)),
+                           FTOI(model->coord->pos.vz + (behind * dirZ)), MOVE_LOCAL);
+            objectMove(b, FTOI(model->coord->pos.vx - (ahead * dirX)), model->coord->pos.vy - 200, FTOI(model->coord->pos.vz - (ahead * dirZ)), MOVE_LOCAL);
         }
         slow = 0.0f;
         fast = 0.0f;
@@ -1062,11 +1062,11 @@ void chaseCamera(Object *camera, CameraCall *call, char event)
             fast = 1.0f;
             call->work[4]--;
         }
-        x = (int)((b->coord->pos.vx - c->coord->pos.vx) * fast);
-        y = (int)((b->coord->pos.vy - c->coord->pos.vy) * fast);
-        z = (int)((b->coord->pos.vz - c->coord->pos.vz) * fast);
-        objectMove(camera, (int)((a->coord->pos.vx - camera->coord->pos.vx) * slow), (int)((a->coord->pos.vy - camera->coord->pos.vy) * slow),
-                   (int)((a->coord->pos.vz - camera->coord->pos.vz) * slow), MOVE_BY);
+        x = FTOI((b->coord->pos.vx - c->coord->pos.vx) * fast);
+        y = FTOI((b->coord->pos.vy - c->coord->pos.vy) * fast);
+        z = FTOI((b->coord->pos.vz - c->coord->pos.vz) * fast);
+        objectMove(camera, FTOI((a->coord->pos.vx - camera->coord->pos.vx) * slow), FTOI((a->coord->pos.vy - camera->coord->pos.vy) * slow),
+                   FTOI((a->coord->pos.vz - camera->coord->pos.vz) * slow), MOVE_BY);
         objectMove(c, x, y, z, MOVE_BY);
         cameraLookFrom(camera, c->coord->pos.vx, c->coord->pos.vy, c->coord->pos.vz, 0);
         lookSide[car->index] = side;
@@ -1121,12 +1121,12 @@ void startCamera(Object *camera, CameraCall *call, char event)
             }
             slow = way / 8;
             way = way / 4;
-            x = (int)((b->coord->pos.vx - c->coord->pos.vx) * way);
-            y = (int)((b->coord->pos.vy - c->coord->pos.vy) * way);
-            z = (int)((b->coord->pos.vz - c->coord->pos.vz) * way);
+            x = FTOI((b->coord->pos.vx - c->coord->pos.vx) * way);
+            y = FTOI((b->coord->pos.vy - c->coord->pos.vy) * way);
+            z = FTOI((b->coord->pos.vz - c->coord->pos.vz) * way);
             a = (Object *)call->work[0];
-            objectMove(camera, (int)((a->coord->pos.vx - camera->coord->pos.vx) * slow), (int)((a->coord->pos.vy - camera->coord->pos.vy) * slow),
-                       (int)((a->coord->pos.vz - camera->coord->pos.vz) * slow), MOVE_BY);
+            objectMove(camera, FTOI((a->coord->pos.vx - camera->coord->pos.vx) * slow), FTOI((a->coord->pos.vy - camera->coord->pos.vy) * slow),
+                       FTOI((a->coord->pos.vz - camera->coord->pos.vz) * slow), MOVE_BY);
             objectMove(c, x, y, z, MOVE_BY);
             cameraLookFrom(camera, c->coord->pos.vx, c->coord->pos.vy, c->coord->pos.vz, 0);
         }
@@ -1186,11 +1186,11 @@ void winCamera(Object *camera, CameraCall *call, char event)
         }
         slow = way / 64;
         way = way / 32;
-        x = (int)((b->coord->pos.vx - c->coord->pos.vx) * way);
-        y = (int)((b->coord->pos.vy - c->coord->pos.vy) * way);
-        z = (int)((b->coord->pos.vz - c->coord->pos.vz) * way);
-        objectMove(camera, (int)((a->coord->pos.vx - camera->coord->pos.vx) * slow), (int)((a->coord->pos.vy - camera->coord->pos.vy) * slow),
-                   (int)((a->coord->pos.vz - camera->coord->pos.vz) * slow), MOVE_BY);
+        x = FTOI((b->coord->pos.vx - c->coord->pos.vx) * way);
+        y = FTOI((b->coord->pos.vy - c->coord->pos.vy) * way);
+        z = FTOI((b->coord->pos.vz - c->coord->pos.vz) * way);
+        objectMove(camera, FTOI((a->coord->pos.vx - camera->coord->pos.vx) * slow), FTOI((a->coord->pos.vy - camera->coord->pos.vy) * slow),
+                   FTOI((a->coord->pos.vz - camera->coord->pos.vz) * slow), MOVE_BY);
         objectMove(c, x, y, z, MOVE_BY);
         cameraLookFrom(camera, c->coord->pos.vx, c->coord->pos.vy, c->coord->pos.vz, -call->unk18);
         call->unk18 += 40;
@@ -1253,16 +1253,16 @@ void gaugeDraw(Object *camera, Car *car)
     p->g0 = 128;
     p->b0 = 128;
     p->tpage = hudTexture->id;
-    p->x0 = (int)(x - cos(angle - PI / 2) * needleLength[hudLayout]);
-    p->y0 = (int)(y - sin(angle - PI / 2) * needleLength[hudLayout]);
+    p->x0 = FTOI(x - cos(angle - PI / 2) * needleLength[hudLayout]);
+    p->y0 = FTOI(y - sin(angle - PI / 2) * needleLength[hudLayout]);
     p->u0 = needleParts[hudLayout].u0;
     p->v0 = needleParts[hudLayout].v0;
-    p->x1 = (int)(x - cos(angle + PI / 4) * needleWidth[hudLayout]);
-    p->y1 = (int)(y - sin(angle + PI / 4) * needleWidth[hudLayout]);
+    p->x1 = FTOI(x - cos(angle + PI / 4) * needleWidth[hudLayout]);
+    p->y1 = FTOI(y - sin(angle + PI / 4) * needleWidth[hudLayout]);
     p->u1 = needleParts[hudLayout].u0;
     p->v1 = needleParts[hudLayout].v0;
-    p->x2 = (int)(x - cos(angle + PI * 3 / 4) * needleWidth[hudLayout]);
-    p->y2 = (int)(y - sin(angle + PI * 3 / 4) * needleWidth[hudLayout]);
+    p->x2 = FTOI(x - cos(angle + PI * 3 / 4) * needleWidth[hudLayout]);
+    p->y2 = FTOI(y - sin(angle + PI * 3 / 4) * needleWidth[hudLayout]);
     p->u2 = needleParts[hudLayout].u0;
     p->v2 = needleParts[hudLayout].v0;
     AddPrim(CAMERA(camera)->ot, (P_TAG *)p);
@@ -1308,7 +1308,7 @@ void gaugeDraw(Object *camera, Car *car)
         break;
     }
     full = 1.0 - full;
-    h = (int)((barParts[hudLayout].v1 - barParts[hudLayout].v0) * full);
+    h = FTOI((barParts[hudLayout].v1 - barParts[hudLayout].v0) * full);
     if (car->unk05a && gaugeTime <= 0x7800 && car->unk06c == 1)
         hudDraw(camera, hudTexture, PART(fullParts[hudLayout]), fullX[hudLayout] + CAMERA(camera)->x1 - gaugeX,
                 fullY[hudLayout] + CAMERA(camera)->y1 - gaugeY, 1);
@@ -1455,7 +1455,7 @@ int raceInit(void)
     dustFrames2[6] = objectFind("GFX_DDUST_6")->type;
     dusts[0].object = objectFind("GFX_DUST_0");
     dusts[0].object->unk01 = 0;
-    dusts[i].used = 0;
+    dusts[fixBugs ? 0 : i].used = 0;
     objectAttach(dusts[0].object, treeWorld, 1);
     for (j = 1; j < DUSTS; j++) {
         dusts[j].object = objectCopy(dusts[0].object);
@@ -2101,7 +2101,7 @@ void blastsStep(void)
                     objectMove(cars[i].blastParts[j], cars[i].model->coord->pos.vx + dx, cars[i].model->coord->pos.vy + dy,
                 cars[i].model->coord->pos.vz + dz, MOVE_LOCAL);
                     distance = sqrt(dx * dx + dy * dy + dz * dz) * 0.01;
-                    cars[i].blastParts[j]->scale = (int)(distance * 250.0 + 100.0);
+                    cars[i].blastParts[j]->scale = FTOI(distance * 250.0 + 100.0);
                     cars[i].blastParts[j]->unk01 = 0;
                     cars[i].blastAnims[j] = 0;
                     dustAdd(cars[i].model->coord->pos.vx + dx, cars[i].model->coord->pos.vy + dy, cars[i].model->coord->pos.vz + dz, 2000, dx / 2, dy / 2,

@@ -215,7 +215,7 @@ void ScreenEffect::DrawSquare(Object *camera)
     SetSemiTrans(p, 1);
     p->tpage = tpage | 0x20;
     size = settings.screenSize == 0 ? 2 : (settings.screenSize == 1 ? 4 : 5);
-    r = (int)((float)time[view] * (size * 300) * 0.000005f);
+    r = FTOI((float)time[view] * (size * 300) * 0.000005f);
     p->x2 = screen[view].vx - r;
     p->y2 = screen[view].vy - r;
     p->x0 = screen[view].vx + r;
@@ -352,9 +352,9 @@ void ScreenEffect::Stamp(int wave)
     int i, j;
     int skip;
 
-    w = (int)(scale * 256.0f);
-    h = (int)(scale * 256.0f);
-    step = (int)(65536.0f / scale);
+    w = FTOI(scale * 256.0f);
+    h = FTOI(scale * 256.0f);
+    step = FTOI(65536.0f / scale);
     dst = heights[wave][second[wave] != 0];
     v = 0;
     src = stamp;

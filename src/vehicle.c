@@ -375,21 +375,27 @@ int carsInit(void)
         soundPlay(cars[i].voice, cars[i].kind + 7, -10000, 22050, 1);
         carReset(i);
     }
+    for (i = carCount - 1; fixBugs && i >= 0; i--) {
+        savedTopSpeeds[cars[i].kind] = topSpeeds[cars[i].kind];
+        savedExtraPushes[cars[i].kind] = extraPushes[cars[i].kind];
+    }
     for (i = 0; i < carCount; i++) {
         savedFrontGrips[cars[i].kind] = frontGrips[cars[i].kind];
         savedBackGrips[cars[i].kind] = backGrips[cars[i].kind];
         savedMotorPushes[cars[i].kind] = motorPushes[cars[i].kind];
-        savedTopSpeeds[cars[i].kind] = topSpeeds[cars[i].kind];
-        savedExtraPushes[cars[i].kind] = extraPushes[cars[i].kind];
+        if (!fixBugs) {     /* with two cars of a kind this saves the changed values */
+            savedTopSpeeds[cars[i].kind] = topSpeeds[cars[i].kind];
+            savedExtraPushes[cars[i].kind] = extraPushes[cars[i].kind];
+        }
         if (cars[i].computer) {
             frontGrips[cars[i].kind] *= 2.0;
             backGrips[cars[i].kind] *= 2.0;
-            motorPushes[cars[i].kind] *= 2.0;
-            topSpeeds[cars[i].kind] *= computerFactors[settings.gameLevel];
-            extraPushes[cars[i].kind] *= computerFactors[settings.gameLevel];
-        } else {
-            topSpeeds[cars[i].kind] *= playerFactors[settings.gameLevel];
-            extraPushes[cars[i].kind] *= playerFactors[settings.gameLevel];
+            motorPushes[cars[i].kind] = FTOI(motorPushes[cars[i].kind] * 2.0);
+            topSpeeds[cars[i].kind] = FTOI(topSpeeds[cars[i].kind] * computerFactors[settings.gameLevel]);
+            extraPushes[cars[i].kind] = FTOI(extraPushes[cars[i].kind] * computerFactors[settings.gameLevel]);
+        } else if (!fixBugs || i == 0 || cars[0].computer || cars[i].kind != cars[0].kind) {
+            topSpeeds[cars[i].kind] = FTOI(topSpeeds[cars[i].kind] * playerFactors[settings.gameLevel]);
+            extraPushes[cars[i].kind] = FTOI(extraPushes[cars[i].kind] * playerFactors[settings.gameLevel]);
         }
     }
     return 1;
@@ -504,8 +510,8 @@ void carRespawn(int car)
     z = middle.vz << 4;
     y = groundHeight(x, z, 0, &surface) - 24000;
     objectMove(cars[car].body, x, y, z, MOVE_LOCAL);
-    dir.vx = (int)-(gate->normalZ * 4096.0);
-    dir.vz = (int)(gate->normalX * 4096.0);
+    dir.vx = FTOI(-(gate->normalZ * 4096.0));
+    dir.vz = FTOI(gate->normalX * 4096.0);
     squareRootInt(state->unkf4[0].vx * state->unkf4[0].vx + state->unkf4[0].vz * state->unkf4[0].vz);
     bodyReset(&BODY(cars[car].body)->state, BODY(cars[car].body));
     bodyReset(&BODY(cars[car].wheels[0])->state, BODY(cars[car].wheels[0]));
@@ -551,7 +557,7 @@ int carsExit(void)
     int i;
 
     for (i = 0; i < carCount; i++) {
-        if (cars[i].computer) {
+        if (cars[i].computer || fixBugs) {     /* else the level changes the player's car again in each race */
             frontGrips[cars[i].kind] = savedFrontGrips[cars[i].kind];
             backGrips[cars[i].kind] = savedBackGrips[cars[i].kind];
             motorPushes[cars[i].kind] = savedMotorPushes[cars[i].kind];

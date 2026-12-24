@@ -273,22 +273,22 @@ void DrawPrim(void *prim)
         return;
     }
 
-    if (abs((int)vtx0.x) > 0x1000)
+    if (abs(FTOI(vtx0.x)) > 0x1000)
         return;
-    if (abs((int)vtx0.y) > 0x1000)
+    if (abs(FTOI(vtx0.y)) > 0x1000)
         return;
-    if (abs((int)vtx1.x) > 0x1000)
+    if (abs(FTOI(vtx1.x)) > 0x1000)
         return;
-    if (abs((int)vtx1.y) > 0x1000)
+    if (abs(FTOI(vtx1.y)) > 0x1000)
         return;
-    if (abs((int)vtx2.x) > 0x1000)
+    if (abs(FTOI(vtx2.x)) > 0x1000)
         return;
-    if (abs((int)vtx2.y) > 0x1000)
+    if (abs(FTOI(vtx2.y)) > 0x1000)
         return;
     if (count == 2) {
-        if (abs((int)vtx3.x) > 0x1000)
+        if (abs(FTOI(vtx3.x)) > 0x1000)
             return;
-        if (abs((int)vtx3.y) > 0x1000)
+        if (abs(FTOI(vtx3.y)) > 0x1000)
             return;
     }
 

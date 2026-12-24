@@ -1,6 +1,7 @@
 /* Messages for the developers; everything is empty in the finished game. Names inferred. */
 #include <stdio.h>
 
+int fixBugs;
 int debugLog;       /* not in the original: the option --log */
 
 // FUNCTION: HOTWHEELS 0x004484e0

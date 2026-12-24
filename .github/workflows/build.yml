@@ -1,0 +1,44 @@
+name: build
+on: [push, pull_request]
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: linux-x64, os: ubuntu-24.04}
+          - {name: linux-arm64, os: ubuntu-24.04-arm}
+          - {name: linux-x86, os: ubuntu-24.04, options: -DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake -DSDL_UNIX_CONSOLE_BUILD=ON}
+          - {name: macos-arm64, os: macos-latest}
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build gcc-multilib g++-multilib libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libegl-dev libgl-dev libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
+      - if: runner.os == 'macOS'
+        run: brew install ninja
+      - run: cmake -S . -B build -G Ninja -DHWMR_FETCH_SDL=ON ${{ matrix.options }}
+      - run: cmake --build build
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.name }}", path: build/hwmr}
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: windows-x64, system: UCRT64, prefix: mingw-w64-ucrt-x86_64}
+          - {name: windows-x86, system: MINGW32, prefix: mingw-w64-i686}
+    runs-on: windows-latest
+    name: ${{ matrix.name }}
+    defaults: {run: {shell: 'msys2 {0}'}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with: {msystem: "${{ matrix.system }}", install: "git ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-cmake ${{ matrix.prefix }}-ninja"}
+      - run: cmake -S . -B build -G Ninja -DHWMR_FETCH_SDL=ON -DCMAKE_EXE_LINKER_FLAGS=-static
+      - run: cmake --build build
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.name }}", path: build/hwmr.exe}

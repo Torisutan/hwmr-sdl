@@ -431,7 +431,7 @@ void menuArrange(Menu *menu)
         placeTargets[i] = (menu->count - i - 1) * step;
         placeSpeeds[i] = step / 12;
         angle = placeAngles[i] - PI / 2;
-        objectMove(menuPlaces[i], cos(angle) * 9000, 4000, sin(angle) * 9000 + 5000, MOVE_LOCAL);
+        objectMove(menuPlaces[i], FTOI(cos(angle) * 9000), 4000, FTOI(sin(angle) * 9000 + 5000), MOVE_LOCAL);
     }
 }
 
@@ -484,7 +484,7 @@ void menuSpin(Menu *menu)
                 placeAngles[i] -= step;
         }
         angle = placeAngles[i] - PI / 2;
-        objectMove(menuPlaces[i], cos(angle) * 9000, 4000, sin(angle) * 9000 + 5000, MOVE_LOCAL);
+        objectMove(menuPlaces[i], FTOI(cos(angle) * 9000), 4000, FTOI(sin(angle) * 9000 + 5000), MOVE_LOCAL);
     }
     for (i = 0; i < menu->count; i++) {
         MenuItem *item = menu->items[menu->count - i - 1];

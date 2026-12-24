@@ -1,6 +1,8 @@
 # Bugs in the retail game
 
-Bugs in the original January 2000 `HotWheels.exe`. The source keeps them, because it has to match. Do not fix them there.
+Bugs in the original January 2000 `HotWheels.exe`, from the decompilation; the addresses are those of the exe. This port keeps those that change
+how the game plays or looks, except where the option `fixes` says otherwise (`fixBugs` in the source). Those that could crash or that depended on what
+was in memory are repaired always: reads past the end of tables, the depths of lists 0 and 1, the 320 bytes for `Scene.views`, and lamps.
 
 Found by reading the code; none has been reproduced in the running game. An entry needs a byte-identical function, or
 says that it does not have one.

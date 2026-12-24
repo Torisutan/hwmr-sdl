@@ -791,7 +791,7 @@ void clockStep(void)
     do {
         clockNow = portClock();
         time = clockNow - clockBefore;
-        unk468f8c = (int)(time * clockFactor);
+        unk468f8c = FTOI(time * clockFactor);
         if (unk468f8c < 4096)
             portSleep();
     } while (unk468f8c < 4096);

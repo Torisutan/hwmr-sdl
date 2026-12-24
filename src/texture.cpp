@@ -364,9 +364,9 @@ void paletteTablesInit(char *name)
         int best, bestDist;
 
         for (j = 0, best = 0, bestDist = 99999999; j < 256; j++) {
-            int dr = (int)((r - dd.palette[j].r) * 0.299f);
-            int dg = (int)((g - dd.palette[j].g) * 0.587f);
-            int db = (int)((b - dd.palette[j].b) * 0.114f);
+            int dr = FTOI((r - dd.palette[j].r) * 0.299f);
+            int dg = FTOI((g - dd.palette[j].g) * 0.587f);
+            int db = FTOI((b - dd.palette[j].b) * 0.114f);
             int dist = dr * dr + dg * dg + db * db;
 
             if (dist < bestDist) {
@@ -391,9 +391,9 @@ void paletteTablesInit(char *name)
             if (dd.palette[i].r == 0 && dd.palette[i].g == 0 && dd.palette[i].b == 0)
                 addTable[j * 256 + i] = j;
             else {
-                short b = (short)(dd.palette[i].b + (1.0 - dd.palette[i].b * (1.0 / 255.0)) * dd.palette[j].b);
-                short g = (short)(dd.palette[i].g + (1.0 - dd.palette[i].g * (1.0 / 255.0)) * dd.palette[j].g);
-                short r = (short)(dd.palette[i].r + (1.0 - dd.palette[i].r * (1.0 / 255.0)) * dd.palette[j].r);
+                short b = (short)FTOI(dd.palette[i].b + (1.0 - dd.palette[i].b * (1.0 / 255.0)) * dd.palette[j].b);
+                short g = (short)FTOI(dd.palette[i].g + (1.0 - dd.palette[i].g * (1.0 / 255.0)) * dd.palette[j].g);
+                short r = (short)FTOI(dd.palette[i].r + (1.0 - dd.palette[i].r * (1.0 / 255.0)) * dd.palette[j].r);
 
                 addTable[j * 256 + i] = findColor(r, g, b);
             }
@@ -404,9 +404,9 @@ void paletteTablesInit(char *name)
             if (dd.palette[i].r <= 10 && dd.palette[i].g <= 10 && dd.palette[i].b <= 10)
                 darkenTable[j * 256 + i] = j;
             else {
-                short b = (short)((1.0 - dd.palette[i].b * (1.0 / 255.0)) * dd.palette[j].b);
-                short g = (short)((1.0 - dd.palette[i].g * (1.0 / 255.0)) * dd.palette[j].g);
-                short r = (short)((1.0 - dd.palette[i].r * (1.0 / 255.0)) * dd.palette[j].r);
+                short b = (short)FTOI((1.0 - dd.palette[i].b * (1.0 / 255.0)) * dd.palette[j].b);
+                short g = (short)FTOI((1.0 - dd.palette[i].g * (1.0 / 255.0)) * dd.palette[j].g);
+                short r = (short)FTOI((1.0 - dd.palette[i].r * (1.0 / 255.0)) * dd.palette[j].r);
 
                 darkenTable[j * 256 + i] = findColor(r, g, b);
             }

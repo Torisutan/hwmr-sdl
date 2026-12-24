@@ -13,13 +13,25 @@
 #define u_long uint32_t
 
 /* Visual C++ keeps the low 32 bits of a float that is too large for an int; the C standard leaves it open, and processors differ. */
+#ifdef __cplusplus
+extern "C"
+#else
+extern
+#endif
+int fixBugs;    /* option "fixes": repair bugs of the original; they are listed in BUGS.md */
+
 #ifdef _MSC_VER
 #define ALIGNED(n) __declspec(align(n))
 #else
 #define ALIGNED(n) __attribute__((aligned(n)))
 #endif
 
-#define FTOI(x) ((int)(int64_t)(x))
+/* A floating point number as an integer, as the original's compiler did it: the low half of a 64-bit number, 0 if it does not fit there or is
+   not a number. Processors differ in what they make of those, so every conversion in the game has to go through here. */
+static __inline int FTOI(double x)
+{
+    return x > -9.2e18 && x < 9.2e18 ? (int)(int64_t)x : 0;
+}
 
 #ifdef __cplusplus
 extern "C" {

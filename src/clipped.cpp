@@ -536,6 +536,19 @@ void clippedCut(void)
         s->corners.v[3] = 5;
         clippedDraw();
     }
+    if (fixBugs && s->cut->unk04[0] != 0x0f) {      /* the triangle that the original leaves out */
+        if (s->cut->unk04[0] & 0x10) {
+            s->corners.v[0] = s->saved.v[s->cut->unk04[0] & 3];
+            s->corners.v[1] = 4;
+            s->corners.v[2] = 5;
+        } else {
+            s->corners.v[0] = s->saved.v[s->cut->unk04[0]];
+            s->corners.v[1] = s->saved.v[s->cut->unk04[1]];
+            s->corners.v[2] = s->saved.v[s->cut->unk04[2]];
+        }
+        s->corners.v[3] = s->corners.v[2];
+        clippedDraw();
+    }
 }
 
 /* From here on the same for triangles. */

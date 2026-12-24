@@ -151,7 +151,7 @@ void SoundPlayer::Step(short most, Object *camera, Object *camera2)
                 px = (views[0][0][0] * d.vx + views[0][0][1] * d.vy + views[0][0][2] * d.vz) >> 14;
                 y = (views[0][1][0] * d.vx + views[0][1][1] * d.vy + views[0][1][2] * d.vz) >> 14;
                 z = (views[0][2][0] * d.vx + views[0][2][1] * d.vy + views[0][2][2] * d.vz) >> 14;
-                volume = (int)sqrt(z * z + y * y + px * px);
+                volume = FTOI(sqrt(z * z + y * y + px * px));
                 if (volume > 0)
                     volume = -volume;
                 if (volume < SILENT)
@@ -165,7 +165,7 @@ void SoundPlayer::Step(short most, Object *camera, Object *camera2)
                 px = (views[1][0][0] * d.vx + views[1][0][1] * d.vy + views[1][0][2] * d.vz) >> 14;
                 y = (views[1][1][0] * d.vx + views[1][1][1] * d.vy + views[1][1][2] * d.vz) >> 14;
                 z = (views[1][2][0] * d.vx + views[1][2][1] * d.vy + views[1][2][2] * d.vz) >> 14;
-                volume2 = (int)sqrt(z * z + y * y + px * px);
+                volume2 = FTOI(sqrt(z * z + y * y + px * px));
                 if (volume2 > 0)
                     volume2 = -volume2;
                 if (volume2 < SILENT)

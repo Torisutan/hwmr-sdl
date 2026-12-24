@@ -88,14 +88,14 @@ void carsSound(void)
             rest = 1.0 - part;
             if (rest < 0.45)
                 rest = 0.45;
-            high = (int)(part * 65535.0);
-            rateHigh = (int)(part * 4000.0 + 20000.0);
-            low = (int)(rest * 65535.0);
-            rateLow = (int)(part * 15000.0 + 14000.0);
+            high = FTOI(part * 65535.0);
+            rateHigh = FTOI(part * 4000.0 + 20000.0);
+            low = FTOI(rest * 65535.0);
+            rateLow = FTOI(part * 15000.0 + 14000.0);
         } else {
             high = 65535;
             part = (revs - 100) * (1.0 / 350.0);
-            rateHigh = (int)(part * 20000.0 + 24000.0);
+            rateHigh = FTOI(part * 20000.0 + 24000.0);
             low = 30000;
             rateLow = 29000;
         }
@@ -143,8 +143,8 @@ void carsSkid(void)
             randY = portRand() % 10;
             randX = portRand() % 20;
             dustAdd((cars[i].wheelModels[2]->coord->pos.vx + cars[i].wheelModels[3]->coord->pos.vx) / 2, (cars[i].wheelModels[2]->coord->pos.vy + cars[i].wheelModels[3]->coord->pos.vy) / 2, (cars[i].wheelModels[2]->coord->pos.vz + cars[i].wheelModels[3]->coord->pos.vz) / 2,
-                (int)(3000.0 - speed * 4.0 - cars[i].slip / 4), (int)(x * 0.5 + randX - 10.0), (int)(y * 0.5 - (double)randY),
-                (int)(z * 0.5 + randZ - 10.0), 0);
+                FTOI(3000.0 - speed * 4.0 - cars[i].slip / 4), FTOI(x * 0.5 + randX - 10.0), FTOI(y * 0.5 - (double)randY),
+                FTOI(z * 0.5 + randZ - 10.0), 0);
             if (cars[i].slip > 500)
                 cars[i].skidSteps = 2;
         }
@@ -270,16 +270,16 @@ void propsStep(void)
             for (i = 0; i < carCount; i++) {
                 x = fan->coord->pos.vx - cars[i].model->coord->local.vx;
                 z = fan->coord->pos.vz - cars[i].model->coord->local.vz;
-                distance = squareRootInt((int)(x * x + z * z));
+                distance = squareRootInt(FTOI(x * x + z * z));
                 scale = 1.0 / distance;
                 x *= scale;
                 z *= scale;
                 if (distance <= 3100.0 && fan->coord->rot.m[0][2] * x + fan->coord->rot.m[2][2] * z > 3100.0) {
                     place.vx = place.vy = place.vz = 0x800;
                     factor.vx = factor.vy = factor.vz = 4096;
-                    force.dir.vx = (int)(x * -4096.0);
+                    force.dir.vx = FTOI(x * -4096.0);
                     force.dir.vy = 0;
-                    force.dir.vz = (int)(z * -4096.0);
+                    force.dir.vz = FTOI(z * -4096.0);
                     force.size = fanSpeed * 3 + 1000;
                     if (force.size > 2300)
                         force.size = 2300;
@@ -314,9 +314,9 @@ void propsStep(void)
         }
         to = trainEnd->coord;
         from = trainStart->coord;
-        px = (int)((to->pos.vx - from->pos.vx) * part) + from->pos.vx;
-        pz = (int)((to->pos.vz - from->pos.vz) * part) + from->pos.vz;
-        objectMove(train, px, (int)((to->pos.vy - from->pos.vy) * part) + from->pos.vy, pz, MOVE_LOCAL);
+        px = FTOI((to->pos.vx - from->pos.vx) * part) + from->pos.vx;
+        pz = FTOI((to->pos.vz - from->pos.vz) * part) + from->pos.vz;
+        objectMove(train, px, FTOI((to->pos.vy - from->pos.vy) * part) + from->pos.vy, pz, MOVE_LOCAL);
         for (i = 0; i < 4; i++) {
             box.x[i] = trainBox.x[i] + (px << 4);
             box.z[i] = trainBox.z[i] + (pz << 4);
@@ -366,10 +366,10 @@ void propsStep(void)
         }
         to = ballPlaces[1]->coord;
         from = ballPlaces[0]->coord;
-        px = (int)((to->pos.vx - from->pos.vx) * part) + from->pos.vx;
-        py = (int)((to->pos.vy - from->pos.vy) * part) + from->pos.vy;
-        pz = (int)((to->pos.vz - from->pos.vz) * part) + from->pos.vz;
-        wave = (int)(part * 32768.0f);
+        px = FTOI((to->pos.vx - from->pos.vx) * part) + from->pos.vx;
+        py = FTOI((to->pos.vy - from->pos.vy) * part) + from->pos.vy;
+        pz = FTOI((to->pos.vz - from->pos.vz) * part) + from->pos.vz;
+        wave = FTOI(part * 32768.0f);
         height = isin(wave) >> 4;
         objectMove(ball, px, py - height, pz, MOVE_LOCAL);
         objectMove(ballShadow, px, py + 800, pz, MOVE_LOCAL);

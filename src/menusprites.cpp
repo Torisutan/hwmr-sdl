@@ -184,7 +184,7 @@ void MenuSprites::DrawBars(short x, short kind)
             y = barsY + i * 22 + 10;
             if (bars[i] > 1.0)
                 bars[i] = 1.0;
-            hudDraw(menuCamera, texture, 97, v, (int)(bars[i] * 154 + 97), v + 17, barsX + 38, y, 1);
+            hudDraw(menuCamera, texture, 97, v, FTOI(bars[i] * 154 + 97), v + 17, barsX + 38, y, 1);
         }
         hudDraw(menuCamera, texture, 1, 61, 205, 166, barsX, barsY, 1);
     }
@@ -215,7 +215,7 @@ void MenuSprites::Mouse()
         i = itemIndex + spot;
         if (i >= menu->count)
             i -= menu->count;
-        menu->items[i]->objects[menu->items[i]->choice]->scale = abs((int)(sin(glow) * 400)) + 0x1000;
+        menu->items[i]->objects[menu->items[i]->choice]->scale = abs(FTOI(sin(glow) * 400)) + 0x1000;
     }
     if (!mouseLeft && !mouseRight)
         spot = -1;

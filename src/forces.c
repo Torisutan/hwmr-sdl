@@ -1093,7 +1093,7 @@ int carsDrive(void)
                     force.dir.vy = 0;
                     force.dir.vz = way.vz;
                 }
-                force.size = abs((int)(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * frontGrips[cars[i].kind] / 4096.0f)));
+                force.size = abs(FTOI(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * frontGrips[cars[i].kind] / 4096.0f)));
                 force.size = (force.size * share) >> 12;
                 place.vx = cars[i].wheelPoints[0]->coord->parent->local.vx + cars[i].wheelPoints[0]->coord->local.vx;
                 place.vy = cars[i].wheelPoints[0]->coord->parent->local.vy + cars[i].wheelPoints[0]->coord->local.vy;
@@ -1145,7 +1145,7 @@ int carsDrive(void)
                     force.dir.vy = 0;
                     force.dir.vz = way.vz;
                 }
-                force.size = abs((int)(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * frontGrips[cars[i].kind] / 4096.0f)));
+                force.size = abs(FTOI(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * frontGrips[cars[i].kind] / 4096.0f)));
                 force.size = (force.size * share) >> 12;
                 place.vx = cars[i].wheelPoints[1]->coord->parent->local.vx + cars[i].wheelPoints[1]->coord->local.vx;
                 place.vy = cars[i].wheelPoints[1]->coord->parent->local.vy + cars[i].wheelPoints[1]->coord->local.vy;
@@ -1203,7 +1203,7 @@ int carsDrive(void)
                     force.dir.vy = 0;
                     force.dir.vz = way.vz;
                 }
-                force.size = abs((int)(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * backGrips[cars[i].kind] / 4096.0f)));
+                force.size = abs(FTOI(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * backGrips[cars[i].kind] / 4096.0f)));
                 force.size = (force.size * share) >> 12;
                 place.vx = cars[i].wheelPoints[2]->coord->parent->local.vx + cars[i].wheelPoints[2]->coord->local.vx;
                 place.vy = cars[i].wheelPoints[2]->coord->parent->local.vy + cars[i].wheelPoints[2]->coord->local.vy;
@@ -1260,7 +1260,7 @@ int carsDrive(void)
                     force.dir.vy = 0;
                     force.dir.vz = way.vz;
                 }
-                force.size = abs((int)(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * backGrips[cars[i].kind] / 4096.0f)));
+                force.size = abs(FTOI(along * (surfaceFactors[(poly->surface & 0x3f) - 1] * backGrips[cars[i].kind] / 4096.0f)));
                 force.size = (force.size * share) >> 12;
                 place.vx = cars[i].wheelPoints[3]->coord->parent->local.vx + cars[i].wheelPoints[3]->coord->local.vx;
                 place.vy = cars[i].wheelPoints[3]->coord->parent->local.vy + cars[i].wheelPoints[3]->coord->local.vy;
@@ -1361,7 +1361,7 @@ int motorPush(Car *car, int share, Vec3 *speed, u_char surface)
             rest = 1.0 - car->speed / topSpeeds[car->kind];
             if (rest < 0.5)
                 rest = 0.5;
-            force.size = extraPushes[car->kind] * rest;
+            force.size = FTOI(extraPushes[car->kind] * rest);
         } else {
             force.size = extraPushes[car->kind] >> 1;
         }
