@@ -148,6 +148,7 @@ void sceneRender(Scene *s, Object *camera)
         drawLods();
         drawLodsEnd();
     }
+    AddLatePrims();
     if (unk477126) {
         SCRATCH->table112 = table112;
         drawClippedBegin();

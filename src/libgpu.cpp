@@ -98,6 +98,34 @@ void PrimCorners(void *p, int size, const short *v0, const short *v1, const shor
         *copy = *to;
 }
 
+#define LATE_MAX 1800       /* as many as the original can cut */
+static struct {
+    u_long *ot;
+    P_TAG *prim;
+} latePrims[2][LATE_MAX];
+static int lateCounts[2];
+
+void AddPrimLate(u_long *ot, P_TAG *p, int late, int quad)
+{
+    if (!late || lateCounts[quad] == LATE_MAX) {
+        AddPrim(ot, p);
+        return;
+    }
+    latePrims[quad][lateCounts[quad]].ot = ot;
+    latePrims[quad][lateCounts[quad]++].prim = p;
+}
+
+void AddLatePrims(void)
+{
+    int quad, i;
+
+    for (quad = 1; quad >= 0; quad--) {
+        for (i = 0; i < lateCounts[quad]; i++)
+            AddPrim(latePrims[quad][i].ot, latePrims[quad][i].prim);
+        lateCounts[quad] = 0;
+    }
+}
+
 // FUNCTION: HOTWHEELS 0x0041c100
 void DrawSyncCallback(void (*func)(void))
 {

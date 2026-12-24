@@ -30,6 +30,18 @@ u_char lightLevel;
 // GLOBAL: HOTWHEELS 0x004770a8
 Object *sceneCamera;
 
+/* For sceneVisible: the real slopes of the edges of the picture for one unit of slopeX and slopeY, which are larger behind gates and mirrors,
+   where less is seen. */
+static double exactSlopeX, exactSlopeY;
+
+/* Depth for one unit to the side at the edge of the picture that is farther from the middle. */
+static double edgeSlope(int scale, int before, int behind)
+{
+    int most = before > behind ? before : behind;
+
+    return (double)viewH * scale / 4096 / (most > 1 ? most : 1);
+}
+
 /* Fill the scene with all that a camera sees. */
 // FUNCTION: HOTWHEELS 0x0043e310
 int sceneBuild(Object *camera)
@@ -81,6 +93,8 @@ int sceneBuild(Object *camera)
     if (screenMode->w * 3 > screenMode->h * 4)      /* wider than the original: more is seen at the sides */
         viewTop->slopeX = viewTop->slopeX * (screenMode->h * 4 / 3) / screenMode->w;
     viewTop->slopeY = (CAMERA(sceneCamera)->unk04 * 2500) >> 12;
+    exactSlopeX = edgeSlope(CAMERA(camera)->unk08, gteOFX - CAMERA(camera)->x0, CAMERA(camera)->x1 + 1 - gteOFX) / viewTop->slopeX;
+    exactSlopeY = edgeSlope(CAMERA(camera)->unk0a, gteOFY - CAMERA(camera)->y0, CAMERA(camera)->y1 + 1 - gteOFY) / viewTop->slopeY;
     lightLevel = 0xff;
     viewTop->level = 0;
     viewTop->kind = 0;
@@ -372,8 +386,9 @@ int sceneVisible(int x, int y, int z, int radius, ViewLevel *level)
     }
     viewDepth = vz;
     if (fixBugs || exactView || screenMode->w * 3 > screenMode->h * 4) {
-        /* The test below takes too little of the radius at the sides, more so in a wide picture: things vanished that were still seen. */
-        double x = level->slopeX / 4096.0, y = level->slopeY / 4096.0;
+        /* The test below takes slopes for a view that is smaller than the real one, and too little of the radius at the sides. It makes up for
+           that with a radius larger than that of the object, but not always enough: things vanished that were still seen. */
+        double x = level->slopeX * exactSlopeX, y = level->slopeY * exactSlopeY;
 
         return vz + radius >= 0 && vz - radius <= viewFar && abs(vx) * x - radius * sqrt(1 + x * x) <= abs(vz)
             && abs(vy) * y - radius * sqrt(1 + y * y) <= abs(vz);

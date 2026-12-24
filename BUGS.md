@@ -62,7 +62,8 @@ says that it does not have one.
 
 - `drawList0` and `drawList1` find out from the area on the screen which way a face looks, also when a corner is behind the camera. Such a
   corner lands mirrored on the screen, and faces at the lower edge of the picture disappear. Repaired by `fixes` and `perspective`.
-- `sceneVisible` `0x0043f0b0` takes too little of the radius at the sides of the view, so that things vanish that are still seen a little.
+- `sceneVisible` `0x0043f0b0` takes slopes for a view that is smaller than the real one, and too little of the radius at the sides. It makes up for
+  that with a radius that is larger than the object (more so in larger pictures), but not always enough: things vanish that are still seen a little.
   Repaired by `fixes` and `perspective`, and in wide pictures.
 - `drawList1` `0x00408e20` skips a quad when its first three corners are too near and never tests the fourth, although it has
   just stored that depth. `drawList0` tests all four. A quad with only its last corner in view disappears.

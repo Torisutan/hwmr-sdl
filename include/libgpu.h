@@ -203,6 +203,11 @@ extern int exactView;                   /* they are used */
    corners 0 and 2, and so does this. size: also for the reflection that many bytes behind, unless it is 0. */
 void PrimCorners(void *p, int size, const short *v0, const short *v1, const short *v2, const short *v3);
 ExactCorners *PrimCornersOf(void *p);
+/* Of the primitives at the same depth the one added last is drawn first. The original adds large faces near the camera after everything else,
+   when it has cut them (drawClipped), so that a car is drawn above the ground it stands on. With exact corners they need no cutting, but have
+   to wait until then too. */
+void AddPrimLate(u_long *ot, P_TAG *p, int late, int quad);
+void AddLatePrims(void);
 
 typedef struct {
     u_long tag;

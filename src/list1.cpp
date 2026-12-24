@@ -77,6 +77,7 @@ typedef struct {
     SVECTOR delta;               /* 1d8 */
     int j;                       /* 1e0 */
     int behind;                  /* of the port: a corner is behind the camera */
+    int late;                    /* of the port: see AddPrimLate */
 } List1Scratch;
 static_assert(sizeof(List1Scratch) <= SCRATCH_SIZE, "the scratchpad is too small");
 
@@ -347,6 +348,7 @@ void drawList1(void)
                         s->depth = (s->depth << 12) / s->mesh.scale;
                     if (s->twoSided)
                         s->nclip = -abs(s->nclip);
+                    s->late = exactView && ((s->flag || s->nclip < -4080) && s->kind.head.flags2 & 0xc0 || s->flag & FLAG_BEHIND);
                     if (!(exactView && s->kind.head.type & 2) && ((s->flag || s->nclip < -4080) && (s->kind.head.flags2 & 0xc0)
                         || fixBugs && s->flag & FLAG_BEHIND && s->kind.head.type & 2)) {
                         if (s->kind.head.type & 2) {
@@ -449,12 +451,12 @@ void drawList1(void)
                             TEXTURED(s->src)->uv0 = s->reflection->uv[0];
                             TEXTURED(s->src)->len = s->len;
                             setcode(s->src, s->reflectionCode);
-                            AddPrim(s->ot + s->depth, (P_TAG *)s->src);
-                            AddPrim(s->ot + s->depth, (P_TAG *)s->prim);
+                            AddPrimLate(s->ot + s->depth, (P_TAG *)s->src, s->late, s->quad != 0);
+                            AddPrimLate(s->ot + s->depth, (P_TAG *)s->prim, s->late, s->quad != 0);
                             s->prim += s->primSize * 2;
                             continue;
                         } else {
-                            AddPrim(s->ot + s->depth, (P_TAG *)s->prim);
+                            AddPrimLate(s->ot + s->depth, (P_TAG *)s->prim, s->late, s->quad != 0);
                             s->prim += s->primSize;
                         }
                     }
@@ -543,6 +545,7 @@ void drawList1Facing(void)
         else if (s->depth > 1022)
             s->depth = 1022;
         s->nclip = -abs(s->nclip);
+        s->late = exactView && (s->flag || s->nclip < -4080) && s->kind.head.flags2 & 0xc0;
         if (!exactView && (s->flag || s->nclip < -4080) && (s->kind.head.flags2 & 0xc0)) {
             s->corners[0].info = s->u.texture->tpage | s->abr;
             s->corners[1].info = s->u.texture->clut;
@@ -592,7 +595,7 @@ void drawList1Facing(void)
             TEXTURED(s->prim)->rgb3 = s->corners[3].color;
             TEXTURED(s->prim)->len = s->len;
             setcode(s->prim, s->kind.prim.code);
-            AddPrim(s->ot + s->depth, (P_TAG *)s->prim);
+            AddPrimLate(s->ot + s->depth, (P_TAG *)s->prim, s->late, 1);
             s->prim += s->primSize;
         }
     }
