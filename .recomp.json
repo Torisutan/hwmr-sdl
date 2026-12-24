@@ -1,0 +1,21 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Hot Wheels Micro Racers",
+  "wikidata": "Q28126680",
+  "system": "PC (Windows)",
+  "type": "port",
+  "original": { "sha1": "fde8ccf6299e73d524ae7ab0d7c05536d2a703ad" },
+  "project": "Hot Wheels Micro Racers SDL",
+  "status": "released",
+  "targets": ["Windows", "Linux", "macOS", "Steam Deck"],
+  "toolchain": "SDL3",
+  "approach": "Native SDL3 port of the decompiled C and C++ source.",
+  "maintainers": [{ "name": "Torisutan", "link": "https://github.com/Torisutan" }],
+  "links": [
+    { "label": "Decompilation", "url": "https://github.com/Torisutan/HWMR-decomp" },
+    { "label": "Releases", "url": "https://github.com/Torisutan/hwmr-sdl/releases" }
+  ],
+  "launchers": [{ "path": "recomplauncher.json", "in": "repo", "format": "RecompLauncher" }],
+  "help": ["Testing on a real Mac", "Testing with different gamepads", "Testing the import from a real CD drive"],
+  "notes": "Plays and looks like the original by default. Widescreen, high resolutions, higher frame rates, custom textures and bug fixes are optional. You need your own copy of the game. The SHA-1 is that of HotWheels.exe in the version the port is based on. The port only reads the DATA folder."
+}
