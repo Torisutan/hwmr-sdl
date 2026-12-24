@@ -5,6 +5,7 @@
 #include <string>
 #include "dd.h"
 #include "options.h"
+#include "replace.h"
 extern "C" {
 #include "car.h"
 #include "object.h"
@@ -43,6 +44,7 @@ static const Row rows[] = {
     {"view-distance", "View distance", "Full shows scenery the original leaves black.", "normal", {{"Original", "normal"}, {"Full", "full"}}},
     {"smooth", "Smooth motion", "More than 40 fps. Needs 3D hardware.", "0", NO_YES},
     {"perspective", "Perspective fix", "Textures don't warp. Needs 3D hardware. From the next race.", "0", NO_YES},
+    {"textures", "Custom textures", "Your own PNG files. Needs 3D hardware. From the next race.", "1", NO_YES},
     {"scale", "Resolution", "Needs 3D hardware. From the next race.", "0",
      {{"Match screen", "0"}, {"1x", "1"}, {"2x", "2"}, {"3x", "3"}, {"4x", "4"}}},
     {"antialias", "Anti-aliasing", "Smooths jagged edges. Needs 3D hardware.", "0", {{"Off", "0"}, {"2x", "2"}, {"4x", "4"}}},
@@ -53,12 +55,14 @@ static const Row rows[] = {
     {"music-volume", "Music volume", "", "100", {}},
     {"rumble", "Rumble", "When you hit something, land or blow up.", "0", NO_YES},
     {"fixes", "Bug fixes", "For bugs in the original game. From the next race.", "0", NO_YES},
+    {NULL, "Export textures", "Saves the original textures as PNG files, to edit them.", NULL, {}},
     {NULL, "Controls ...", "Keys, gamepad buttons, steering.", NULL, {}},
     {NULL, "Defaults", "Resets everything except display and 3D hardware.", NULL, {}},
     {NULL, "Close", "", NULL, {}}
 };
 
 #define ROWS ((int)SDL_arraysize(rows))
+#define ROW_EXPORT (ROWS - 4)
 #define ROW_CONTROLS (ROWS - 3)
 #define ROW_DEFAULTS (ROWS - 2)
 #define ROW_CLOSE (ROWS - 1)
@@ -69,7 +73,7 @@ static const Row rows[] = {
 #define TOP 24
 #define BOTTOM 446
 #define FIRST_ROW 64
-#define ROW_H 20
+#define ROW_H 18
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
@@ -103,6 +107,7 @@ static int gridRow, gridColumn;
 static bool capturing;
 static std::set<std::string> controlsChanged;
 static bool saveFailed;
+static std::string exportText, exportFolder;    /* what became of it */
 static u_char realKeys[256];
 static int realLeft, realRight;
 static bool hidden;             /* the keys, from the game */
@@ -190,6 +195,11 @@ static void rowPress(int r)
     } else if (r == ROW_CONTROLS) {
         gridOpen = true;
         gridRow = 0;
+        menuSound(0);
+    } else if (r == ROW_EXPORT) {
+        int count = texturesExport(&exportFolder);
+
+        exportText = count < 0 ? "Could not write to this folder:" : std::to_string(count) + " files are now in this folder:";
         menuSound(0);
     } else if (r == ROW_DEFAULTS) {
         for (i = 0; i < ROWS; i++)
@@ -612,12 +622,20 @@ void pageDraw(SDL_Renderer *renderer)
         value = "< " + value + " >";
         text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 5, value.c_str());
     }
-    help = saveFailed ? "Could not write hwmr.ini." :
+    if (row != ROW_EXPORT)
+        exportText.clear();
+    help = !exportText.empty() ? exportText.c_str() : saveFailed ? "Could not write hwmr.ini." :
            rows[row].name && optionFixed(rows[row].name) ? "* Set on the command line, so it comes back next time." : rows[row].help;
     SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
     SDL_SetRenderScale(renderer, 1, 1);
-    SDL_RenderDebugText(renderer, LEFT + 14, FIRST_ROW + ROWS * ROW_H + 14, help);
+    SDL_RenderDebugText(renderer, LEFT + 14, FIRST_ROW + ROWS * ROW_H + 5, help);
     SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
+    if (!exportText.empty()) {
+        size_t most = (RIGHT - LEFT - 28) / SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;
+
+        small(renderer, LEFT + 14, BOTTOM - 18, exportFolder.size() <= most ? exportFolder : ".." + exportFolder.substr(exportFolder.size() - most + 2));
+        return;
+    }
     small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: select, change   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": next   " +
           gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": close" : "Arrows: select, change   Enter: next   Esc: close");
 }

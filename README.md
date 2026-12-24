@@ -14,6 +14,7 @@ By default it plays and looks like the original. These are all optional:
 - widescreen and ultrawide (16:10, 16:9, 21:9 or whatever your window is)
 - rendering at your screen's resolution, with anti-aliasing
 - full view distance. The original cuts off far away scenery, so parts of the office are just black
+- custom textures from PNG files, any size up to 16x the original
 - higher frame rates. The original is locked to 40 fps; the physics still run at 40, so the driving is the same
 - perspective-correct textures, so the ground no longer warps near the camera
 - gamepad support, including menus and rumble
@@ -98,10 +99,28 @@ These need the hardware renderer:
 | `antialias` | 2 or 4. Renders at 2 or 4 times the size in each direction and scales down. Drops to 2 if 4 would take too much memory, which it does at 4K |
 | `perspective` | perspective-correct textures. Also closes the gaps between polygons and near the camera |
 | `smooth` | draw as many frames as your screen can show |
+| `textures` | 0 turns custom textures off, see below |
 
 Keys are named by their position on a US keyboard, for example `key1-gas=W` or `key1-push=Right Shift`. Plain `Shift`, `Ctrl` or `Alt` means either one.
 Leave it empty for no key. Buttons are `A`, `B`, `X`, `Y`, `LB`, `RT` and so on, and you can give more than one: `pad-gas=A|RT`. Controllers that SDL
 doesn't recognise use `Button 1`, `Button 2`, ...
+
+### Custom textures
+
+1. Press F1 in the menu and pick "Export textures", or run `hwmr --export-textures`. This saves the original textures to `textures-original`, in the
+   same folder as `hwmr.ini`.
+2. Copy the ones you want to change to `textures` (next to it) and edit them. They can be larger than the original, e.g. 1024x1024 instead of 256x256.
+   Going to 4096x4096 makes loading slow and needs several GB of video memory if you do it for everything.
+3. Start a race. Changes show up from the next race, you don't have to restart.
+
+The 8 characters at the end of the name, like `1a2b3c4d`, tell the game which texture it is, so keep those. The rest of the name doesn't matter
+(`desk-1a2b3c4d_4x.png` works), and you can sort the files into subfolders.
+
+- This only works with the hardware renderer.
+- The cars have separate textures for each world, because the original uses different colours there. `slumber` is the playroom and `wave` the beach.
+- Transparent parts are kept if your program saves the PNG without transparency.
+- Menus and loading screens can't be changed yet.
+- If a texture doesn't show up, look in `logs/hwmr.log`.
 
 ### Bug fixes
 
@@ -123,6 +142,8 @@ You need CMake 3.16 or newer, a C/C++ compiler (GCC, Clang or MSVC) and SDL3. li
     cmake -S . -B build
     cmake --build build
 
+Custom textures need SDL 3.4 or newer.
+
 No SDL3 installed? Add `-DHWMR_FETCH_SDL=ON` and CMake downloads and builds it. For a 32-bit build on 64-bit Linux use
 `-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`, and `-DHWMR_SANITIZE=ON` turns on the sanitizers.
 
@@ -142,8 +163,8 @@ per frame.
 ## Source
 
 Most of the code is the decompilation, with the same function and file names. `port.cpp`, `page.cpp`, `controls.cpp`, `smooth.cpp`, `ddraw.cpp`,
-`d3d.cpp`, `input.cpp`, `mixer.cpp`, `cd.cpp` and `music.cpp` are new or rewritten for SDL, `span.c` replaces the original's assembler, and `state.c`
-is for the tests.
+`d3d.cpp`, `input.cpp`, `mixer.cpp`, `cd.cpp`, `music.cpp` and `replace.cpp` are new or rewritten for SDL, `span.c` replaces the original's
+assembler, and `state.c` is for the tests.
 
 A few things that will bite you if you change it:
 

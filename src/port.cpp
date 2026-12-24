@@ -94,6 +94,10 @@ bool optionSet(const char *name, const char *value)
         debugLog = readBool(value);
     else if (!strcmp(name, "fixes"))
         fixBugs = readBool(value);
+    else if (!strcmp(name, "textures"))
+        options.textures = readBool(value);
+    else if (!strcmp(name, "export-textures"))
+        options.exportTextures = readBool(value);
     else if (!strcmp(name, "view-distance"))
         viewAll = !SDL_strcasecmp(text, "full");
     else if (!strcmp(name, "headless"))
@@ -158,6 +162,8 @@ std::string optionGet(const char *name)
         return std::to_string(options.stickSteering);
     if (!strcmp(name, "mouse-steering"))
         return std::to_string(options.mouseSteering);
+    if (!strcmp(name, "textures"))
+        return options.textures ? "1" : "0";
     if (!strcmp(name, "view-distance"))
         return viewAll ? "full" : "normal";
     if (!strcmp(name, "fixes"))
@@ -285,6 +291,7 @@ void optionsRead(int argc, char **argv)
     const char *data = SDL_getenv("RECOMPLAUNCHER_DATA");
 
     options.scaleMode = SDL_SCALEMODE_LINEAR;
+    options.textures = true;
     options.soundVolume = 100;
     options.musicVolume = 100;
     options.rumbleStrength = 100;

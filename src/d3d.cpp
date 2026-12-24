@@ -4,6 +4,7 @@
 #include "dd.h"
 #include "libgpu.h"
 #include "options.h"
+#include "replace.h"
 
 extern "C" void logPrint(char *title, char *text);
 
@@ -309,9 +310,19 @@ static int CutPlane(Corner *to, const Corner *from, int count, float px, float p
     return n;
 }
 
-/* Draw a triangle, cut off at the camera and a little outside of the view. Solid ones are a pixel larger, so that no gaps are seen between them. */
-void D3d::DrawExact(SDL_Texture *texture, const ExactCorners *exact, const SDL_Vertex *v, int a, int b, int c, bool solid)
+/* How many texels of the original a pixel of the picture covers in a triangle, in each direction. */
+float D3d::Texels(const SDL_FPoint *p, float u0, float v0, float u1, float v1, float u2, float v2)
 {
+    float shown = SDL_fabsf((p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[2].x - p[0].x) * (p[1].y - p[0].y));
+    float area = SDL_fabsf((u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0)) * PAGE_SIZE;
+
+    return SDL_sqrtf(area / SDL_max(shown, 0.01f)) * owner->height / (shownH * samples);
+}
+
+/* Draw a triangle, cut off at the camera and a little outside of the view. Solid ones are a pixel larger, so that no gaps are seen between them. */
+void D3d::DrawExact(D3dTexture *tex, const ExactCorners *exact, const SDL_Vertex *v, int a, int b, int c, bool solid, SDL_BlendMode blend)
+{
+    SDL_Texture *texture = tex->texture;
     const float border = 4;
     int numbers[3] = {a, b, c};
     Corner one[10], two[10];
@@ -343,6 +354,13 @@ void D3d::DrawExact(SDL_Texture *texture, const ExactCorners *exact, const SDL_V
         }
         if (solid)
             Grow(p, overlap);
+        if (tex->levelCount) {
+            float least = SDL_min(corner[0]->z, SDL_min(corner[1]->z, corner[2]->z)), most = SDL_max(corner[0]->z, SDL_max(corner[1]->z, corner[2]->z));
+
+            /* as sharp as its closest part needs */
+            texture = tex->Level(Texels(p, corner[0]->u, corner[0]->v, corner[1]->u, corner[1]->v, corner[2]->u, corner[2]->v) * least / most);
+            SDL_SetTextureBlendMode(texture, blend);
+        }
         for (cuts = 1; cuts < MAX_CUTS && error > 0.1f * cuts * cuts; cuts *= 2)
             ;
         DrawCut(owner->renderer, texture, corner[0], corner[1], corner[2], p, cuts);
@@ -360,6 +378,8 @@ void D3d::DrawPrim(void *prim)
     u_char code = ((P_TAG *)prim)->code;
     u_short tpage;
     D3dTexture *tex;
+    SDL_Texture *texture;
+    SDL_BlendMode blend;
     ExactCorners *exact = PrimCornersOf(prim);
     int i;
 
@@ -451,13 +471,21 @@ void D3d::DrawPrim(void *prim)
         v[i].tex_coord.x = s[i] * (1.0f / 255);
         v[i].tex_coord.y = t[i] * (1.0f / 255);
     }
-    SDL_SetTextureBlendMode(tex->texture, blendModes[code & 2 ? (tpage >> 5) & 3 : BLEND_NONE]);
+    blend = blendModes[code & 2 ? (tpage >> 5) & 3 : BLEND_NONE];
+    SDL_SetTextureBlendMode(tex->texture, blend);
     if (exact) {
         for (i = 0; i < (count == 3 ? 3 : 6); i += 3)
-            DrawExact(tex->texture, exact, v, corners[i], corners[i + 1], corners[i + 2], !(code & 2));
+            DrawExact(tex, exact, v, corners[i], corners[i + 1], corners[i + 2], !(code & 2), blend);
         return;
     }
-    SDL_RenderGeometry(owner->renderer, tex->texture, v, count, corners, count == 3 ? 3 : 6);
+    texture = tex->texture;
+    if (tex->levelCount) {
+        SDL_FPoint p[3] = {v[0].position, v[1].position, v[2].position};
+
+        texture = tex->Level(Texels(p, v[0].tex_coord.x, v[0].tex_coord.y, v[1].tex_coord.x, v[1].tex_coord.y, v[2].tex_coord.x, v[2].tex_coord.y));
+        SDL_SetTextureBlendMode(texture, blend);
+    }
+    SDL_RenderGeometry(owner->renderer, texture, v, count, corners, count == 3 ? 3 : 6);
 }
 
 /* Copy a texture page to the hardware. Green is see-through if that is wanted, otherwise black is. */
@@ -465,17 +493,12 @@ D3dTexture::D3dTexture(DDraw *owner, Texture *tex, Color *colors, bool transpare
 {
     uint32_t table[256];
     uint32_t *data;
+    uint32_t *large;
     int i;
 
-    for (i = 0; i < 256; i++) {
-        u_char r = colors[i].r, g = colors[i].g, b = colors[i].b;
-
-        if (transparent ? r < 0x20 && g > 0xfa && b < 0x20 : !r && !g && !b)
-            table[i] = 0;
-        else
-            table[i] = 0xff000000 | r << 16 | g << 8 | b;
-    }
+    colorTable(colors, transparent, table);
     ready = false;
+    levelCount = 0;
     texture = SDL_CreateTexture(owner->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, 256, 256);
     data = (uint32_t *)malloc(PAGE_SIZE * sizeof(uint32_t));
     if (texture && data) {
@@ -483,12 +506,65 @@ D3dTexture::D3dTexture(DDraw *owner, Texture *tex, Color *colors, bool transpare
             data[i] = table[tex->pixels[i]];
         ready = SDL_UpdateTexture(texture, NULL, data, 256 * sizeof(uint32_t));
         SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
+        i = (int)SDL_GetNumberProperty(SDL_GetRendererProperties(owner->renderer), SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, 2048);
+        i = replacePage(tex->id, data, i, &large);
+        if (i) {
+            Levels(owner->renderer, large, i);
+            free(large);
+        }
     }
     free(data);
 }
 
+/* Make textures from a page that is "times" larger, each half as large as the one before. SDL has no mipmaps. */
+void D3dTexture::Levels(SDL_Renderer *renderer, uint32_t *data, int times)
+{
+    SDL_Texture *made;
+    int x, y, i, size;
+
+    for (;; times /= 2) {
+        size = 256 * times;
+        made = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, size, size);
+        if (made && SDL_UpdateTexture(made, NULL, data, size * sizeof(uint32_t))) {
+            SDL_SetTextureScaleMode(made, SDL_SCALEMODE_LINEAR);
+            levels[levelCount++] = made;
+        } else {                /* no memory: go on with a smaller one */
+            logPrint("Texture", (char *)SDL_GetError());
+            SDL_DestroyTexture(made);
+            for (i = 0; i < levelCount; i++)
+                SDL_DestroyTexture(levels[i]);
+            levelCount = 0;
+        }
+        if (times == 1)
+            break;
+        for (y = 0; y < size / 2; y++) {
+            const uint32_t *a = data + 2 * y * size, *b = a + size;
+
+            for (x = 0; x < size; x += 2) {
+                uint32_t mix = 0;
+
+                for (i = 0; i < 32; i += 8)
+                    mix |= ((a[x] >> i & 255) + (a[x + 1] >> i & 255) + (b[x] >> i & 255) + (b[x + 1] >> i & 255) + 2) >> 2 << i;
+                data[y * (size / 2) + x / 2] = mix;
+            }
+        }
+    }
+}
+
+SDL_Texture *D3dTexture::Level(float texels)
+{
+    float covered = texels * (1 << (levelCount - 1));
+    int i;
+
+    for (i = 0; i < levelCount - 1 && covered > 1.5f; i++)
+        covered /= 2;
+    return levels[i];
+}
+
 D3dTexture::~D3dTexture()
 {
+    for (int i = 0; i < levelCount; i++)
+        SDL_DestroyTexture(levels[i]);
     if (texture)
         SDL_DestroyTexture(texture);
 }

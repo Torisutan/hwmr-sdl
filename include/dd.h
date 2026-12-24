@@ -14,9 +14,13 @@ class D3dTexture {
 public:
     D3dTexture(DDraw *owner, Texture *tex, Color *palette, bool transparent);
     ~D3dTexture();
+    void Levels(SDL_Renderer *renderer, uint32_t *data, int times);
+    SDL_Texture *Level(float texels);       /* the one to use if a pixel covers so many texels of the original */
 
     bool ready;
     SDL_Texture *texture;
+    SDL_Texture *levels[5];         /* with textures of the user: the page in several sizes, the largest first */
+    int levelCount;                 /* 0 = only the original */
 };
 
 /* The hardware renderer, for the settings where the original used Direct3D. */
@@ -36,7 +40,8 @@ public:
     D3dTexture *GetTexture(int id);
     bool FreeTexture(int id);
     void DrawPrim(void *p);
-    void DrawExact(SDL_Texture *texture, const ExactCorners *exact, const SDL_Vertex *v, int a, int b, int c, bool solid);
+    void DrawExact(D3dTexture *tex, const ExactCorners *exact, const SDL_Vertex *v, int a, int b, int c, bool solid, SDL_BlendMode blend);
+    float Texels(const SDL_FPoint *p, float u0, float v0, float u1, float v1, float u2, float v2);
 
     DDraw *owner;
     SDL_Texture *target;

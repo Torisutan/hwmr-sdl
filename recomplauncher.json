@@ -75,6 +75,15 @@
       "defaults": { "view-distance": "normal" }
     },
     {
+      "id": "textures", "label": "Custom Textures", "group": "Picture",
+      "help": "Uses the PNG files in the textures folder. Needs 3D hardware.",
+      "choices": [
+        { "label": "Off", "set": { "textures": "0" } },
+        { "label": "On", "set": { "textures": "1" } }
+      ],
+      "defaults": { "textures": "1" }
+    },
+    {
       "id": "smooth", "label": "Smooth Motion", "group": "Picture",
       "help": "More than the original's 40 fps in races. The physics don't change. Needs the hardware renderer.",
       "choices": [
@@ -237,8 +246,12 @@
   "saves": ["{data}/data/menu", "{data}/hwmr.ini"],
   "folders": {
     "logs": [{ "path": "{data}/logs" }],
-    "pictures": [{ "path": "{data}/pictures" }]
+    "pictures": [{ "path": "{data}/pictures" }],
+    "mods": [{ "path": "{data}/textures" }]
   },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "help": "Custom textures go here, see the README.", "open": "mods" }
+  ],
   "exit_codes": {
     "20": "The folder DATA was not found in your copy of the game. Choose the folder of the installed game on the game's page: the one with HotWheels.exe and DATA in it."
   },

@@ -3,6 +3,7 @@
 #include <SDL3/SDL_main.h>
 #include <time.h>
 #include "options.h"
+#include "replace.h"
 #include "dd.h"
 #include "sound.h"
 extern "C" {
@@ -176,6 +177,17 @@ int main(int argc, char **argv)
     if (!SDL_Init(options.headless ? 0 : SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD))
         portFatal("Hot Wheels Micro Racers", SDL_GetError());
     portStart();
+    if (options.exportTextures) {
+        std::string folder;
+        int count = texturesExport(&folder);
+
+        if (count < 0)
+            portFatal("Hot Wheels Micro Racers", ("Could not write the textures to\n" + folder).c_str());
+        printf("%d textures in %s\n", count, folder.c_str());
+        portStop();
+        SDL_Quit();
+        return 0;
+    }
     initHotWheels();
     mainLoop();
     exitHotWheels();

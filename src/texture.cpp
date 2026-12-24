@@ -5,6 +5,7 @@
 #include "drawtri.h"
 #include "options.h"
 #include "render.h"
+#include "replace.h"
 #include "settings.h"
 #include "smooth.h"
 #include "texture.h"
@@ -253,8 +254,10 @@ Texture *textureLoad(Texture *tex, int unused, u_char *pixels, Color *palette)
             if (dd.palette[i].r == 0 && dd.palette[i].g == 0 && dd.palette[i].b == 0)
                 dd.blackIndex = i;
     }
-    if (dd.hardware && dd.d3d)
+    if (dd.hardware && dd.d3d) {
+        replaceAdd(tex->id, tex->pixels, palette, false, 0, 0, 256, 256);
         dd.d3d->SetTexture(tex->id, new D3dTexture(&dd, tex, palette, 0));
+    }
     return tex;
 }
 
@@ -310,8 +313,10 @@ Texture *textureLoadTga(Texture *tex, TgaHeader *tga, int unused, int x, int y)
             if (dd.palette[i].r == 0 && dd.palette[i].g == 0 && dd.palette[i].b == 0)
                 dd.blackIndex = i;
     }
-    if (dd.hardware && dd.d3d)
+    if (dd.hardware && dd.d3d) {
+        replaceAdd(tex->id, tex->pixels, palette, true, x, y, w, h);
         dd.d3d->SetTexture(tex->id, new D3dTexture(&dd, tex, palette, 1));
+    }
     return tex;
 }
 
@@ -555,6 +560,7 @@ int textureFree(Texture *tex)
     if (i == MAX_TEXTURES)
         return 0;
     textures[i] = 0;
+    replaceNewPage(i);
     if (!tex->next)
         lastTexture = tex->prev;
     else {
