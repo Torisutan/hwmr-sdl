@@ -96,7 +96,7 @@ bool CdPlayer::Play(short number)
     }
     paused = false;
     trackClose();
-    if (!options.headless && options.musicVolume > 0) {
+    if (!options.headless) {
         std::string path = trackPath(track + 1);
         MusicFile *file = path.empty() ? NULL : musicOpen(path.c_str());
 

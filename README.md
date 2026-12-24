@@ -58,6 +58,9 @@ Options stand on the command line as `--name=value`, or as `name=value` in `hwmr
 
 The hardware renderer is chosen in the menu of the game, as "Direct3D" was.
 
+Most of them can be changed in the game too: F1, or the Back button of a gamepad, opens a page with them over the menu, not during a race. It writes to
+`hwmr.ini`. What stands on the command line is marked with `*`, because it counts again at the next start.
+
 ### Music
 
 The original played the audio tracks of its CD. Copy them from the disc as `track02` to `track05` (`.wav` or `.ogg`) into `music` beside `DATA`
@@ -68,7 +71,7 @@ or in the user's folder. An `.iso` file does not contain them. Without them the 
 With one player the first gamepad works beside the keyboard; for two, choose the devices in the menu. Left stick or cross: steer. South or right
 trigger: gas. West or left trigger: brake. East or right shoulder: extra push. North or left shoulder: camera. Start: leave the race.
 
-In the menu: cross or left stick to choose, south to confirm, east to go back.
+In the menu: cross or left stick to choose, south to confirm, east to go back, Back button for more options.
 
 ### Repairs
 

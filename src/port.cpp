@@ -1,6 +1,7 @@
 /* The options, files, clock and random numbers of the port, and the scripts for tests. */
 #include <SDL3/SDL.h>
 #include <string>
+#include <set>
 #include <vector>
 #include "options.h"
 #include "dd.h"
@@ -29,7 +30,7 @@ static bool windowAuto(void)
 }
 
 /* Returns false if there is no such option. */
-static bool optionSet(const char *name, const char *value)
+bool optionSet(const char *name, const char *value)
 {
     const char *text = value ? value : "";
 
@@ -99,6 +100,111 @@ static bool optionSet(const char *name, const char *value)
     return true;
 }
 
+/* In the words that optionSet reads. */
+std::string optionGet(const char *name)
+{
+    char text[40];
+
+    if (!strcmp(name, "window"))
+        return options.window ? "1" : "0";
+    if (!strcmp(name, "aspect")) {
+        static const char *const known[] = {"16:10", "16:9", "21:9"};
+
+        if (options.aspect == ASPECT_ORIGINAL)
+            return "4:3";
+        if (options.aspect == ASPECT_SCREEN)
+            return "auto";
+        for (const char *shape : known) {
+            float w, h;
+
+            if (sscanf(shape, "%f:%f", &w, &h) == 2 && SDL_fabsf(options.aspect - w / h) < 0.001f)
+                return shape;
+        }
+        SDL_snprintf(text, sizeof(text), "%g:1", options.aspect);
+        return text;
+    }
+    if (!strcmp(name, "filter"))
+        return options.scaleMode == SDL_SCALEMODE_NEAREST ? "nearest" : options.scaleMode == SDL_SCALEMODE_LINEAR ? "linear" : "sharp";
+    if (!strcmp(name, "smooth"))
+        return options.smooth ? "1" : "0";
+    if (!strcmp(name, "perspective"))
+        return options.perspective ? "1" : "0";
+    if (!strcmp(name, "vsync"))
+        return options.vsync ? "1" : "0";
+    if (!strcmp(name, "rumble"))
+        return options.rumble ? "1" : "0";
+    if (!strcmp(name, "fixes"))
+        return fixBugs ? "1" : "0";
+    if (!strcmp(name, "scale"))
+        return std::to_string(options.scale);
+    if (!strcmp(name, "sound-volume"))
+        return std::to_string(options.soundVolume);
+    if (!strcmp(name, "music-volume"))
+        return std::to_string(options.musicVolume);
+    return "";
+}
+
+static std::set<std::string> commandNames;
+
+bool optionFixed(const char *name)
+{
+    return commandNames.count(name) != 0;
+}
+
+/* The name in a line of hwmr.ini; empty if it is a remark. */
+static std::string iniName(const std::string &line)
+{
+    const char *space = " \t\r\n";
+    size_t from = line.find_first_not_of(space), at = line.find('=');
+
+    if (from == std::string::npos || line[from] == '#' || at == std::string::npos || at <= from)
+        return "";
+    return line.substr(from, line.find_last_not_of(space, at - 1) + 1 - from);
+}
+
+bool optionSave(const char *name, const char *value)
+{
+    char *path = portPath("hwmr.ini", 0);
+    std::string all, line, fresh = std::string(name) + "=" + value + "\n";
+    FILE *file;
+    bool found = false, ok;
+    int c;
+
+    file = path ? fopen(path, "r") : NULL;
+    if (path && !file) {        /* do not lose what is in it */
+        free(path);
+        return false;
+    }
+    free(path);
+    while (file) {
+        c = fgetc(file);
+        if (c != EOF)
+            line += (char)c;
+        if (c == '\n' || c == EOF) {
+            if (iniName(line) == name) {
+                line = found ? "" : fresh;
+                found = true;
+            }
+            all += line;
+            line.clear();
+        }
+        if (c == EOF)
+            break;
+    }
+    if (file)
+        fclose(file);
+    if (!found) {
+        if (!all.empty() && all[all.size() - 1] != '\n')
+            all += "\n";
+        all += fresh;
+    }
+    file = portOpen("hwmr.ini", "w");
+    if (!file)
+        return false;
+    ok = fwrite(all.data(), 1, all.size(), file) == all.size();
+    return fclose(file) == 0 && ok;
+}
+
 static void iniRead(void)
 {
     char *path = portPath("hwmr.ini", 0);
@@ -140,6 +246,7 @@ static void commandRead(int argc, char **argv)
             fprintf(stderr, "Unknown option %s. Options are given as --name or --name=value; see README.md.\n", argv[i]);
             exit(2);
         }
+        commandNames.insert(text.substr(2, at == std::string::npos ? at : at - 2));
     }
 }
 
@@ -433,6 +540,7 @@ extern "C" void portFatal(const char *title, const char *text)
      141 move -5 0          its movement in the race
      142 button 0 1         the left button is pressed; 1 = the right one, 2 = the middle; 0 = released
      200 shot menu.bmp      write the picture
+     200 screen all.bmp     write all that the window shows next
      300 quit */
 typedef struct {
     int frame;
@@ -607,6 +715,8 @@ bool portFrameEnd(void)
 
         if (command.word == "shot")
             shotWrite(command.name.c_str());
+        else if (command.word == "screen")
+            dd.screenFile = command.name;
         else if (command.word == "state")
             stateHash(stdout);
         else if (command.word == "quit")

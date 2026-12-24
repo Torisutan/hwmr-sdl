@@ -3,6 +3,7 @@
 #define DD_H
 
 #include <SDL3/SDL.h>
+#include <string>
 #include "texture.h"
 
 
@@ -113,6 +114,7 @@ public:
     SDL_Window *window;     /* 0 = the game runs without one */
     SDL_Renderer *renderer;
     SDL_Texture *picture;   /* the front picture for the renderer */
+    std::string screenFile; /* where to write what the window shows next; for tests */
 };
 
 extern DDraw dd;

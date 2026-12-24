@@ -200,7 +200,8 @@ static void gamepadKey(int button, bool down)
     } buttons[] = {
         {SDL_GAMEPAD_BUTTON_DPAD_UP, DIK_UP, false}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, DIK_DOWN, false},
         {SDL_GAMEPAD_BUTTON_DPAD_LEFT, DIK_LEFT, false}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, DIK_RIGHT, false},
-        {SDL_GAMEPAD_BUTTON_SOUTH, DIK_RETURN, true}, {SDL_GAMEPAD_BUTTON_EAST, DIK_ESCAPE, false}, {SDL_GAMEPAD_BUTTON_START, DIK_ESCAPE, true}
+        {SDL_GAMEPAD_BUTTON_SOUTH, DIK_RETURN, true}, {SDL_GAMEPAD_BUTTON_EAST, DIK_ESCAPE, false}, {SDL_GAMEPAD_BUTTON_START, DIK_ESCAPE, true},
+        {SDL_GAMEPAD_BUTTON_BACK, DIK_F1, false}
     };
     static bool held[SDL_arraysize(buttons)];
     bool race = mainFunc == gameUpdate;

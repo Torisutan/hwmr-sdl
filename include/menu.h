@@ -155,6 +155,8 @@ extern MenuSprites menuSprites;
 extern short kindOrder[KINDS];      /* kinds of cars, those that can be chosen first */
 extern bool kindLocked;             /* the car in front can not be chosen yet */
 
+void menuModesFind(void);       /* sizes of the picture that the options offer */
+void menuHardwareNext(void);    /* the other renderer, also in the item of the options */
 int menuInit(void);
 int menuExit(void);
 int menuRun(void);

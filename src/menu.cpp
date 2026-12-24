@@ -107,17 +107,11 @@ static bool leaving;
 static double leaveSwing;
 #define MENU_SOUND 45      /* the first of the five in sounds */
 
-// FUNCTION: HOTWHEELS 0x00423470
-int menuInit()
+/* In the original a part of menuInit. */
+void menuModesFind()
 {
-    ScreenMode mode;
     int i, j;
 
-    pictureWriter.Init();
-    if (dd.hardware || !dd.ready) {
-        dd.Release();
-        dd.Create(false);
-    }
     menuModes[0][0].width = dd.RaceWidth(dd.FindMode(0, false));
     menuModes[0][0].height = dd.FindMode(0, false)->desc.dwHeight;
     menuModes[0][1].width = dd.RaceWidth(dd.FindMode(1, false));
@@ -142,6 +136,20 @@ int menuInit()
                 menuModes[i][j].width = menuModes[i][j].height = 0;
         }
     }
+}
+
+// FUNCTION: HOTWHEELS 0x00423470
+int menuInit()
+{
+    ScreenMode mode;
+    int i;
+
+    pictureWriter.Init();
+    if (dd.hardware || !dd.ready) {
+        dd.Release();
+        dd.Create(false);
+    }
+    menuModesFind();
     sounds[MENU_SOUND + 0] = soundPlayer.Load("data\\menu\\sound\\00-select.wav");
     sounds[MENU_SOUND + 1] = soundPlayer.Load("data\\menu\\sound\\01-step.wav");
     sounds[MENU_SOUND + 2] = soundPlayer.Load("data\\menu\\sound\\02-tap.wav");
@@ -483,6 +491,11 @@ bool menuIdle(char reset)
 #define LEVELS ((ChoiceItem *)menuOptions.items[0])
 #define SIZES ((ChoiceItem *)menuOptions.items[1])
 #define HARDWARE ((ChoiceItem *)menuOptions.items[2])
+
+void menuHardwareNext()
+{
+    HARDWARE->Next();
+}
 
 // FUNCTION: HOTWHEELS 0x00424900
 int menuRun()

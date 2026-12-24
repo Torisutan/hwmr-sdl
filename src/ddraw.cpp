@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include "dd.h"
 #include "options.h"
+#include "page.h"
 
 extern "C" void logPrint(char *title, char *text);
 
@@ -268,6 +269,15 @@ void DDraw::Present()
             SDL_UnlockTexture(picture);
         }
         SDL_RenderTexture(renderer, picture, NULL, NULL);
+    }
+    pageDraw(renderer);
+    if (!screenFile.empty()) {
+        SDL_Surface *surface = SDL_RenderReadPixels(renderer, NULL);
+
+        if (!surface || !SDL_SaveBMP(surface, screenFile.c_str()))
+            SDL_Log("%s: %s", screenFile.c_str(), SDL_GetError());
+        SDL_DestroySurface(surface);
+        screenFile.clear();
     }
     SDL_RenderPresent(renderer);
 }

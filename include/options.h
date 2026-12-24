@@ -3,6 +3,7 @@
 #define OPTIONS_H
 
 #include <SDL3/SDL.h>
+#include <string>
 #include "port.h"
 
 typedef struct {
@@ -43,6 +44,10 @@ extern Options options;
 extern bool launched;           /* by RecompLauncher or another program that knows recomplauncher.json */
 
 void optionsRead(int argc, char **argv);
+bool optionSet(const char *name, const char *value);        /* false if there is no such option */
+std::string optionGet(const char *name);                    /* only those of the page, see page.cpp */
+bool optionFixed(const char *name);                         /* it stands on the command line, which overrides hwmr.ini */
+bool optionSave(const char *name, const char *value);       /* to hwmr.ini; the rest of the file stays as it is */
 void portStart(void);               /* finds the folders, opens the script */
 void portFrameBegin(void);          /* before the input is read */
 bool portFrameEnd(void);            /* after the frame; false = the script ends the game */

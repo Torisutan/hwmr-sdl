@@ -15,6 +15,7 @@ extern "C" {
 #include "input.h"
 #include "race.h"
 #include "menu.h"
+#include "page.h"
 
 extern "C" void logPrint(char *title, char *text);
 extern "C" short *sinTable;
@@ -92,6 +93,7 @@ void exitHotWheels()
     }
     soundPlayer.Release();
     optionsSave();
+    pageSave();
     records.Save();
 }
 
@@ -147,7 +149,9 @@ void mainLoop()
             inputRead();
             if (!mainFunc)
                 return;
+            pageInput();
             mainFunc();
+            pageInputEnd();
             mouseNextFrame();
             dd.FrameEnd();
             if (options.headless)
