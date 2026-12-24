@@ -19,7 +19,7 @@ if(HWMR_FETCH_SDL)
     FetchContent_Declare(vorbis GIT_REPOSITORY https://github.com/xiph/vorbis.git GIT_TAG v1.3.7 GIT_SHALLOW ON SOURCE_SUBDIR none)
     FetchContent_MakeAvailable(SDL3 ogg vorbis)
     file(GLOB vorbis_sources ${ogg_SOURCE_DIR}/src/*.c ${vorbis_SOURCE_DIR}/lib/*.c)
-    list(FILTER vorbis_sources EXCLUDE REGEX "(psytune|tone|barkmel|vorbisenc)\\.c$")
+    list(FILTER vorbis_sources EXCLUDE REGEX "(psytune|tone|barkmel|misc|vorbisenc)\\.c$")
     file(WRITE ${CMAKE_BINARY_DIR}/ogg/ogg/config_types.h "#include <stdint.h>\ntypedef int16_t ogg_int16_t;\ntypedef uint16_t ogg_uint16_t;\n\
 typedef int32_t ogg_int32_t;\ntypedef uint32_t ogg_uint32_t;\ntypedef int64_t ogg_int64_t;\ntypedef uint64_t ogg_uint64_t;\n")
     add_library(hwmr_vorbis STATIC ${vorbis_sources})
