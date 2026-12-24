@@ -22,7 +22,7 @@
     }
   ],
   "start": {
-    "program": ["hwmr.exe", "hwmr-x86_64.AppImage", "hwmr.app"],
+    "program": ["hwmr.exe", "hwmr-x86_64.AppImage", "AppRun", "hwmr.app"],
     "args": ["--data={input:game}", "--music={input:music}"]
   },
   "config": [

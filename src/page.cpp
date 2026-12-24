@@ -66,7 +66,7 @@ static const Row rows[] = {
 #define ROW_H 23
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
-static bool open, closing;      /* closing: until all keys are up, so that the game does not see the last one */
+static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
 static int row;
 static bool changed[ROWS];
 static bool saveFailed;
@@ -141,7 +141,7 @@ static void valueStep(int r, int way)
 
 static void pageClose(void)
 {
-    open = false;
+    pageOpen = false;
     closing = true;
     menuSound(0);
     pageSave();
@@ -219,10 +219,10 @@ void pageInput(void)
             held = held || keys[i];
         closing = held;
     }
-    if (open) {
+    if (pageOpen) {
         pageKeys();
     } else if (!closing && keys[DIK_F1] && keysPressed[DIK_F1]) {
-        open = true;
+        pageOpen = true;
         row = 0;
         menuSound(0);
     }
@@ -230,7 +230,7 @@ void pageInput(void)
     rightBefore = mouseRight;
     hoverX = mouseX;
     hoverY = mouseY;
-    if (!open && !closing)
+    if (!pageOpen && !closing)
         return;
     hidden = true;
     menuIdle(1);
@@ -282,7 +282,7 @@ void pageDraw(SDL_Renderer *renderer)
 
     if (mainFunc != menuRun)
         return;
-    if (!open) {
+    if (!pageOpen) {
         if (menu == &menuOptions)
             hintDraw(renderer);
         return;
