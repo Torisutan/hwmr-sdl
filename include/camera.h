@@ -32,7 +32,7 @@ int cameraExit(void);
 void viewsUpdate(void);
 void viewsRender(void);
 void viewsDraw(void);
-void viewDrawNext();    /* calls itself; no prototype, see object.h */
+void viewDrawNext(void);
 Object *cameraCreate(Coord *parent);
 void cameraDelete(Object *object);
 int cameraShow(Object *object, int last);

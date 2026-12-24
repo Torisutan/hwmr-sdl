@@ -17,7 +17,6 @@ extern "C" {
 #include "sound.h"
 #include "race.h"
 #include "input.h"
-#include <mmsystem.h>
 #include "dd.h"
 
 extern "C" void logPrint(char *title, char *text);
@@ -25,11 +24,11 @@ extern "C" int treeExit(void);
 extern "C" Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags);
 
 // GLOBAL: HOTWHEELS 0x0045f2a4
-static int clockKind = -1;     /* 1 = the fine clock, 0 = timeGetTime */
+static int clockKind = -1;     /* -1 = not started */
 // GLOBAL: HOTWHEELS 0x00468f70
-static LARGE_INTEGER clockBefore;
+static int64_t clockBefore;
 // GLOBAL: HOTWHEELS 0x00468f78
-static LARGE_INTEGER clockNow;
+static int64_t clockNow;
 // GLOBAL: HOTWHEELS 0x00468fa0
 static double clockFactor;
 
@@ -91,7 +90,7 @@ static int fileThere(char *name)
 {
     FILE *file;
 
-    file = fopen(name, "r");
+    file = portOpen(name, "r");
     if (file) {
         fclose(file);
         return 1;
@@ -110,7 +109,7 @@ FILE *fileFind(char *name, char **folders)
         strcpy(path, folders[i]);
         strcat(path, name);
         if (fileThere(name))
-            return fopen(path, "rb+");
+            return portOpen(path, "rb+");
     }
     return 0;
 }
@@ -337,7 +336,7 @@ int gameUpdate(void)
         if (KEY_HIT(DIK_S)) {
             dd.BackToOffscreen();
             dd.Lock();
-            pictureWriter.WriteScreen("c:\\");
+            pictureWriter.WriteScreen("pictures\\");
             dd.Unlock();
         }
         if (KEY_HIT(DIK_C)) {
@@ -352,7 +351,7 @@ int gameUpdate(void)
             }
         }
         if (KEY_HIT(DIK_T)) {
-            strcpy(path, "c:\\TPage");
+            strcpy(path, "pictures\\TPage");
             strcat(path, settings.world == 0 ? "Wave" : settings.world == 1 ? "Slumber" : "Office");
             pictureWriter.WriteTexturePages(path);
         }
@@ -779,33 +778,22 @@ void padsDrive(void)
 // FUNCTION: HOTWHEELS 0x00412df0
 void clockStep(void)
 {
-    LARGE_INTEGER time;
+    int64_t time;
     int last;
 
     if (clockKind == -1) {
-        if (QueryPerformanceFrequency(&time)) {
-            clockKind = 1;
-            QueryPerformanceCounter(&clockBefore);
-            clockFactor = 163840.0 / time.QuadPart;
-        } else {
-            clockKind = 0;
-            clockBefore.QuadPart = 0;
-            clockNow.QuadPart = 0;
-            clockBefore.QuadPart = timeGetTime();
-            clockFactor = 163.84;
-        }
+        clockKind = 1;
+        clockBefore = portClock();
+        clockFactor = 163840.0 / portClockRate();
         unk468f8c = 4096;
     }
     last = unk468f8c;
     do {
-        if (clockKind) {
-            while (!QueryPerformanceCounter(&clockNow))
-                ;
-        } else {
-            clockNow.QuadPart = timeGetTime();
-        }
-        time.QuadPart = clockNow.QuadPart - clockBefore.QuadPart;
-        unk468f8c = (int)(time.QuadPart * clockFactor);
+        clockNow = portClock();
+        time = clockNow - clockBefore;
+        unk468f8c = (int)(time * clockFactor);
+        if (unk468f8c < 4096)
+            portSleep();
     } while (unk468f8c < 4096);
     if (unk468f8c > 0xf000)
         unk468f8c = last > 4096 ? last : 4096;

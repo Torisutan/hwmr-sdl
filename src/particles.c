@@ -67,9 +67,9 @@ Matrix33 particleViewRot;
 // GLOBAL: HOTWHEELS 0x00476a9c
 int particleTime;
 
-void particlesDrawOne();
-int lengthGuess();
-void matrixTurn();
+void particlesDrawOne(void);
+int lengthGuess(int x, int y, int z);
+void matrixTurn(Matrix33 *from, Matrix33 *to);
 
 /* One step for all of them. */
 // FUNCTION: HOTWHEELS 0x00429c40
@@ -114,9 +114,9 @@ void particlesStep(void)
                     type->particles[i].speed.vy = 0x1e000;
                     type->particles[i].speed.vz = 0;
                     type->particles[i].size = 0;
-                    type->particles[i].pos.vx = ((rand() & 0xfff) - 0x800) * 4000;
+                    type->particles[i].pos.vx = ((portRand() & 0xfff) - 0x800) * 4000;
                     type->particles[i].pos.vy = type->height0 << 12;
-                    type->particles[i].pos.vz = ((rand() & 0xfff) - 0x800) * 4000;
+                    type->particles[i].pos.vz = ((portRand() & 0xfff) - 0x800) * 4000;
                     type->particles[i].bright = start.bright;
                     type->particles[i].age = 1;
                     n++;
@@ -383,8 +383,8 @@ u_char *highestBits;            /* number of the highest bit + 1, for each byte 
 // GLOBAL: HOTWHEELS 0x00476a98
 int cubeHeap;
 
-void cornersTurn();
-void edgeTurn();
+void cornersTurn(char **corners, char **next, char *order);
+void edgeTurn(char **edge, char **next, char *order);
 
 // FUNCTION: HOTWHEELS 0x0042ab40
 int cubesExit(void)

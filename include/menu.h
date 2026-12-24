@@ -154,25 +154,25 @@ extern MenuSprites menuSprites;
 extern short kindOrder[KINDS];      /* kinds of cars, those that can be chosen first */
 extern bool kindLocked;             /* the car in front can not be chosen yet */
 
-int menuInit();
-int menuExit();
-int menuRun();
-int menuLeave();
+int menuInit(void);
+int menuExit(void);
+int menuRun(void);
+int menuLeave(void);
 bool menuIdle(char reset);
 void menuTurn(Menu *to);
-void menuSwing();
+void menuSwing(void);
 void menuSound(int n);
-void menuPlacesCreate();
-void menuPlacesDelete();
+void menuPlacesCreate(void);
+void menuPlacesDelete(void);
 void menuArrange(Menu *menu);
 void menuBack(Menu *menu);
 void menuForward(Menu *menu);
 void menuSpin(Menu *menu);
-int titleInit();
-void optionsDefault();
-void optionsLoad();
-void optionsSave();
-void cursorHide();
-void cursorShow();
+int titleInit(void);
+void optionsDefault(void);
+void optionsLoad(void);
+void optionsSave(void);
+void cursorHide(void);
+void cursorShow(void);
 
 #endif

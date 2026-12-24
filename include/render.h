@@ -15,6 +15,7 @@ typedef struct {
     int unk94[54];
     u_char *prim;       /* 16c next free primitive */
     u_char *primBase;   /* 170 */
+    u_char *primEnd;    /* not in the original */
 } DB;
 
 typedef struct {

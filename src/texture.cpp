@@ -90,7 +90,8 @@ Coord **coordList;
 // GLOBAL: HOTWHEELS 0x004771c4
 char *lightMap;
 
-#define align64K(p) ((u_char *)(((int)(p) + 0xffff) & 0xffff0000))
+#define align64K(p) ((u_char *)(((uintptr_t)(p) + 0xffff) & ~(uintptr_t)0xffff))
+#define PRIM_ROOM 2         /* the original made the buffer half as large and never looked whether it was full */
 
 /* Palette index closest to a colour. */
 #define findColor(r, g, b) rgbTable[((((((b) & 0xf8) << 5) | ((g) & 0xf8)) << 2) | (((r) >> 3) & 0x1f))]
@@ -106,7 +107,8 @@ int renderInit(int maxPrims)
     gteReset();
     renderHeap = memHeapCreate("bork");
     screenMode = (ScreenMode *)memAllocClear(renderHeap, sizeof(ScreenMode));
-    dbs[0].primBase = dbs[0].prim = (u_char *)memAlloc(renderHeap, maxPrims * sizeof(POLY_FT4));
+    dbs[0].primBase = dbs[0].prim = (u_char *)memAlloc(renderHeap, PRIM_ROOM * maxPrims * sizeof(POLY_FT4));
+    dbs[0].primEnd = dbs[0].primBase + PRIM_ROOM * maxPrims * sizeof(POLY_FT4);
     lightMap = (char *)memAlloc(renderHeap, 32 * 32);
     unk477118 = memAlloc(renderHeap, 0xef10);
     unk47715c = memAlloc(renderHeap, 0xb6d0);
@@ -174,7 +176,7 @@ ScreenMode *screenModeGet(ScreenMode *mode, int size, u_char hardware, u_char un
 // FUNCTION: HOTWHEELS 0x00404700
 int screenModeSet(ScreenMode *mode)
 {
-    if (mode && hInstance && dd.window) {
+    if (mode) {
         screenMode->bpp = mode->bpp;
         screenMode->w = mode->w;
         screenMode->h = mode->h;
@@ -227,7 +229,6 @@ Texture *textureLoad(Texture *tex, int unused, u_char *pixels, Color *palette)
         if (!tex) {
             dd.Release();
             logPrint("!FATALERROR!", "Too many texture pages!!!");
-            OutputDebugString("!FATALERROR! : Too many texture pages!!!\n");
             exit(0);
         }
         texturesLoaded++;
@@ -265,7 +266,6 @@ Texture *textureLoadTga(Texture *tex, TgaHeader *tga, int unused, int x, int y)
         if (!tex) {
             dd.Release();
             logPrint("!FATALERROR!", "Too many texture pages!!!");
-            OutputDebugString("!FATALERROR! : Too many texture pages!!!\n");
             exit(0);
         }
         texturesLoaded++;
@@ -507,7 +507,7 @@ Texture *textureAlloc(void)
     tex = (Texture *)memAlloc(renderHeap, sizeof(Texture));
     tex->mem = (u_char *)memAlloc(renderHeap, 2 * PAGE_SIZE);
     tex->pixels = align64K(tex->mem);
-    while (textures[i] && i < MAX_TEXTURES)
+    while (i < MAX_TEXTURES && textures[i])
         i++;
     if (i == MAX_TEXTURES)
         return 0;
@@ -538,7 +538,7 @@ int textureFree(Texture *tex)
 {
     int i;
 
-    for (i = 0; textures[i] != tex && i < MAX_TEXTURES; i++)
+    for (i = 0; i < MAX_TEXTURES && textures[i] != tex; i++)
         ;
     if (i == MAX_TEXTURES)
         return 0;

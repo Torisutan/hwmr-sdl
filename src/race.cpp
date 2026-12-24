@@ -199,8 +199,8 @@ void blastCamera(Object *camera, CameraCall *call, char event)
         strength = (0x5a000 - car->blastTimes[0]) * 2 * (1.0 / 0xb4000);
         if (strength < 0)
             strength = 0;
-        x = (int)(rand() % 400 * strength);
-        z = (int)(rand() % 400 * strength);
+        x = (int)(portRand() % 400 * strength);
+        z = (int)(portRand() % 400 * strength);
         objectMove(camera, x - (x >> 1), 0, z - (z >> 1), MOVE_BY);
         if (!car->fallen)
             cameraRemoveCall(camera, call);
@@ -306,8 +306,8 @@ void raceHud(Object *camera, CameraCall *call, char event)
             shakeX = 0;
             shakeY = 0;
             if (settings.gameMode == 2 && cars[i].place == carCount - 1) {
-                shakeX = rand() % 4 * screenMode->w / 320;
-                shakeY = rand() % 4 * screenMode->w / 320;
+                shakeX = portRand() % 4 * screenMode->w / 320;
+                shakeY = portRand() % 4 * screenMode->w / 320;
                 shakeX += -(shakeX / 2);
                 shakeY += -(shakeY / 2);
             }
@@ -1232,8 +1232,8 @@ void gaugeDraw(Object *camera, Car *car)
     float full;
 
     if (car->unk05a && (car->unk06c == 1 || car->unk06c == 2)) {
-        gaugeX = rand() % 5 * screenMode->w / 320;
-        gaugeY = rand() % 5 * screenMode->w / 320;
+        gaugeX = portRand() % 5 * screenMode->w / 320;
+        gaugeY = portRand() % 5 * screenMode->w / 320;
     } else {
         gaugeX = 0;
         gaugeY = 0;
@@ -1898,25 +1898,25 @@ void turnChoose(int i, char back)
     car->turns[1] = car->turns[2];
     if (car->turns[0] && gate->otherNext) {
         if (car->turns[1] && gate->otherNext->otherNext)
-            car->turns[2] = (rand() & 1) && gate->otherNext->otherNext->otherNext;
+            car->turns[2] = (portRand() & 1) && gate->otherNext->otherNext->otherNext;
         else if (gate->otherNext->next)
-            car->turns[2] = (rand() & 1) && gate->otherNext->next->otherNext;
+            car->turns[2] = (portRand() & 1) && gate->otherNext->next->otherNext;
         else
-            car->turns[2] = (rand() & 1) && firstGate->otherNext;
+            car->turns[2] = (portRand() & 1) && firstGate->otherNext;
     } else if (gate->next) {
         if (car->turns[1] && gate->next->otherNext)
-            car->turns[2] = (rand() & 1) && gate->next->otherNext->otherNext;
+            car->turns[2] = (portRand() & 1) && gate->next->otherNext->otherNext;
         else if (gate->next->next)
-            car->turns[2] = (rand() & 1) && gate->next->next->otherNext;
+            car->turns[2] = (portRand() & 1) && gate->next->next->otherNext;
         else
-            car->turns[2] = (rand() & 1) && firstGate->otherNext;
+            car->turns[2] = (portRand() & 1) && firstGate->otherNext;
     } else {
         if (car->turns[1] && firstGate->otherNext)
-            car->turns[2] = (rand() & 1) && firstGate->otherNext->otherNext;
+            car->turns[2] = (portRand() & 1) && firstGate->otherNext->otherNext;
         else if (firstGate->next)
-            car->turns[2] = (rand() & 1) && firstGate->next->otherNext;
+            car->turns[2] = (portRand() & 1) && firstGate->next->otherNext;
         else
-            car->turns[2] = (rand() & 1) && firstGate->otherNext;
+            car->turns[2] = (portRand() & 1) && firstGate->otherNext;
     }
 }
 
@@ -2092,11 +2092,11 @@ void blastsStep(void)
             if (!cars[i].blastTimes[0]) {
                 cars[i].blastTimes[1] = -1;
                 for (j = 0; j < 20; j++) {
-                    dx = rand() % 300;
+                    dx = portRand() % 300;
                     dx += dx / -2;
-                    dy = rand() % 300;
+                    dy = portRand() % 300;
                     dy += dy / -2;
-                    dz = rand() % 300;
+                    dz = portRand() % 300;
                     dz += dz / -2;
                     objectMove(cars[i].blastParts[j], cars[i].model->coord->pos.vx + dx, cars[i].model->coord->pos.vy + dy,
                 cars[i].model->coord->pos.vz + dz, MOVE_LOCAL);

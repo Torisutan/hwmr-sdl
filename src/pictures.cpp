@@ -1,6 +1,4 @@
 /* Full screen pictures for the menus, and the clock of the menus. All names are inferred. */
-#include <windows.h>
-#include <mmsystem.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,9 +19,9 @@ extern "C" {
 #define BUTTON_HEIGHT 120
 
 // GLOBAL: HOTWHEELS 0x00472320
-static LARGE_INTEGER menuNow;
+static uint32_t menuNow;
 // GLOBAL: HOTWHEELS 0x00472328
-static LARGE_INTEGER menuBefore;
+static uint32_t menuBefore;
 // GLOBAL: HOTWHEELS 0x00472330
 static int menuFactor;
 // GLOBAL: HOTWHEELS 0x00472334
@@ -123,8 +121,8 @@ void Pictures::Sprinkle(short number)
         src = pixels[number];
         dst = dd.pixels;
         for (i = 0; i < 40000; i++) {
-            x = rand() % WIDTH;
-            y = rand() % HEIGHT;
+            x = portRand() % WIDTH;
+            y = portRand() % HEIGHT;
             dst[y * dd.pitch + x] = src[y * WIDTH + x];
         }
     }
@@ -204,11 +202,11 @@ void menuClock()
 {
     if (menuClockKind == -1) {
         menuClockKind = 0;
-        menuBefore.QuadPart = timeGetTime();
+        menuBefore = portMillis();
         menuFactor = 120;
         menuStep = 4096;
     }
-    menuNow.QuadPart = timeGetTime();
-    menuStep = (int)((menuNow.QuadPart - menuBefore.QuadPart) * menuFactor);
+    menuNow = portMillis();
+    menuStep = (int)((menuNow - menuBefore) * menuFactor);
     menuBefore = menuNow;
 }

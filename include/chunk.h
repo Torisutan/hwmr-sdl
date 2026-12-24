@@ -15,10 +15,10 @@ typedef struct Chunk {
 extern Chunk *chunk;
 extern FILE *chunkFile;
 
-int chunkOpen();
-int chunkMore();
-int chunkRead();        /* void *buffer */
-int chunkSkip();
-int chunkClose();
+int chunkOpen(void);
+int chunkMore(void);
+int chunkRead(void *buffer);
+int chunkSkip(void);
+int chunkClose(void);
 
 #endif

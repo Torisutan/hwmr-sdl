@@ -31,17 +31,17 @@ char polysNear[256];        /* not 0 for every entry of polysFound */
 extern TileType tileTypes[];
 extern Object *tiles[];
 
-int polyNear();
+int polyNear(Vec3 *pos, int range, PhysicsPoly *poly);
 int wallsFind(Car *car, char mode);
-int carTouches();
+int carTouches(Car *car);
 int planeDistance(Vec3 *pos, int nx, int ny, int nz, PhysicsVert *vert);
-int wallPush();
-int polyTouches();
+int wallPush(Box *box, PhysicsPoly *wall, Vec3 *way, Car *car);
+int polyTouches(Box *box, PhysicsPoly *poly, int y);
 int boxSideX(int x, int z, Box *box);
 int boxSideZ(int x, int z, Box *box);
 char lineSide(int x, int z, int *xs, int *zs, char flip);
-PhysicsPoly *wallPick();
-int wallCorner();
+PhysicsPoly *wallPick(Car *car, PhysicsPoly **found);
+int wallCorner(PhysicsPoly *wall, Car *car, Vec3 *at, int *corner);
 int bodiesTurn(void);
 
 /* Collect the polys near a car, then see what it touches. Returns 0 for nothing, 1 for the ground, 2 for walls that the

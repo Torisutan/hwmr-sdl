@@ -1,4 +1,7 @@
 /* Messages for the developers; everything is empty in the finished game. Names inferred. */
+#include <stdio.h>
+
+int debugLog;       /* not in the original: the option --log */
 
 // FUNCTION: HOTWHEELS 0x004484e0
 void debugOpen(char *file)
@@ -13,6 +16,8 @@ void debugReady(void)
 // FUNCTION: HOTWHEELS 0x00448510
 void logPrint(char *title, char *text)
 {
+    if (debugLog)
+        fprintf(stderr, "%s: %s\n", title ? title : "", text ? text : "");
 }
 
 // FUNCTION: HOTWHEELS 0x00448520

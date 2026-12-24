@@ -1,5 +1,4 @@
 /* The items of the menus. All names are inferred, that of the file too. */
-#include <windows.h>
 #include <math.h>
 #include "dd.h"
 #include "pictures.h"

@@ -1,0 +1,554 @@
+/* The options, files, clock and random numbers of the port, and the scripts for tests. */
+#include <SDL3/SDL.h>
+#include <string>
+#include <vector>
+#include "options.h"
+#include "dd.h"
+#include "input.h"
+
+extern "C" int debugLog;
+extern "C" uint32_t stateHash(FILE *details);
+extern char keyNames[256][20];
+
+Options options;
+
+/* ---- options ---- */
+
+static bool readBool(const char *value)
+{
+    return !value || !*value || (SDL_strcasecmp(value, "0") && SDL_strcasecmp(value, "no") && SDL_strcasecmp(value, "off") && SDL_strcasecmp(value, "false"));
+}
+
+/* Returns false if there is no such option. */
+static bool optionSet(const char *name, const char *value)
+{
+    const char *text = value ? value : "";
+
+    if (!strcmp(name, "window"))
+        options.window = readBool(value);
+    else if (!strcmp(name, "size"))
+        sscanf(text, "%dx%d", &options.windowWidth, &options.windowHeight);
+    else if (!strcmp(name, "vsync"))
+        options.vsync = readBool(value);
+    else if (!strcmp(name, "renderer"))
+        SDL_strlcpy(options.renderer, text, sizeof(options.renderer));
+    else if (!strcmp(name, "filter"))
+        options.scaleMode = !SDL_strcasecmp(text, "nearest") ? SDL_SCALEMODE_NEAREST :
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+                            !SDL_strcasecmp(text, "sharp") ? SDL_SCALEMODE_PIXELART :
+#endif
+                            SDL_SCALEMODE_LINEAR;
+    else if (!strcmp(name, "scale"))
+        options.scale = atoi(text);
+    else if (!strcmp(name, "sound-volume"))
+        options.soundVolume = atoi(text);
+    else if (!strcmp(name, "music-volume"))
+        options.musicVolume = atoi(text);
+    else if (!strcmp(name, "data"))
+        SDL_strlcpy(options.data, text, sizeof(options.data));
+    else if (!strcmp(name, "user"))
+        SDL_strlcpy(options.user, text, sizeof(options.user));
+    else if (!strcmp(name, "music"))
+        SDL_strlcpy(options.music, text, sizeof(options.music));
+    else if (!strcmp(name, "log"))
+        debugLog = readBool(value);
+    else if (!strcmp(name, "headless"))
+        options.headless = options.scripted = readBool(value);
+    else if (!strcmp(name, "step"))
+        options.step = atoi(text);
+    else if (!strcmp(name, "seed"))
+        options.seed = strtoul(text, NULL, 0);
+    else if (!strcmp(name, "script")) {
+        SDL_strlcpy(options.script, text, sizeof(options.script));
+        options.scripted = true;
+    } else if (!strcmp(name, "record")) {
+        SDL_strlcpy(options.record, text, sizeof(options.record));
+        options.scripted = options.paced = true;
+    } else if (!strcmp(name, "hash"))
+        SDL_strlcpy(options.hash, text, sizeof(options.hash));
+    else
+        return false;
+    return true;
+}
+
+static void iniRead(void)
+{
+    char *path = portPath("hwmr.ini", 0);
+    char line[1200];
+    FILE *file;
+
+    file = path ? fopen(path, "r") : NULL;
+    free(path);
+    if (!file)
+        return;
+    while (fgets(line, sizeof(line), file)) {
+        std::string text(line), name, value;
+        size_t at = text.find('=');
+        const char *space = " \t\r\n";
+
+        if (text.find_first_not_of(space) == std::string::npos || text[text.find_first_not_of(space)] == '#' || at == std::string::npos)
+            continue;
+        name = text.substr(0, at);
+        value = text.substr(at + 1);
+        name.erase(0, name.find_first_not_of(space));
+        name.erase(name.find_last_not_of(space) + 1);
+        value.erase(0, value.find_first_not_of(space));
+        value.erase(value.find_last_not_of(space) + 1);
+        if (!optionSet(name.c_str(), value.c_str()))
+            SDL_Log("hwmr.ini: unknown option %s", name.c_str());
+    }
+    fclose(file);
+}
+
+static void commandRead(int argc, char **argv)
+{
+    int i;
+
+    for (i = 1; i < argc; i++) {
+        std::string text(argv[i]);
+        size_t at = text.find('=');
+
+        if (text.compare(0, 2, "--") || !optionSet(text.substr(2, at == std::string::npos ? at : at - 2).c_str(), at == std::string::npos ? NULL : text.c_str() + at + 1)) {
+            fprintf(stderr, "Unknown option %s. Options are given as --name or --name=value; see README.md.\n", argv[i]);
+            exit(2);
+        }
+    }
+}
+
+/* The command line is read twice: it can name the folder of hwmr.ini, and it overrides that file. */
+void optionsRead(int argc, char **argv)
+{
+    options.windowWidth = 960;
+    options.windowHeight = 720;
+    options.scaleMode = SDL_SCALEMODE_LINEAR;
+    options.soundVolume = 100;
+    options.musicVolume = 100;
+    options.step = 4096;
+    commandRead(argc, argv);
+    if (!options.user[0]) {
+        char *path = SDL_GetPrefPath(NULL, "hwmr-sdl");
+
+        SDL_strlcpy(options.user, path ? path : "", sizeof(options.user));
+        SDL_free(path);
+    }
+    iniRead();
+    commandRead(argc, argv);
+}
+
+/* ---- files ---- */
+
+typedef struct {
+    const char *name;
+    std::string found;
+} Search;
+
+static SDL_EnumerationResult SDLCALL nameCompare(void *data, const char *folder, const char *name)
+{
+    Search *search = (Search *)data;
+
+    if (SDL_strcasecmp(name, search->name))
+        return SDL_ENUM_CONTINUE;
+    search->found = name;
+    return SDL_ENUM_SUCCESS;
+}
+
+/* Find a file below a folder in any case. Empty if it is not there; with "create" the missing part is taken as it is, in small letters. */
+static std::string findBelow(std::string folder, const char *name, bool create)
+{
+    std::string path = folder, part;
+    bool missing = false;
+
+    if (path.empty())
+        path = ".";
+    if (path[path.size() - 1] == '/' || path[path.size() - 1] == '\\')
+        path.erase(path.size() - 1);
+    while (*name) {
+        part.clear();
+        while (*name && *name != '\\' && *name != '/')
+            part += *name++;
+        while (*name == '\\' || *name == '/')
+            name++;
+        if (part.empty())
+            continue;
+        if (part == "..")
+            return "";
+        if (!missing) {
+            std::string direct = path + "/" + part;
+
+            if (!SDL_GetPathInfo(direct.c_str(), NULL)) {
+                Search search;
+
+                search.name = part.c_str();
+                SDL_EnumerateDirectory(path.c_str(), nameCompare, &search);
+                if (search.found.empty()) {
+                    if (!create)
+                        return "";
+                    missing = true;
+                } else
+                    part = search.found;
+            }
+        }
+        if (missing)
+            for (size_t i = 0; i < part.size(); i++)
+                part[i] = SDL_tolower(part[i]);
+        path += "/" + part;
+        if (missing && *name)
+            SDL_CreateDirectory(path.c_str());
+    }
+    return path;
+}
+
+extern "C" char *portPath(const char *name, int write)
+{
+    std::string path = findBelow(options.user, name, write != 0);
+
+    if (path.empty() && !write)
+        path = findBelow(options.data, name, false);
+    return path.empty() ? NULL : strdup(path.c_str());
+}
+
+extern "C" FILE *portOpen(const char *name, const char *mode)
+{
+    char *path = portPath(name, mode[0] != 'r');
+    FILE *file = path ? fopen(path, mode) : NULL;
+
+    free(path);
+    return file;
+}
+
+extern "C" int portExists(const char *name)
+{
+    char *path = portPath(name, 0);
+
+    free(path);
+    return path != NULL;
+}
+
+/* Only files in the user's folder can be removed. */
+extern "C" int portRemove(const char *name)
+{
+    std::string path = findBelow(options.user, name, false);
+
+    return path.empty() ? -1 : remove(path.c_str());
+}
+
+extern "C" int portRename(const char *from, const char *to)
+{
+    std::string path = findBelow(options.user, from, false);
+
+    return path.empty() ? -1 : rename(path.c_str(), findBelow(options.user, to, true).c_str());
+}
+
+static bool isData(const char *folder)
+{
+    return !findBelow(folder, "data\\sinus.sin", false).empty();
+}
+
+static void dataFind(void)
+{
+    const char *base = SDL_GetBasePath();
+    std::vector<std::string> folders;
+    size_t i;
+
+    if (options.data[0]) {
+        folders.push_back(options.data);
+        folders.push_back(std::string(options.data) + "/..");
+    } else {
+        folders.push_back(".");
+        if (base) {
+            folders.push_back(base);
+            folders.push_back(std::string(base) + "..");
+        }
+        folders.push_back(options.user);
+    }
+    for (i = 0; i < folders.size(); i++) {
+        if (isData(folders[i].c_str())) {
+            SDL_strlcpy(options.data, folders[i].c_str(), sizeof(options.data));
+            return;
+        }
+    }
+    portFatal("Hot Wheels Micro Racers", (std::string("The files of the game were not found. Copy the folder DATA of the installed game to\n") +
+              (options.data[0] ? options.data : options.user) + "\nor start with --data=FOLDER, the folder that contains DATA.").c_str());
+}
+
+/* ---- clock and random numbers ---- */
+
+/* The clock of a script counts 1/64 of the units of the game, so that clockStep finds the step exactly. */
+#define SCRIPT_RATE (163840 * 64)
+
+static int64_t scriptClock;
+static bool clockAsked;
+static int frame;
+
+extern "C" uint32_t portMillis(void)
+{
+    if (options.scripted)
+        return (uint32_t)(scriptClock * 1000 / SCRIPT_RATE);
+    return (uint32_t)SDL_GetTicks();
+}
+
+/* A script's clock goes on by itself if it is asked again in the same frame, for loops that wait. */
+extern "C" int64_t portClock(void)
+{
+    if (options.scripted) {
+        if (clockAsked)
+            scriptClock += options.step * 64;
+        clockAsked = true;
+        return scriptClock;
+    }
+    return SDL_GetPerformanceCounter();
+}
+
+extern "C" int64_t portClockRate(void)
+{
+    return options.scripted ? SCRIPT_RATE : (int64_t)SDL_GetPerformanceFrequency();
+}
+
+extern "C" void portSleep(void)
+{
+    if (!options.scripted)
+        SDL_DelayPrecise(200000);
+}
+
+extern "C" uint32_t portRandState;
+uint32_t portRandState = 1;
+
+extern "C" void portSrand(unsigned seed)
+{
+    portRandState = options.seed ? options.seed : options.scripted ? 1 : seed;
+}
+
+extern "C" int portRand(void)
+{
+    portRandState = portRandState * 214013 + 2531011;
+    return portRandState >> 16 & 0x7fff;
+}
+
+extern "C" int portStricmp(const char *a, const char *b)
+{
+    return SDL_strcasecmp(a, b);
+}
+
+extern "C" void portFatal(const char *title, const char *text)
+{
+    fprintf(stderr, "%s: %s\n", title, text);
+    if (!options.headless)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text, dd.window);
+    exit(1);
+}
+
+/* ---- scripts ---- */
+
+/* A line of a script is the number of a frame, a word and what belongs to it:
+     120 down RETURN        press a key; names as in keyNames, with _ for a space
+     122 up RETURN
+     130 tap RETURN         press it for two frames
+     140 mouse 320 200      the place of the mouse
+     141 move -5 0          its movement in the race
+     142 button 0 1         the left button is pressed; 1 = the right one, 2 = the middle; 0 = released
+     200 shot menu.bmp      write the picture
+     300 quit */
+typedef struct {
+    int frame;
+    std::string word, name;
+    int a, b;
+} Command;
+
+static std::vector<Command> commands;
+static size_t commandNext;
+static FILE *recordFile;
+static FILE *hashFile;
+
+static int keyFind(const std::string &name)
+{
+    int i;
+
+    for (i = 1; i < 256; i++) {
+        std::string key(keyNames[i]);
+
+        for (size_t j = 0; j < key.size(); j++)
+            if (key[j] == ' ')
+                key[j] = '_';
+        if (!key.empty() && key == name)
+            return i;
+    }
+    fprintf(stderr, "script: no key %s\n", name.c_str());
+    exit(2);
+}
+
+static void scriptAdd(const Command &command)
+{
+    size_t at = commands.size();
+
+    while (at > 0 && commands[at - 1].frame > command.frame)
+        at--;
+    commands.insert(commands.begin() + at, command);
+}
+
+static void scriptRead(void)
+{
+    FILE *file = fopen(options.script, "r");
+    char line[1200], word[100], rest[1000];
+    Command command;
+    int count;
+
+    if (!file) {
+        fprintf(stderr, "Cannot open the script %s\n", options.script);
+        exit(2);
+    }
+    while (fgets(line, sizeof(line), file)) {
+        count = sscanf(line, "%d %99s %999s", &command.frame, word, rest);
+        if (count < 2)
+            continue;
+        command.word = word;
+        command.name = count > 2 ? rest : "";
+        command.a = command.b = 0;
+        if (command.word == "tap") {
+            command.word = "down";
+            scriptAdd(command);
+            command.word = "up";
+            command.frame += 2;
+        } else if (command.word == "mouse" || command.word == "move" || command.word == "button")
+            sscanf(line, "%*d %*s %d %d", &command.a, &command.b);
+        scriptAdd(command);
+    }
+    fclose(file);
+}
+
+static void shotWrite(const char *name)
+{
+    SDL_Surface *surface;
+    int x, y;
+
+    if (!dd.front || dd.hardware)
+        return;
+    surface = SDL_CreateSurface(dd.width, dd.height, SDL_PIXELFORMAT_XRGB8888);
+    for (y = 0; y < dd.height; y++) {
+        uint32_t *to = (uint32_t *)((u_char *)surface->pixels + y * surface->pitch);
+
+        for (x = 0; x < dd.width; x++) {
+            Color c = dd.shownPalette[dd.front[y * dd.pitch + x]];
+
+            to[x] = c.r << 16 | c.g << 8 | c.b;
+        }
+    }
+    if (!SDL_SaveBMP(surface, name))
+        fprintf(stderr, "%s: %s\n", name, SDL_GetError());
+    SDL_DestroySurface(surface);
+}
+
+void portStart(void)
+{
+    dataFind();
+    if (options.script[0])
+        scriptRead();
+    if (options.record[0])
+        recordFile = fopen(options.record, "w");
+    if (options.hash[0])
+        hashFile = fopen(options.hash, "w");
+}
+
+/* Put the input of a script into the state that the events of SDL change otherwise. */
+void portFrameBegin(void)
+{
+    static uint64_t start;
+
+    if (!options.scripted)
+        return;
+    clockAsked = false;
+    scriptClock += options.step * 64;
+    if (options.paced) {
+        uint64_t now = SDL_GetTicksNS();
+        uint64_t due;
+
+        if (!start)
+            start = now;
+        due = start + frame * (uint64_t)options.step * 100000 / 16384 * 1000;
+        if (due > now)
+            SDL_DelayPrecise(due - now);
+    }
+    for (; commandNext < commands.size() && commands[commandNext].frame <= frame; commandNext++) {
+        Command &command = commands[commandNext];
+
+        if (command.word == "down")
+            inputKey(keyFind(command.name), true);
+        else if (command.word == "up")
+            inputKey(keyFind(command.name), false);
+        else if (command.word == "mouse")
+            inputMouse(command.a, command.b, 0, 0);
+        else if (command.word == "move")
+            inputMouse(mouseX, mouseY, command.a, command.b);
+        else if (command.word == "button")
+            inputButton(command.a, command.b != 0);
+        else
+            break;
+    }
+}
+
+void portRecord(const char *word, const char *name, int a, int b)
+{
+    if (!recordFile)
+        return;
+    if (name) {
+        std::string key(name);
+
+        for (size_t i = 0; i < key.size(); i++)
+            if (key[i] == ' ')
+                key[i] = '_';
+        fprintf(recordFile, "%d %s %s\n", frame, word, key.c_str());
+    } else
+        fprintf(recordFile, "%d %s %d %d\n", frame, word, a, b);
+}
+
+static uint32_t hashBytes(uint32_t hash, const void *data, size_t size)
+{
+    const u_char *p = (const u_char *)data;
+
+    while (size--)
+        hash = (hash ^ *p++) * 16777619u;
+    return hash;
+}
+
+bool portFrameEnd(void)
+{
+    bool more = true;
+
+    for (; commandNext < commands.size() && commands[commandNext].frame <= frame; commandNext++) {
+        Command &command = commands[commandNext];
+
+        if (command.word == "shot")
+            shotWrite(command.name.c_str());
+        else if (command.word == "state")
+            stateHash(stdout);
+        else if (command.word == "quit")
+            more = false;
+        else {
+            /* input behind a picture of the same frame waits for the next one */
+            command.frame = frame + 1;
+            break;
+        }
+    }
+    if (hashFile) {
+        uint32_t picture = 2166136261u;
+
+        if (dd.front) {
+            picture = hashBytes(picture, dd.front, dd.height * dd.pitch);
+            picture = hashBytes(picture, dd.shownPalette, sizeof(dd.shownPalette));
+        }
+        fprintf(hashFile, "%d %08x %08x %08x\n", frame, portRandState, stateHash(NULL), picture);
+    }
+    frame++;
+    return more;
+}
+
+void portStop(void)
+{
+    if (recordFile) {
+        fprintf(recordFile, "%d quit\n", frame);
+        fclose(recordFile);
+    }
+    if (hashFile)
+        fclose(hashFile);
+    recordFile = NULL;
+    hashFile = NULL;
+}

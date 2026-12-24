@@ -202,36 +202,19 @@ public:
     void Get(int unk, int level, int track, int *time, int *kind, int place);
 };
 
-/* Music from the CD, played with MCI. */
-typedef struct {
-    short minute, second, frame;
-} CdTime;
-
+/* Music. The original played the tracks of the CD; here they are files, see README.md. */
 class CdPlayer {
 public:
-    bool Open(char *drive);
+    bool Open();
     bool Close();
-    bool Play(short track);         /* -1 = the last one again */
+    bool Play(short track);         /* 1 to 4, the first behind the data track of the CD; -1 = the last one again */
     bool Pause();
     bool Stop();
     bool Step(int time);
-    bool ReadTracks();
-    short Minutes(int frames);
-    short Seconds(int frames);
-    short Frames(int frames);
 
-    short trackCount;
     short track;
-    bool paused;            /* 04 */
-    int time;               /* 08 since the place was asked for */
-    CdTime tracks[100];     /* 0c where each starts; behind the last one, where that ends */
-    MCIDEVICEID device;     /* 264 */
-    MCI_OPEN_PARMS open;    /* 268 */
-    MCI_SET_PARMS set;      /* 27c */
-    MCI_STATUS_PARMS status;    /* 288 */
-    MCI_PLAY_PARMS play;    /* 298 */
-    MCI_SEEK_PARMS seek;    /* 2a4 not used */
-    MCI_GENERIC_PARMS generic;  /* 2ac */
+    bool paused;
+    int time;               /* since the place was asked for */
 };
 
 /* Words that are typed, and the switches that they set. */
@@ -252,14 +235,11 @@ public:
 };
 
 /* Writes pictures as TGA files. */
-class TextureFormat;
-
 class PictureWriter {
 public:
     void Init();
     void WriteTexturePages(char *name);
     void WriteScreen(char *name);
-    void UnpackColor(TextureFormat *format, u_short color, u_char *r, u_char *g, u_char *b);
     void Save(char *name, int size);        /* under the first number that is free */
     void Delete(char *name);                /* all with numbers */
 
@@ -320,7 +300,6 @@ extern short raceFade;
 extern char unk468fc0;
 extern char prizeTaken;
 extern u_char keysBefore[256];
-extern int mouseLeft, mouseLeftBefore;
 extern "C" {
 void freeCamera(Object *camera, CameraCall *call, char event);
 void chaseCamera(Object *camera, CameraCall *call, char event);

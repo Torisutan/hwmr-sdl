@@ -50,7 +50,7 @@ extern int fadeSteps;
 extern int unk4758f4;
 extern Object *bodies;
 
-int anglesCopy();
+int anglesCopy(Object *from, Object *to);
 
 /* Note a push on a body: how it moves and how it turns. It is lost when all entries are in use. */
 // FUNCTION: HOTWHEELS 0x00434120

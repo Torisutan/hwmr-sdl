@@ -1,0 +1,40 @@
+/* Options of the port: from hwmr.ini in the user's folder, then from the command line. README.md describes them. */
+#ifndef OPTIONS_H
+#define OPTIONS_H
+
+#include <SDL3/SDL.h>
+#include "port.h"
+
+typedef struct {
+    bool window;                /* not the whole screen */
+    int windowWidth, windowHeight;
+    int vsync;
+    char renderer[32];          /* of SDL; empty = the best one */
+    SDL_ScaleMode scaleMode;    /* how the software renderer's picture is enlarged */
+    int scale;                  /* pixels for one of the game with the hardware renderer; 0 = as many as fit */
+    int soundVolume;            /* percent */
+    int musicVolume;
+    char data[1024];            /* the folder that contains DATA */
+    char user[1024];            /* where the game writes */
+    char music[1024];           /* folder with the tracks of the CD; empty = music beside DATA or in the user's folder */
+
+    /* for tests */
+    bool headless;              /* no window, no sound */
+    bool scripted;              /* the clock goes on by a fixed step in each frame */
+    bool paced;                 /* .. but as fast as a real one */
+    int step;                   /* of that clock, in units of 1/163840 s */
+    unsigned seed;              /* of the random numbers; 0 = from the clock */
+    char script[1024];
+    char record[1024];
+    char hash[1024];            /* a line for each frame */
+} Options;
+
+extern Options options;
+
+void optionsRead(int argc, char **argv);
+void portStart(void);               /* finds the folders, opens the script */
+void portFrameBegin(void);          /* before the input is read */
+bool portFrameEnd(void);            /* after the frame; false = the script ends the game */
+void portStop(void);
+
+#endif

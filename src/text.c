@@ -5,6 +5,8 @@
 #include "mem.h"
 #include "object.h"
 
+int textDeleteTree(Object *object);
+
 
 // GLOBAL: HOTWHEELS 0x004723d8
 Font *fonts;

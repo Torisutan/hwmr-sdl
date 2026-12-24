@@ -244,37 +244,37 @@ Shard::Shard(Shard **list, Car *car)
         w = h = 255;
         break;
     }
-    speed.vx = rand() % 850 - 425;
-    speed.vy = rand() % 950;
-    speed.vz = rand() % 850 - 425;
-    size = rand() % 40 + 30;
-    rand();                     /* the results of these are not used */
-    rand();
-    rand();
-    rand();
-    x[0] = rand() % size;
-    x[1] = rand() % size;
-    x[2] = rand() % size;
-    y[0] = -rand() % size;
-    y[1] = rand() % size;
-    y[2] = -rand() % size;
-    z[0] = rand() % size;
-    z[1] = -rand() % size;
-    z[2] = -rand() % size;
-    u = rand() % 255;
-    v = rand() % 255;
-    du[0] = rand() % 10;
-    du[1] = rand() % 10;
-    du[2] = rand() % 10;
-    dv[0] = rand() % 10;
-    dv[1] = rand() % 10;
-    dv[2] = rand() % 10;
-    rand();
-    u = rand() % w + u0;
-    v = rand() % h + v0;
+    speed.vx = portRand() % 850 - 425;
+    speed.vy = portRand() % 950;
+    speed.vz = portRand() % 850 - 425;
+    size = portRand() % 40 + 30;
+    portRand();                     /* the results of these are not used */
+    portRand();
+    portRand();
+    portRand();
+    x[0] = portRand() % size;
+    x[1] = portRand() % size;
+    x[2] = portRand() % size;
+    y[0] = -portRand() % size;
+    y[1] = portRand() % size;
+    y[2] = -portRand() % size;
+    z[0] = portRand() % size;
+    z[1] = -portRand() % size;
+    z[2] = -portRand() % size;
+    u = portRand() % 255;
+    v = portRand() % 255;
+    du[0] = portRand() % 10;
+    du[1] = portRand() % 10;
+    du[2] = portRand() % 10;
+    dv[0] = portRand() % 10;
+    dv[1] = portRand() % 10;
+    dv[2] = portRand() % 10;
+    portRand();
+    u = portRand() % w + u0;
+    v = portRand() % h + v0;
     for (i = 0; i < 3; i++) {
-        du[i] = rand() % 100 - 50;
-        du[i] = rand() % 100 - 50;      /* sic */
+        du[i] = portRand() % 100 - 50;
+        du[i] = portRand() % 100 - 50;      /* sic */
         if (u + du[i] < u0)
             du[i] = u0 - u;
         if (u + du[i] > u0 + w)

@@ -56,15 +56,15 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
         }
         i0 = (int)y0;
         i1 = (int)y1;
-        fx0 = (int)(x0 * FIX);
-        fx1 = (int)(x1 * FIX);
-        fy0 = (int)(y0 * FIX);
-        fy1 = (int)(y1 * FIX);
+        fx0 = FTOI(x0 * FIX);
+        fx1 = FTOI(x1 * FIX);
+        fy0 = FTOI(y0 * FIX);
+        fy1 = FTOI(y1 * FIX);
         if (i0 == i1)
             return;
-        step = (int)((fx0 - fx1) * FIX / (fy0 - fy1));
+        step = FTOI((fx0 - fx1) * FIX / (fy0 - fy1));
         frac = fy0 - (i0 << 16);
-        pos = (int)(fx0 - (float)frac * step / FIX);
+        pos = FTOI(fx0 - (float)frac * step / FIX);
         if (i0 > drawHeight)
             return;
         if (i1 < 0)
@@ -84,10 +84,10 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
             f = 1.0f - frac / FIX;
             i = pos >> 16;
             if (i >= 0 && i < drawWidth) {
-                c = (int)(((i << 16) - pos + 0xffff) * f);
+                c = FTOI(((i << 16) - pos + 0xffff) * f);
                 plot(dst[i], (c >> 4) & 0xf00);
             }
-            c = (int)((pos - (i << 16)) * f);
+            c = FTOI((pos - (i << 16)) * f);
             c = (c >> 4) & 0xf00;
             i++;
             if (i >= 0 && i < drawWidth)
@@ -110,10 +110,10 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
         i = fx1 >> 16;
         if (f != 0.0f) {
             if (i >= 0 && i < drawWidth) {
-                c = (int)(((i << 16) - fx1 + 0xffff) * f);
+                c = FTOI(((i << 16) - fx1 + 0xffff) * f);
                 plot(dst[i], (c >> 4) & 0xf00);
             }
-            c = (int)((fx1 - (i << 16)) * f);
+            c = FTOI((fx1 - (i << 16)) * f);
             c = (c >> 4) & 0xf00;
             i++;
             if (i >= 0 && i < drawWidth)
@@ -130,16 +130,16 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
         }
         i0 = (int)x0;
         i1 = (int)x1;
-        fx0 = (int)(x0 * FIX);
-        fx1 = (int)(x1 * FIX);
-        fy0 = (int)(y0 * FIX);
-        fy1 = (int)(y1 * FIX);
+        fx0 = FTOI(x0 * FIX);
+        fx1 = FTOI(x1 * FIX);
+        fy0 = FTOI(y0 * FIX);
+        fy1 = FTOI(y1 * FIX);
         if (i0 == i1)
             return;
-        step = (int)((fy0 - fy1) * FIX / (fx0 - fx1));
+        step = FTOI((fy0 - fy1) * FIX / (fx0 - fx1));
         /* here c holds the fraction and frac the shade, the other way round than above */
         c = fx0 - (i0 << 16);
-        pos = (int)(fy0 - (float)c * step / FIX);
+        pos = FTOI(fy0 - (float)c * step / FIX);
         if (i0 > drawWidth)
             return;
         if (i1 < 0)
@@ -159,10 +159,10 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
             f = 1.0f - c / FIX;
             i = pos >> 16;
             if (i >= 0 && i < drawHeight) {
-                frac = (int)(((i << 16) - pos + 0xffff) * f);
+                frac = FTOI(((i << 16) - pos + 0xffff) * f);
                 plot(dst[drawPitch * i], (frac >> 4) & 0xf00);
             }
-            frac = (int)((pos - (i << 16)) * f);
+            frac = FTOI((pos - (i << 16)) * f);
             frac = (frac >> 4) & 0xf00;
             i++;
             if (i >= 0 && i < drawHeight)
@@ -185,10 +185,10 @@ void DrawLineAA(float x0, float y0, float x1, float y1)
         i = fy1 >> 16;
         if (f != 0.0f) {
             if (i >= 0 && i < drawHeight) {
-                frac = (int)(((i << 16) - fy1 + 0xffff) * f);
+                frac = FTOI(((i << 16) - fy1 + 0xffff) * f);
                 plot(dst[drawPitch * i], (frac >> 4) & 0xf00);
             }
-            frac = (int)((fy1 - (i << 16)) * f);
+            frac = FTOI((fy1 - (i << 16)) * f);
             frac = (frac >> 4) & 0xf00;
             i++;
             if (i >= 0 && i < drawHeight)
@@ -318,9 +318,9 @@ void DrawTri(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c36c
     static int dvR;
 
-    ya = (int)(a->y * 256.0f);
-    yb = (int)(b->y * 256.0f);
-    yc = (int)(c->y * 256.0f);
+    ya = FTOI(a->y * 256.0f);
+    yb = FTOI(b->y * 256.0f);
+    yc = FTOI(c->y * 256.0f);
     iya = ya >> 8;
     iyb = yb >> 8;
     iyc = yc >> 8;
@@ -334,97 +334,97 @@ void DrawTri(Vertex *a, Vertex *b, Vertex *c)
     if (invWidth == 0.0f)
         return;
     invWidth = 1.0f / invWidth;
-    dudx = (int)(((c->u - a->u) * ratio + a->u - b->u) * invWidth * FIX);
-    dvdx = (int)(((c->v - a->v) * ratio + a->v - b->v) * invWidth * FIX);
+    dudx = FTOI(((c->u - a->u) * ratio + a->u - b->u) * invWidth * FIX);
+    dvdx = FTOI(((c->v - a->v) * ratio + a->v - b->v) * invWidth * FIX);
     SetSpanStep(dudx, dvdx);
 
     if (iya == iyb) {
         if (a->x < b->x) {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - yb);
-            dxR = (int)((c->x - b->x) * invHeight * FIX);
-            duR = (int)((c->u - b->u) * invHeight * FIX);
-            dvR = (int)((c->v - b->v) * invHeight * FIX);
+            dxR = FTOI((c->x - b->x) * invHeight * FIX);
+            duR = FTOI((c->u - b->u) * invHeight * FIX);
+            dvR = FTOI((c->v - b->v) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - ya;
-            xL = dxL / 256 * prestep + (int)(a->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(a->x * FIX);
             prestep = ((y + 1) << 8) - yb;
-            xR = dxR / 256 * prestep + (int)(b->x * FIX);
-            u = duR / 256 * prestep + (int)(b->u * FIX);
-            v = dvR / 256 * prestep + (int)(b->v * FIX);
+            xR = dxR / 256 * prestep + FTOI(b->x * FIX);
+            u = duR / 256 * prestep + FTOI(b->u * FIX);
+            v = dvR / 256 * prestep + FTOI(b->v * FIX);
         } else {
             invHeight = 256.0f / (yc - yb);
-            dxL = (int)((c->x - b->x) * invHeight * FIX);
+            dxL = FTOI((c->x - b->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            duR = (int)((c->u - a->u) * invHeight * FIX);
-            dvR = (int)((c->v - a->v) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            duR = FTOI((c->u - a->u) * invHeight * FIX);
+            dvR = FTOI((c->v - a->v) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - yb;
-            xL = dxL / 256 * prestep + (int)(b->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(b->x * FIX);
             prestep = ((y + 1) << 8) - ya;
-            xR = dxR / 256 * prestep + (int)(a->x * FIX);
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            xR = dxR / 256 * prestep + FTOI(a->x * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else if (iyb == iyc) {
         if (b->x < c->x) {
             invHeight = 256.0f / (yb - ya);
-            dxL = (int)((b->x - a->x) * invHeight * FIX);
+            dxL = FTOI((b->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            duR = (int)((c->u - a->u) * invHeight * FIX);
-            dvR = (int)((c->v - a->v) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            duR = FTOI((c->u - a->u) * invHeight * FIX);
+            dvR = FTOI((c->v - a->v) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         } else {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yb - ya);
-            dxR = (int)((b->x - a->x) * invHeight * FIX);
-            duR = (int)((b->u - a->u) * invHeight * FIX);
-            dvR = (int)((b->v - a->v) * invHeight * FIX);
+            dxR = FTOI((b->x - a->x) * invHeight * FIX);
+            duR = FTOI((b->u - a->u) * invHeight * FIX);
+            dvR = FTOI((b->v - a->v) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else {
         totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);
-        dx1 = (int)((b->x - a->x) * invHeight * FIX);
-        du1 = (int)((b->u - a->u) * invHeight * FIX);
-        dv1 = (int)((b->v - a->v) * invHeight * FIX);
+        dx1 = FTOI((b->x - a->x) * invHeight * FIX);
+        du1 = FTOI((b->u - a->u) * invHeight * FIX);
+        dv1 = FTOI((b->v - a->v) * invHeight * FIX);
         invHeight = 256.0f / (yc - ya);
-        dxR = dx2 = (int)((c->x - a->x) * invHeight * FIX);
-        duR = du2 = (int)((c->u - a->u) * invHeight * FIX);
-        dvR = dv2 = (int)((c->v - a->v) * invHeight * FIX);
+        dxR = dx2 = FTOI((c->x - a->x) * invHeight * FIX);
+        duR = du2 = FTOI((c->u - a->u) * invHeight * FIX);
+        dvR = dv2 = FTOI((c->v - a->v) * invHeight * FIX);
         invHeight = 256.0f / (yc - yb);
-        dxL = (int)((c->x - b->x) * invHeight * FIX);
-        du3 = (int)((c->u - b->u) * invHeight * FIX);
-        dv3 = (int)((c->v - b->v) * invHeight * FIX);
+        dxL = FTOI((c->x - b->x) * invHeight * FIX);
+        du3 = FTOI((c->u - b->u) * invHeight * FIX);
+        dv3 = FTOI((c->v - b->v) * invHeight * FIX);
         prestep = ((iyb + 1) << 8) - yb;
-        x3 = dxL / 256 * prestep + (int)(b->x * FIX);
-        u3 = du3 / 256 * prestep + (int)(b->u * FIX);
-        v3 = dv3 / 256 * prestep + (int)(b->v * FIX);
+        x3 = dxL / 256 * prestep + FTOI(b->x * FIX);
+        u3 = du3 / 256 * prestep + FTOI(b->u * FIX);
+        v3 = dv3 / 256 * prestep + FTOI(b->v * FIX);
         y = iya;
         prestep = ((y + 1) << 8) - ya;
-        xL = xR = (int)(a->x * FIX);
+        xL = xR = FTOI(a->x * FIX);
         xL += dx1 / 256 * prestep;
         xR += dx2 / 256 * prestep;
-        u = (int)(a->u * FIX);
-        v = (int)(a->v * FIX);
+        u = FTOI(a->u * FIX);
+        v = FTOI(a->v * FIX);
         swapped = 0;
         if (dx1 > dx2) {
             u += du1 / 256 * prestep;
@@ -630,11 +630,11 @@ void DrawTriShade(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c3a8
     static int u3;
 
-    shadeRow = tableMem + ((int)(triShade * 255.0f) << 8);
+    shadeRow = tableMem + (FTOI(triShade * 255.0f) << 8);
 
-    ya = (int)(a->y * 256.0f);
-    yb = (int)(b->y * 256.0f);
-    yc = (int)(c->y * 256.0f);
+    ya = FTOI(a->y * 256.0f);
+    yb = FTOI(b->y * 256.0f);
+    yc = FTOI(c->y * 256.0f);
     iya = ya >> 8;
     iyb = yb >> 8;
     iyc = yc >> 8;
@@ -648,97 +648,97 @@ void DrawTriShade(Vertex *a, Vertex *b, Vertex *c)
     if (invWidth == 0.0f)
         return;
     invWidth = 1.0f / invWidth;
-    dudx = (int)(((c->u - a->u) * ratio + a->u - b->u) * invWidth * FIX);
-    dvdx = (int)(((c->v - a->v) * ratio + a->v - b->v) * invWidth * FIX);
+    dudx = FTOI(((c->u - a->u) * ratio + a->u - b->u) * invWidth * FIX);
+    dvdx = FTOI(((c->v - a->v) * ratio + a->v - b->v) * invWidth * FIX);
     SetSpanStep(dudx, dvdx);
 
     if (iya == iyb) {
         if (a->x < b->x) {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - yb);
-            dxR = (int)((c->x - b->x) * invHeight * FIX);
-            duR = (int)((c->u - b->u) * invHeight * FIX);
-            dvR = (int)((c->v - b->v) * invHeight * FIX);
+            dxR = FTOI((c->x - b->x) * invHeight * FIX);
+            duR = FTOI((c->u - b->u) * invHeight * FIX);
+            dvR = FTOI((c->v - b->v) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - ya;
-            xL = dxL / 256 * prestep + (int)(a->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(a->x * FIX);
             prestep = ((y + 1) << 8) - yb;
-            xR = dxR / 256 * prestep + (int)(b->x * FIX);
-            u = duR / 256 * prestep + (int)(b->u * FIX);
-            v = dvR / 256 * prestep + (int)(b->v * FIX);
+            xR = dxR / 256 * prestep + FTOI(b->x * FIX);
+            u = duR / 256 * prestep + FTOI(b->u * FIX);
+            v = dvR / 256 * prestep + FTOI(b->v * FIX);
         } else {
             invHeight = 256.0f / (yc - yb);
-            dxL = (int)((c->x - b->x) * invHeight * FIX);
+            dxL = FTOI((c->x - b->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            duR = (int)((c->u - a->u) * invHeight * FIX);
-            dvR = (int)((c->v - a->v) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            duR = FTOI((c->u - a->u) * invHeight * FIX);
+            dvR = FTOI((c->v - a->v) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - yb;
-            xL = dxL / 256 * prestep + (int)(b->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(b->x * FIX);
             prestep = ((y + 1) << 8) - ya;
-            xR = dxR / 256 * prestep + (int)(a->x * FIX);
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            xR = dxR / 256 * prestep + FTOI(a->x * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else if (iyb == iyc) {
         if (b->x < c->x) {
             invHeight = 256.0f / (yb - ya);
-            dxL = (int)((b->x - a->x) * invHeight * FIX);
+            dxL = FTOI((b->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            duR = (int)((c->u - a->u) * invHeight * FIX);
-            dvR = (int)((c->v - a->v) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            duR = FTOI((c->u - a->u) * invHeight * FIX);
+            dvR = FTOI((c->v - a->v) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         } else {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yb - ya);
-            dxR = (int)((b->x - a->x) * invHeight * FIX);
-            duR = (int)((b->u - a->u) * invHeight * FIX);
-            dvR = (int)((b->v - a->v) * invHeight * FIX);
+            dxR = FTOI((b->x - a->x) * invHeight * FIX);
+            duR = FTOI((b->u - a->u) * invHeight * FIX);
+            dvR = FTOI((b->v - a->v) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else {
         totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);
-        dx1 = (int)((b->x - a->x) * invHeight * FIX);
-        du1 = (int)((b->u - a->u) * invHeight * FIX);
-        dv1 = (int)((b->v - a->v) * invHeight * FIX);
+        dx1 = FTOI((b->x - a->x) * invHeight * FIX);
+        du1 = FTOI((b->u - a->u) * invHeight * FIX);
+        dv1 = FTOI((b->v - a->v) * invHeight * FIX);
         invHeight = 256.0f / (yc - ya);
-        dxR = dx2 = (int)((c->x - a->x) * invHeight * FIX);
-        duR = du2 = (int)((c->u - a->u) * invHeight * FIX);
-        dvR = dv2 = (int)((c->v - a->v) * invHeight * FIX);
+        dxR = dx2 = FTOI((c->x - a->x) * invHeight * FIX);
+        duR = du2 = FTOI((c->u - a->u) * invHeight * FIX);
+        dvR = dv2 = FTOI((c->v - a->v) * invHeight * FIX);
         invHeight = 256.0f / (yc - yb);
-        dxL = (int)((c->x - b->x) * invHeight * FIX);
-        du3 = (int)((c->u - b->u) * invHeight * FIX);
-        dv3 = (int)((c->v - b->v) * invHeight * FIX);
+        dxL = FTOI((c->x - b->x) * invHeight * FIX);
+        du3 = FTOI((c->u - b->u) * invHeight * FIX);
+        dv3 = FTOI((c->v - b->v) * invHeight * FIX);
         prestep = ((iyb + 1) << 8) - yb;
-        x3 = dxL / 256 * prestep + (int)(b->x * FIX);
-        u3 = du3 / 256 * prestep + (int)(b->u * FIX);
-        v3 = dv3 / 256 * prestep + (int)(b->v * FIX);
+        x3 = dxL / 256 * prestep + FTOI(b->x * FIX);
+        u3 = du3 / 256 * prestep + FTOI(b->u * FIX);
+        v3 = dv3 / 256 * prestep + FTOI(b->v * FIX);
         y = iya;
         prestep = ((y + 1) << 8) - ya;
-        xL = xR = (int)(a->x * FIX);
+        xL = xR = FTOI(a->x * FIX);
         xL += dx1 / 256 * prestep;
         xR += dx2 / 256 * prestep;
-        u = (int)(a->u * FIX);
-        v = (int)(a->v * FIX);
+        u = FTOI(a->u * FIX);
+        v = FTOI(a->v * FIX);
         swapped = 0;
         if (dx1 > dx2) {
             u += du1 / 256 * prestep;
@@ -918,9 +918,9 @@ void DrawTriGouraud(Vertex *a, Vertex *b, Vertex *c)
 
     shadeRow = tableMem + (triColor << 8);
 
-    ya = (int)(a->y * 256.0f);
-    yb = (int)(b->y * 256.0f);
-    yc = (int)(c->y * 256.0f);
+    ya = FTOI(a->y * 256.0f);
+    yb = FTOI(b->y * 256.0f);
+    yc = FTOI(c->y * 256.0f);
     iya = ya >> 8;
     iyb = yb >> 8;
     iyc = yc >> 8;
@@ -934,82 +934,82 @@ void DrawTriGouraud(Vertex *a, Vertex *b, Vertex *c)
     width = (b->x - a->x) - (c->x - a->x) * ratio;
     if (width == 0.0f)
         return;
-    dsdx = (int)(((c->shade - a->shade) * ratio + a->shade - b->shade) * FIX / width);
+    dsdx = FTOI(((c->shade - a->shade) * ratio + a->shade - b->shade) * FIX / width);
 
     if (iya == iyb) {
         if (a->x < b->x) {
             invHeight = 256.0f / dyAC;
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - yb);
-            dxR = (int)((c->x - b->x) * invHeight * FIX);
-            dsR = (int)((c->shade - b->shade) * invHeight * FIX);
+            dxR = FTOI((c->x - b->x) * invHeight * FIX);
+            dsR = FTOI((c->shade - b->shade) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - ya;
-            xL = dxL / 256 * prestep + (int)(a->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(a->x * FIX);
             prestep = ((y + 1) << 8) - yb;
-            xR = dxR / 256 * prestep + (int)(b->x * FIX);
-            shade = dsR / 256 * prestep + (int)(b->shade * FIX);
+            xR = dxR / 256 * prestep + FTOI(b->x * FIX);
+            shade = dsR / 256 * prestep + FTOI(b->shade * FIX);
         } else {
             invHeight = 256.0f / (yc - yb);
-            dxL = (int)((c->x - b->x) * invHeight * FIX);
+            dxL = FTOI((c->x - b->x) * invHeight * FIX);
             invHeight = 256.0f / dyAC;
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            dsR = (int)((c->shade - a->shade) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            dsR = FTOI((c->shade - a->shade) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - yb;
-            xL = dxL / 256 * prestep + (int)(b->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(b->x * FIX);
             prestep = ((y + 1) << 8) - ya;
-            xR = dxR / 256 * prestep + (int)(a->x * FIX);
-            shade = dsR / 256 * prestep + (int)(a->shade * FIX);
+            xR = dxR / 256 * prestep + FTOI(a->x * FIX);
+            shade = dsR / 256 * prestep + FTOI(a->shade * FIX);
         }
     } else if (iyb == iyc) {
         if (b->x < c->x) {
             invHeight = 256.0f / dyAB;
-            dxL = (int)((b->x - a->x) * invHeight * FIX);
+            dxL = FTOI((b->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / dyAC;
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            dsR = (int)((c->shade - a->shade) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            dsR = FTOI((c->shade - a->shade) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            shade = dsR / 256 * prestep + (int)(a->shade * FIX);
+            shade = dsR / 256 * prestep + FTOI(a->shade * FIX);
         } else {
             invHeight = 256.0f / dyAC;
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / dyAB;
-            dxR = (int)((b->x - a->x) * invHeight * FIX);
-            dsR = (int)((b->shade - a->shade) * invHeight * FIX);
+            dxR = FTOI((b->x - a->x) * invHeight * FIX);
+            dsR = FTOI((b->shade - a->shade) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            shade = dsR / 256 * prestep + (int)(a->shade * FIX);
+            shade = dsR / 256 * prestep + FTOI(a->shade * FIX);
         }
     } else {
         totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / dyAB;
-        dx1 = (int)((b->x - a->x) * invHeight * FIX);
-        ds1 = (int)((b->shade - a->shade) * invHeight * FIX);
+        dx1 = FTOI((b->x - a->x) * invHeight * FIX);
+        ds1 = FTOI((b->shade - a->shade) * invHeight * FIX);
         invHeight = 256.0f / dyAC;
-        dxR = dx2 = (int)((c->x - a->x) * invHeight * FIX);
-        dsR = ds2 = (int)((c->shade - a->shade) * invHeight * FIX);
+        dxR = dx2 = FTOI((c->x - a->x) * invHeight * FIX);
+        dsR = ds2 = FTOI((c->shade - a->shade) * invHeight * FIX);
         invHeight = 256.0f / (yc - yb);
-        dxL = (int)((c->x - b->x) * invHeight * FIX);
-        ds3 = (int)((c->shade - b->shade) * invHeight * FIX);
+        dxL = FTOI((c->x - b->x) * invHeight * FIX);
+        ds3 = FTOI((c->shade - b->shade) * invHeight * FIX);
         prestep = ((iyb + 1) << 8) - yb;
-        x3 = dxL / 256 * prestep + (int)(b->x * FIX);
-        shade3 = ds3 / 256 * prestep + (int)(b->shade * FIX);
+        x3 = dxL / 256 * prestep + FTOI(b->x * FIX);
+        shade3 = ds3 / 256 * prestep + FTOI(b->shade * FIX);
         y = iya;
         prestep = ((y + 1) << 8) - ya;
-        xL = xR = (int)(a->x * FIX);
+        xL = xR = FTOI(a->x * FIX);
         xL += dx1 / 256 * prestep;
         xR += dx2 / 256 * prestep;
-        shade = (int)(a->shade * FIX);
+        shade = FTOI(a->shade * FIX);
         swapped = 0;
         if (dx1 > dx2) {
             shade += ds1 / 256 * prestep;
@@ -1153,9 +1153,9 @@ void DrawTriFlat(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c368
     static int iya;
 
-    ya = (int)(a->y * 256.0f);
-    yb = (int)(b->y * 256.0f);
-    yc = (int)(c->y * 256.0f);
+    ya = FTOI(a->y * 256.0f);
+    yb = FTOI(b->y * 256.0f);
+    yc = FTOI(c->y * 256.0f);
     iya = ya >> 8;
     iyb = yb >> 8;
     iyc = yc >> 8;
@@ -1166,44 +1166,44 @@ void DrawTriFlat(Vertex *a, Vertex *b, Vertex *c)
     if (iya == iyb) {
         if (a->x < b->x) {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - yb);
-            dxR = (int)((c->x - b->x) * invHeight * FIX);
+            dxR = FTOI((c->x - b->x) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - ya;
-            xL = dxL / 256 * prestep + (int)(a->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(a->x * FIX);
             prestep = ((y + 1) << 8) - yb;
-            xR = dxR / 256 * prestep + (int)(b->x * FIX);
+            xR = dxR / 256 * prestep + FTOI(b->x * FIX);
         } else {
             invHeight = 256.0f / (yc - yb);
-            dxL = (int)((c->x - b->x) * invHeight * FIX);
+            dxL = FTOI((c->x - b->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - yb;
-            xL = dxL / 256 * prestep + (int)(b->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(b->x * FIX);
             prestep = ((y + 1) << 8) - ya;
-            xR = dxR / 256 * prestep + (int)(a->x * FIX);
+            xR = dxR / 256 * prestep + FTOI(a->x * FIX);
         }
     } else if (iyb == iyc) {
         if (b->x < c->x) {
             invHeight = 256.0f / (yb - ya);
-            dxL = (int)((b->x - a->x) * invHeight * FIX);
+            dxL = FTOI((b->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
         } else {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yb - ya);
-            dxR = (int)((b->x - a->x) * invHeight * FIX);
+            dxR = FTOI((b->x - a->x) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
         }
@@ -1212,16 +1212,16 @@ void DrawTriFlat(Vertex *a, Vertex *b, Vertex *c)
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);
-        dx1 = (int)((b->x - a->x) * invHeight * FIX);
+        dx1 = FTOI((b->x - a->x) * invHeight * FIX);
         invHeight = 256.0f / (yc - ya);
-        dxR = dx2 = (int)((c->x - a->x) * invHeight * FIX);
+        dxR = dx2 = FTOI((c->x - a->x) * invHeight * FIX);
         invHeight = 256.0f / (yc - yb);
-        dxL = (int)((c->x - b->x) * invHeight * FIX);
+        dxL = FTOI((c->x - b->x) * invHeight * FIX);
         prestep = ((iyb + 1) << 8) - yb;
-        x3 = dxL / 256 * prestep + (int)(b->x * FIX);
+        x3 = dxL / 256 * prestep + FTOI(b->x * FIX);
         y = iya;
         prestep = ((y + 1) << 8) - ya;
-        xL = xR = (int)(a->x * FIX);
+        xL = xR = FTOI(a->x * FIX);
         xL += dx1 / 256 * prestep;
         xR += dx2 / 256 * prestep;
         swapped = 0;
@@ -1401,9 +1401,9 @@ void DrawTriSemi(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c11c
     static int dvR;
 
-    ya = (int)(a->y * 256.0f);
-    yb = (int)(b->y * 256.0f);
-    yc = (int)(c->y * 256.0f);
+    ya = FTOI(a->y * 256.0f);
+    yb = FTOI(b->y * 256.0f);
+    yc = FTOI(c->y * 256.0f);
     iya = ya >> 8;
     iyb = yb >> 8;
     iyc = yc >> 8;
@@ -1417,97 +1417,97 @@ void DrawTriSemi(Vertex *a, Vertex *b, Vertex *c)
     if (invWidth == 0.0f)
         return;
     invWidth = 1.0f / invWidth;
-    dudx = (int)(((c->u - a->u) * ratio + a->u - b->u) * invWidth * FIX);
-    dvdx = (int)(((c->v - a->v) * ratio + a->v - b->v) * invWidth * FIX);
+    dudx = FTOI(((c->u - a->u) * ratio + a->u - b->u) * invWidth * FIX);
+    dvdx = FTOI(((c->v - a->v) * ratio + a->v - b->v) * invWidth * FIX);
     SetSpanStep(dudx, dvdx);
 
     if (iya == iyb) {
         if (a->x < b->x) {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - yb);
-            dxR = (int)((c->x - b->x) * invHeight * FIX);
-            duR = (int)((c->u - b->u) * invHeight * FIX);
-            dvR = (int)((c->v - b->v) * invHeight * FIX);
+            dxR = FTOI((c->x - b->x) * invHeight * FIX);
+            duR = FTOI((c->u - b->u) * invHeight * FIX);
+            dvR = FTOI((c->v - b->v) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - ya;
-            xL = dxL / 256 * prestep + (int)(a->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(a->x * FIX);
             prestep = ((y + 1) << 8) - yb;
-            xR = dxR / 256 * prestep + (int)(b->x * FIX);
-            u = duR / 256 * prestep + (int)(b->u * FIX);
-            v = dvR / 256 * prestep + (int)(b->v * FIX);
+            xR = dxR / 256 * prestep + FTOI(b->x * FIX);
+            u = duR / 256 * prestep + FTOI(b->u * FIX);
+            v = dvR / 256 * prestep + FTOI(b->v * FIX);
         } else {
             invHeight = 256.0f / (yc - yb);
-            dxL = (int)((c->x - b->x) * invHeight * FIX);
+            dxL = FTOI((c->x - b->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            duR = (int)((c->u - a->u) * invHeight * FIX);
-            dvR = (int)((c->v - a->v) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            duR = FTOI((c->u - a->u) * invHeight * FIX);
+            dvR = FTOI((c->v - a->v) * invHeight * FIX);
             y = iyb;
             prestep = ((y + 1) << 8) - yb;
-            xL = dxL / 256 * prestep + (int)(b->x * FIX);
+            xL = dxL / 256 * prestep + FTOI(b->x * FIX);
             prestep = ((y + 1) << 8) - ya;
-            xR = dxR / 256 * prestep + (int)(a->x * FIX);
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            xR = dxR / 256 * prestep + FTOI(a->x * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else if (iyb == iyc) {
         if (b->x < c->x) {
             invHeight = 256.0f / (yb - ya);
-            dxL = (int)((b->x - a->x) * invHeight * FIX);
+            dxL = FTOI((b->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yc - ya);
-            dxR = (int)((c->x - a->x) * invHeight * FIX);
-            duR = (int)((c->u - a->u) * invHeight * FIX);
-            dvR = (int)((c->v - a->v) * invHeight * FIX);
+            dxR = FTOI((c->x - a->x) * invHeight * FIX);
+            duR = FTOI((c->u - a->u) * invHeight * FIX);
+            dvR = FTOI((c->v - a->v) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         } else {
             invHeight = 256.0f / (yc - ya);
-            dxL = (int)((c->x - a->x) * invHeight * FIX);
+            dxL = FTOI((c->x - a->x) * invHeight * FIX);
             invHeight = 256.0f / (yb - ya);
-            dxR = (int)((b->x - a->x) * invHeight * FIX);
-            duR = (int)((b->u - a->u) * invHeight * FIX);
-            dvR = (int)((b->v - a->v) * invHeight * FIX);
+            dxR = FTOI((b->x - a->x) * invHeight * FIX);
+            duR = FTOI((b->u - a->u) * invHeight * FIX);
+            dvR = FTOI((b->v - a->v) * invHeight * FIX);
             y = iya;
             prestep = ((y + 1) << 8) - ya;
-            xL = xR = (int)(a->x * FIX);
+            xL = xR = FTOI(a->x * FIX);
             xL += dxL / 256 * prestep;
             xR += dxR / 256 * prestep;
-            u = duR / 256 * prestep + (int)(a->u * FIX);
-            v = dvR / 256 * prestep + (int)(a->v * FIX);
+            u = duR / 256 * prestep + FTOI(a->u * FIX);
+            v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else {
         totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);
-        dx1 = (int)((b->x - a->x) * invHeight * FIX);
-        du1 = (int)((b->u - a->u) * invHeight * FIX);
-        dv1 = (int)((b->v - a->v) * invHeight * FIX);
+        dx1 = FTOI((b->x - a->x) * invHeight * FIX);
+        du1 = FTOI((b->u - a->u) * invHeight * FIX);
+        dv1 = FTOI((b->v - a->v) * invHeight * FIX);
         invHeight = 256.0f / (yc - ya);
-        dxR = dx2 = (int)((c->x - a->x) * invHeight * FIX);
-        duR = du2 = (int)((c->u - a->u) * invHeight * FIX);
-        dvR = dv2 = (int)((c->v - a->v) * invHeight * FIX);
+        dxR = dx2 = FTOI((c->x - a->x) * invHeight * FIX);
+        duR = du2 = FTOI((c->u - a->u) * invHeight * FIX);
+        dvR = dv2 = FTOI((c->v - a->v) * invHeight * FIX);
         invHeight = 256.0f / (yc - yb);
-        dxL = (int)((c->x - b->x) * invHeight * FIX);
-        du3 = (int)((c->u - b->u) * invHeight * FIX);
-        dv3 = (int)((c->v - b->v) * invHeight * FIX);
+        dxL = FTOI((c->x - b->x) * invHeight * FIX);
+        du3 = FTOI((c->u - b->u) * invHeight * FIX);
+        dv3 = FTOI((c->v - b->v) * invHeight * FIX);
         prestep = ((iyb + 1) << 8) - yb;
-        x3 = dxL / 256 * prestep + (int)(b->x * FIX);
-        u3 = du3 / 256 * prestep + (int)(b->u * FIX);
-        v3 = dv3 / 256 * prestep + (int)(b->v * FIX);
+        x3 = dxL / 256 * prestep + FTOI(b->x * FIX);
+        u3 = du3 / 256 * prestep + FTOI(b->u * FIX);
+        v3 = dv3 / 256 * prestep + FTOI(b->v * FIX);
         y = iya;
         prestep = ((y + 1) << 8) - ya;
-        xL = xR = (int)(a->x * FIX);
+        xL = xR = FTOI(a->x * FIX);
         xL += dx1 / 256 * prestep;
         xR += dx2 / 256 * prestep;
-        u = (int)(a->u * FIX);
-        v = (int)(a->v * FIX);
+        u = FTOI(a->u * FIX);
+        v = FTOI(a->v * FIX);
         swapped = 0;
         if (dx1 > dx2) {
             u += du1 / 256 * prestep;

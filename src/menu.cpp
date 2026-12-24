@@ -1,7 +1,5 @@
 /* The menu before a race. All names are inferred, that of the file too. */
-#include <windows.h>
-#include <mmsystem.h>
-#include <fstream.h>
+#include "stream.h"
 #include <math.h>
 #include "dd.h"
 #include "pictures.h"
@@ -236,7 +234,8 @@ int menuInit()
     menuSprites.Init();
     menuPlacesCreate();
 
-    ifstream file("data\\menu\\physics.dat", ios::nocreate);
+    std::ifstream file;
+    streamOpen(file, "data\\menu\\physics.dat");
     if (file.is_open()) {
         for (i = 0; i < KINDS; i++)
             file >> frontGrips[i];
@@ -563,7 +562,7 @@ int menuRun()
     dd.OffscreenToBack();
     if (PRESSED(DIK_S)) {
         dd.Lock();
-        pictureWriter.WriteScreen("c:\\");
+        pictureWriter.WriteScreen("pictures\\");
         dd.Unlock();
     }
     if (PRESSED(DIK_ESCAPE) || PRESSED(DIK_BACK)) {
@@ -889,7 +888,7 @@ int menuLeave()
                 }
             }
         }
-        leaveTime = timeGetTime();
+        leaveTime = portMillis();
         leaving = true;
         menuClock();
         menuClock();
@@ -919,7 +918,7 @@ int menuLeave()
         dd.OffscreenToBack();
         renderFlip();
         if (PRESSED(DIK_SPACE) || mouseLeft == 1 && mouseLeftBefore == 0 || PRESSED(DIK_RETURN) ||
-            timeGetTime() - leaveTime > 5000 || PRESSED(DIK_ESCAPE) || PRESSED(DIK_NUMPADENTER)) {
+            portMillis() - leaveTime > 5000 || PRESSED(DIK_ESCAPE) || PRESSED(DIK_NUMPADENTER)) {
             leaving = false;
             if (settings.twoPlayers == 1) {
                 for (i = 0; i < PLAYERS; i++) {
@@ -935,7 +934,7 @@ int menuLeave()
             cameraShow(menuCamera2, 0);
         }
         if (mouseLeft == 1 && mouseLeftBefore == 0 || PRESSED(DIK_SPACE) || PRESSED(DIK_RETURN) || PRESSED(DIK_NUMPADENTER) ||
-            timeGetTime() - leaveTime > 5000) {
+            portMillis() - leaveTime > 5000) {
             menuExit();
             settings.raceWon = 0;
             raceDone = true;
@@ -947,6 +946,7 @@ int menuLeave()
             mainFunc = menuRun;
         }
     }
+    return 1;
 }
 
 // FUNCTION: HOTWHEELS 0x00425dd0

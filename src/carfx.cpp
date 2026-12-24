@@ -139,8 +139,8 @@ void carsSkid(void)
         speed = sqrt(x * x + y * y + z * z);
         if (cars[i].slip > 100 && speed > 15.0 && !cars[i].inAir) {
             dustAdd((cars[i].wheelModels[2]->coord->pos.vx + cars[i].wheelModels[3]->coord->pos.vx) / 2, (cars[i].wheelModels[2]->coord->pos.vy + cars[i].wheelModels[3]->coord->pos.vy) / 2, (cars[i].wheelModels[2]->coord->pos.vz + cars[i].wheelModels[3]->coord->pos.vz) / 2,
-                (int)(3000.0 - speed * 4.0 - cars[i].slip / 4), (int)(x * 0.5 + rand() % 20 - 10.0), (int)(y * 0.5 - (double)(rand() % 10)),
-                (int)(z * 0.5 + rand() % 20 - 10.0), 0);
+                (int)(3000.0 - speed * 4.0 - cars[i].slip / 4), (int)(x * 0.5 + portRand() % 20 - 10.0), (int)(y * 0.5 - (double)(portRand() % 10)),
+                (int)(z * 0.5 + portRand() % 20 - 10.0), 0);
             if (cars[i].slip > 500)
                 cars[i].skidSteps = 2;
         }
@@ -246,9 +246,9 @@ void propsStep(void)
         if (fanWait < 0) {
             fanOn = !fanOn;
             if (fanOn)
-                fanWait = ((rand() & 7) + 4) * 122880;
+                fanWait = ((portRand() & 7) + 4) * 122880;
             else
-                fanWait = ((rand() & 7) + 2) * 122880;
+                fanWait = ((portRand() & 7) + 2) * 122880;
         }
         if (fanOn)
             fanSpeed = fanSpeed < 450 ? fanSpeed + 10 : 450;
@@ -352,7 +352,7 @@ void propsStep(void)
             part = 0;
             soundPlayer.Play(ballPlaces[0], sounds[14], 0, 22050, 0);
             coord = ballPlaces[0]->coord;
-            dustAdd(coord->pos.vx, coord->pos.vy + 800, coord->pos.vz, 1500, rand() % 40 - 20, rand() % 20, rand() % 40 - 20, 0);
+            dustAdd(coord->pos.vx, coord->pos.vy + 800, coord->pos.vz, 1500, portRand() % 40 - 20, portRand() % 20, portRand() % 40 - 20, 0);
         }
         to = ballPlaces[1]->coord;
         from = ballPlaces[0]->coord;
@@ -460,9 +460,9 @@ void carsKnockOut(void)
             }
             if (cars[i].place == carCount - 1 && carCount != 1) {
                 coord = cars[i].model->coord;
-                dustAdd(coord->pos.vx, coord->pos.vy, coord->pos.vz, 2000, rand() % 60 - 30, -20, rand() % 60 - 30, 1);
+                dustAdd(coord->pos.vx, coord->pos.vy, coord->pos.vz, 2000, portRand() % 60 - 30, -20, portRand() % 60 - 30, 1);
                 coord = cars[i].unk1ac->coord;
-                dustAdd(coord->pos.vx, coord->pos.vy, coord->pos.vz, 1500, rand() % 60 - 30, -30, rand() % 60 - 30, 1);
+                dustAdd(coord->pos.vx, coord->pos.vy, coord->pos.vz, 1500, portRand() % 60 - 30, -30, portRand() % 60 - 30, 1);
                 if (smoking != i) {
                     smoking = i;
                     if (cars[i].computer == 1)

@@ -1,5 +1,4 @@
 /* The pictures shown before the menu. All names are inferred. */
-#include <windows.h>
 #include "dd.h"
 #include "pictures.h"
 extern "C" {

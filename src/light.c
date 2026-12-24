@@ -1,5 +1,13 @@
 #include "render.h"
 
+int lightRotate(void);
+int lightProject(void);
+int lightAdd(void);
+int lightRange(void);
+int lightApply(void);
+int squareRoot(int n);
+int lightDraw(Scene *scene, Object *camera);
+
 /* What Object.type points to when the object is a lamp. */
 typedef struct {
     u_char kind;                /* 1 = lights the scene */
@@ -215,7 +223,7 @@ int lightRotate(void)
 }
 
 /* Find the beam of the lamp on the screen; 0 if it cannot be seen.
-   Bug of the original: there is no return value at the end. */
+   In the original there was no return value at the end. */
 // FUNCTION: HOTWHEELS 0x0040b1b0
 int lightProject(void)
 {
@@ -297,6 +305,7 @@ int lightProject(void)
         s->scale = s->end.vz * 2;
     if (s->scale < unk477124 * 4 + 1600)
         s->scale = unk477124 * 4 + 1600;
+    return 1;
 }
 
 // FUNCTION: HOTWHEELS 0x0040b570

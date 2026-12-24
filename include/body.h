@@ -64,7 +64,7 @@ void crossProduct128(Vec3 *a, Vec3 *b, Vec3 *c, Vec3 *out);
 void matrixTranspose(Matrix33 *from, Matrix33 *to);
 void matrixCopy(Matrix33 *from, Matrix33 *to);
 int bodiesInit(int heap);
-int bodySet();              /* int heap, Object *object, Body *body */
+int bodySet(int heap, Object *object, Body *body);
 int bodyReset(BodyState *state, Body *body);
 
 #endif

@@ -25,12 +25,19 @@ void DrawTriGouraud(Vertex *a, Vertex *b, Vertex *c);
 void DrawTriFlat(Vertex *a, Vertex *b, Vertex *c);
 void DrawTriSemi(Vertex *a, Vertex *b, Vertex *c);
 
-/* Assembler module: fills count pixels ending just before dst, right to left. */
-extern "C" void SetSpanStep(int du, int dv);
-extern "C" void FillSpan(u_char *dst, int u, int v, int count, u_char *texture);
-extern "C" void FillSpanFlat(u_char *dst, int color, int count);
-extern "C" void FillSpanGouraud(u_char *dst, int shade, int dshade, int count, u_char *shadeRow);
-extern "C" void FillSpanShade(u_char *dst, int u, int v, int count, u_char *texture, u_char *shadeRow);
-extern "C" void FillSpanSemi(u_char *dst, int u, int v, int count, u_char *texture, u_char *blend);
+/* span.c: fills count pixels ending just before dst, right to left. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+void SetSpanStep(int du, int dv);
+void FillSpan(u_char *dst, int u, int v, int count, u_char *texture);
+void FillSpanFlat(u_char *dst, int color, int count);
+void FillSpanGouraud(u_char *dst, int shade, int dshade, int count, u_char *shadeRow);
+void FillSpanShade(u_char *dst, int u, int v, int count, u_char *texture, u_char *shadeRow);
+void FillSpanSemi(u_char *dst, int u, int v, int count, u_char *texture, u_char *blend);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

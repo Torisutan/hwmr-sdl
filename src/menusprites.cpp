@@ -1,5 +1,4 @@
 /* The flat pictures of the menu, and the mouse. The heap is called "MENUSPRITES"; other names are inferred, that of the file too. */
-#include <windows.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

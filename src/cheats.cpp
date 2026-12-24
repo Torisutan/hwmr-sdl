@@ -85,7 +85,7 @@ void Cheats::Add(char key)
 // FUNCTION: HOTWHEELS 0x0044ef50
 bool Cheats::Check(char *word)
 {
-    if (!_strcmpi(word, &typed[31] - strlen(word))) {
+    if (!portStricmp(word, &typed[31] - strlen(word))) {
         Clear();
         return true;
     } else

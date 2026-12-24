@@ -26,9 +26,9 @@ extern Gate *firstGate;
 int treeLoad(char *name);
 int shadowsInit(int heap, Vec3 *place);
 int shadowCreate(Car *car);
-int bodiesTurn();
-void carReset();                /* int car */
-int carSkillLoad();             /* char *file, CarKind *kind, int heap */
+int bodiesTurn(void);
+void carReset(int car);
+int carSkillLoad(char *file, CarKind *kind, int heap);
 int soundPlay(Object *voice, int sound, int volume, int rate, int unk);
 void SystemError(char module, int number);
 
@@ -190,7 +190,7 @@ int carsInit(void)
             } else {
                 kind = KINDS;
                 while (used[kind])
-                    kind = rand() % KINDS;
+                    kind = portRand() % KINDS;
                 cars[i].computer = 1;
                 cars[i].kind = kind;
             }
@@ -203,7 +203,7 @@ int carsInit(void)
             } else {
                 kind = KINDS;
                 while (used[kind])
-                    kind = rand() % KINDS;
+                    kind = portRand() % KINDS;
                 cars[i].computer = 1;
                 cars[i].kind = kind;
             }

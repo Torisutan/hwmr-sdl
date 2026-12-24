@@ -1,5 +1,5 @@
 /* The best times. All names are inferred, that of the file too. */
-#include <fstream.h>
+#include "stream.h"
 #include <string.h>
 extern "C" {
 #include "car.h"
@@ -30,8 +30,9 @@ Records::~Records()
 void Records::Load()
 {
     int i, j, k, l;
-    ifstream in(file, ios::nocreate);
+    std::ifstream in;
 
+    streamOpen(in, file);
     if (in) {
         for (i = 0; i < 4; i++)
             for (j = 0; j < 4; j++)
@@ -49,8 +50,9 @@ void Records::Load()
 void Records::Save()
 {
     int i, j, k, l;
-    ofstream out(file);
+    std::ofstream out;
 
+    streamOpen(out, file);
     if (out) {
         for (i = 0; i < 4; i++)
             for (j = 0; j < 4; j++)

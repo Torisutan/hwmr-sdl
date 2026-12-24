@@ -23,9 +23,9 @@ Vec3 shadowTo[8];
 extern u_short polysFound[256];
 extern u_short polysFoundCount;
 
-int polyHit();
-int shadowBuild();
-int shadowBuild2();
+int polyHit(Vec3 *from, Vec3 *to, PhysicsPoly *poly, Vec3 *hit);
+int shadowBuild(Car *car);
+int shadowBuild2(Car *car);
 void SystemError(char module, int number);
 
 // GLOBAL: HOTWHEELS 0x00475660

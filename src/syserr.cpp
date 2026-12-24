@@ -1,18 +1,13 @@
-#include <stdlib.h>
-
-/* Whether the original had this macro is a guess; the plain assignment compiles differently. */
-#define CRASH(p) do { *(p) = '*'; } while (0)
+#include "port.h"
 
 extern "C" void SystemError(char module, int number);
 
-/* Stop the game. The message is built for the debugger; then a write to address 0 ends the program. */
+/* Stop the game. The original wrote to address 0 to end the program; the message was only for the debugger. */
 // FUNCTION: HOTWHEELS 0x00427c30
 void SystemError(char module, int number)
 {
-    char message[63] = "SystemError | - |";
-    char *crash = 0;
+    char message[63];
 
-    message[12] = module;
-    _itoa(number, &message[16], 10);
-    CRASH(crash);
+    snprintf(message, sizeof(message), "SystemError | %c |%d", module, number);
+    portFatal("Hot Wheels Micro Racers", message);
 }

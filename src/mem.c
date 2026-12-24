@@ -50,6 +50,7 @@ int memHeapCreate(char *name)
 }
 
 // FUNCTION: HOTWHEELS 0x004230d0
+/* The original did not clear the memory; here it is, so that every run is the same. */
 void *memAlloc(int heap, int size)
 {
     int i, j, k;
@@ -70,7 +71,7 @@ void *memAlloc(int heap, int size)
             for (k = 0; page->blocks[k].size && k < MEM_BLOCKS; k++)
                 ;
             if (k != MEM_BLOCKS) {
-                ptr = malloc(size);
+                ptr = calloc(1, size);
                 if (!ptr)
                     return 0;
                 page->blocks[k].ptr = ptr;
@@ -79,13 +80,13 @@ void *memAlloc(int heap, int size)
             }
         }
         if (j != MEM_PAGES) {
-            page = malloc(sizeof(MemPage));
+            page = calloc(1, sizeof(MemPage));
             if (!page)
                 return 0;
             group->pages[j] = page;
             for (k = 1; k < MEM_BLOCKS; k++)
                 page->blocks[k].size = 0;
-            ptr = malloc(size);
+            ptr = calloc(1, size);
             if (!ptr)
                 return 0;
             page->blocks[0].size = size;
@@ -101,13 +102,13 @@ void *memAlloc(int heap, int size)
     h->groups[i] = group;
     for (j = 0; j < MEM_PAGES; j++)
         group->pages[j] = 0;
-    page = malloc(sizeof(MemPage));
+    page = calloc(1, sizeof(MemPage));
     if (!page)
         return 0;
     group->pages[0] = page;
     for (k = 0; k < MEM_BLOCKS; k++)
         page->blocks[k].size = 0;
-    ptr = malloc(size);
+    ptr = calloc(1, size);
     if (!ptr)
         return 0;
     page->blocks[0].size = size;
@@ -122,21 +123,7 @@ void *memAllocClear(int heap, int bytes)
 
     mem = memAlloc(heap, bytes);
     if (mem) {
-        __asm {
-            pushf
-            push edi
-            cld
-            mov edi, mem
-            xor eax, eax
-            mov ecx, bytes
-            shr ecx, 2
-            rep stosd
-            mov ecx, bytes
-            and ecx, 3
-            rep stosb
-            pop edi
-            popf
-        }
+        memset(mem, 0, bytes);
     }
     return mem;
 }
@@ -164,6 +151,7 @@ int memFree(int heap, void *ptr)
                 if (page->blocks[k].ptr == ptr) {
                     free(ptr);
                     page->blocks[k].size = 0;
+                    page->blocks[k].ptr = 0;
                     return 1;
                 }
             }

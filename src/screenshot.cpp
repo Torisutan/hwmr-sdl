@@ -1,5 +1,4 @@
 /* Writes the screen and the texture pages as TGA files. The heap is called "SCREENSHOT"; the other names are inferred. */
-#include <windows.h>
 #include <stdio.h>
 #include "dd.h"
 #include "sound.h"
@@ -67,7 +66,7 @@ void PictureWriter::WriteScreen(char *name)
     short h = dd.height;
     int x;
     u_char r, g, b;
-    u_short color;
+    uint32_t color;
 
     if (dd.hardware) {
         int y;
@@ -91,11 +90,12 @@ void PictureWriter::WriteScreen(char *name)
         file[15] = h >> 8;
         file[16] = 24;
         file[17] = 0x20;
-        TextureFormat format(&dd.format);
         for (y = 0; y < h; y++) {
             for (x = 0; x < w; x++) {
-                color = ((u_short *)dd.pixels)[y * dd.pitch / 2 + x];
-                UnpackColor(&format, color, &r, &g, &b);
+                color = ((uint32_t *)dd.pixels)[y * dd.pitch / 4 + x];
+                r = (u_char)(color >> 16);
+                g = (u_char)(color >> 8);
+                b = (u_char)color;
                 file[(y * w + x) * 3 + 18] = b;
                 file[(y * w + x) * 3 + 19] = g;
                 file[(y * w + x) * 3 + 20] = r;
@@ -140,39 +140,16 @@ void PictureWriter::WriteScreen(char *name)
     }
 }
 
-// FUNCTION: HOTWHEELS 0x0044bf50
-void PictureWriter::UnpackColor(TextureFormat *format, u_short color, u_char *r, u_char *g, u_char *b)
-{
-    if (!format->bits)
-        return;
-    if (format->redFirst) {
-        *r = (u_char)((color & format->redMask) >> (format->blueBits + format->greenBits));
-        *g = (u_char)((color & format->greenMask) >> format->blueBits);
-        *b = (u_char)(color & format->blueMask);
-    } else {
-        *b = (u_char)((color & format->blueMask) >> (format->redBits + format->greenBits));
-        *g = (u_char)((color & format->greenMask) >> format->redBits);
-        *r = (u_char)(color & format->redMask);
-    }
-    *r = *r << (8 - format->redBits);
-    *g = *g << (8 - format->greenBits);
-    *b = *b << (8 - format->blueBits);
-}
-
 // FUNCTION: HOTWHEELS 0x0044c030
 void PictureWriter::Save(char *name, int size)
 {
-    WIN32_FIND_DATA find;
     char path[260];
-    HANDLE handle;
     short number = 0;
 
     while (1) {
-        sprintf(path, "%s%d.tga", name, number);
-        handle = FindFirstFile(path, &find);
-        if (handle == INVALID_HANDLE_VALUE)
+        snprintf(path, sizeof(path), "%s%d.tga", name, number);
+        if (!portExists(path))
             break;
-        FindClose(handle);
         number++;
     }
     fileSave(path, file, size);
@@ -185,7 +162,7 @@ void PictureWriter::Delete(char *name)
     short number = 0;
 
     do {
-        sprintf(path, "%s%d.tga", name, number);
+        snprintf(path, sizeof(path), "%s%d.tga", name, number);
         number++;
-    } while (DeleteFile(path));
+    } while (portRemove(path) == 0);
 }

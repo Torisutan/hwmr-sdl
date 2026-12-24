@@ -4,6 +4,19 @@
 #include "trig.h"
 #include "object.h"
 
+int animFindNodes(Coord *coord, Object *object);
+int animStep(int which);
+int animCollect(WorkPose *pose, WorkNode *nodes, int span, int skip, int which);
+int animBetween(WorkPose *pose, WorkNode *nodes, int t, int which);
+int animApply(WorkPose *pose, WorkNode *nodes);
+int animApplyStep(void);
+int animAdvance(int which);
+int animCopy(WorkPose *pose, WorkNode *nodes, int which);
+int animBlend(WorkPose *pose0, WorkNode *nodes0, int which0, WorkPose *pose1, WorkNode *nodes1, int which1, int t);
+int animShift(void);
+int quatSlerp(int *a, int *b, int *out, int t);
+int animTouch(Coord *coord);
+
 // GLOBAL: HOTWHEELS 0x004771cc
 char *animUsed;
 // GLOBAL: HOTWHEELS 0x004771e0
@@ -763,10 +776,10 @@ int animAdvance(int which)
             if (anim->state & ANIM_ONCE) {
                 if (!anim->state2) {
                     animRemove(anim);
-                    return;
+                    return 0;
                 }
                 anim->time = old;
-                return;
+                return 0;
             }
             do {
                 anim->time -= anim->sets[0]->frameCount << 12;
@@ -799,7 +812,7 @@ int animAdvance(int which)
         if ((anim->time2 >> 12) >= anim->sets[1]->frameCount) {
             if (anim->state2 & ANIM_ONCE) {
                 animRemove(anim);
-                return;
+                return 0;
             }
             do {
                 anim->time2 -= (anim->sets[1]->frameCount << 12) + 0x1000;

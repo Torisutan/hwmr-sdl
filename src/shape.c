@@ -35,8 +35,8 @@ short primMax;
 
 void SystemError(char module, int number);
 void *slotTake(ShapeSlot *slots, short max, short *pos);
-void shapeDelete();
-void shapeProject();
+void shapeDelete(Shape *shape);
+void shapeProject(Shape *shape);
 void shapeFlatten(Shape *shape, Vec3 *corners);
 
 // FUNCTION: HOTWHEELS 0x00427d90

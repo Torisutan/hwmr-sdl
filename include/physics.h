@@ -74,11 +74,11 @@ typedef struct {
 } DynVert;
 
 /* Called, not inlined, by functions of the same file or so. */
-int polyDistance();             /* Vec3 *pos, int nx, int ny, int nz, PhysicsVert *vert */
-int polyInside();               /* Vec3 *pos, PhysicsPoly *poly */
+int polyDistance(Vec3 *pos, int nx, int ny, int nz, PhysicsVert *vert);
+int polyInside(Vec3 *pos, PhysicsPoly *poly);
 int polysDistance(PhysicsLeaves *leaves, int x, int z, int y, u_char *surface);
 void physicsSet(char *data);
-int nodeFind();                 /* int x, int z */
+int nodeFind(int x, int z);
 int nodesFindNear(int range, int x, int z);
 int tilesFindNear(int range, int x, int z);
 int groundHeight(int x, int z, int y, u_char *surface);

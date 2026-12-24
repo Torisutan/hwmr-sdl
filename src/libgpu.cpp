@@ -2,6 +2,7 @@
 #include "libgpu.h"
 #include "dd.h"
 #include "drawtri.h"
+#include "render.h"
 #include "texture.h"
 
 // GLOBAL: HOTWHEELS 0x00461624
@@ -48,10 +49,19 @@ void SetDrawArea(DR_AREA *p, RECT16 *r)
 }
 
 // FUNCTION: HOTWHEELS 0x0041c0f0
+/* A tag is 0 at the end, 1 or 0xffffffff for the next or previous entry of the ordering table, or a primitive: its place in the buffer of
+   primitives, from 16. The original kept its address, which may need 64 bits. Primitives from elsewhere are copied into the buffer. */
 void AddPrim(u_long *ot, P_TAG *p)
 {
+    if ((u_char *)p < db->primBase || (u_char *)p >= db->primEnd) {
+        if (db->prim + sizeof(POLY_GT4) > db->primEnd)
+            return;
+        memcpy(db->prim, p, sizeof(POLY_GT4));
+        p = (P_TAG *)db->prim;
+        db->prim += sizeof(POLY_GT4);
+    }
     p->tag = *ot;
-    *ot = (u_long)p;
+    *ot = (u_long)((u_char *)p - db->primBase) + 16;
 }
 
 // FUNCTION: HOTWHEELS 0x0041c100
@@ -86,6 +96,7 @@ int ClearOTagR(u_long *ot, int n)
 void DrawOTag(u_long *p)
 {
     u_long tag;
+    P_TAG *prim;
 
     tag = *p;
     while (tag) {
@@ -96,8 +107,9 @@ void DrawOTag(u_long *p)
             p--;
             tag = *p;
         } else {
-            DrawPrim((void *)tag);
-            tag = *(u_long *)tag;
+            prim = (P_TAG *)(db->primBase + (tag - 16));
+            DrawPrim(prim);
+            tag = prim->tag;
         }
     }
     if (drawSyncCallback)

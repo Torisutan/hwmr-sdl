@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "trig.h"
 
 /* The same as SquareRoot0, written once more. */

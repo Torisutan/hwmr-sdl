@@ -1,6 +1,5 @@
 /* Trails behind a car with an extra push: ribbons of quads that get narrow with time. "Serpentine" is the original's word for a trail; the other
    names are inferred. */
-#include <windows.h>
 #include <math.h>
 extern "C" {
 #include "car.h"
@@ -193,7 +192,6 @@ void Trails::Draw(Object *camera)
             p->u3 = u;
             p->v3 = 209;
             if (trail->length > LENGTH_MAX) {
-                OutputDebugString("Too long serpentine, skipped\n");
                 continue;
             }
             d.vx = trail->pos.vx - camera->coord->pos.vx;

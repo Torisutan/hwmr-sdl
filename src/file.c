@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include "port.h"
 #include "file.h"
 #include "libsn.h"
 #include "mem.h"
@@ -15,9 +16,9 @@ FILE *PCopen(char *name, int flags)
     FILE *fd;
 
     if (flags == 1)
-        fd = fopen(name, "wb");
+        fd = portOpen(name, "wb");
     else
-        fd = fopen(name, "rb");
+        fd = portOpen(name, "rb");
     if (!fd)
         return (FILE *)-1;
     return fd;
@@ -28,7 +29,7 @@ FILE *PCcreat(char *name, int perms)
 {
     FILE *fd;
 
-    fd = fopen(name, "wb");
+    fd = portOpen(name, "wb");
     if (!fd)
         return (FILE *)-1;
     return fd;
@@ -63,15 +64,15 @@ int PClseek(FILE *fd, int offset, int mode)
 int fileReadPart(char *name, void *buf, int size, int offset)
 {
     FILE *fp;
-    fpos_t pos;
 
-    fp = fopen(name, "rb");
+    fp = portOpen(name, "rb");
     if (!fp)
         return 0;
-    pos = offset;
-    fsetpos(fp, &pos);
-    if (fread(buf, 1, size, fp) != (size_t)size)
+    fseek(fp, offset, SEEK_SET);
+    if (fread(buf, 1, size, fp) != (size_t)size) {
+        fclose(fp);
         return 0;
+    }
     fclose(fp);
     return 1;
 }
@@ -80,7 +81,6 @@ int fileReadPart(char *name, void *buf, int size, int offset)
 void *fileLoad(int heap, char *name)
 {
     FILE *fp;
-    fpos_t pos;
     void *buf;
     int size;
 
@@ -92,11 +92,9 @@ void *fileLoad(int heap, char *name)
     buf = memAlloc(heap, size);
     if (!buf)
         return 0;
-    fp = fopen(name, "rb");
+    fp = portOpen(name, "rb");
     if (!fp)
         return 0;
-    pos = 0;
-    fsetpos(fp, &pos);
     if (fread(buf, 1, size, fp) != (size_t)size) {
         fclose(fp);
         return 0;
@@ -109,7 +107,6 @@ void *fileLoad(int heap, char *name)
 void *fileLoadSize(int heap, char *name, int *sizeOut)
 {
     FILE *fp;
-    fpos_t pos;
     void *buf;
     int size;
 
@@ -126,11 +123,9 @@ void *fileLoadSize(int heap, char *name, int *sizeOut)
     buf = memAlloc(heap, size);
     if (!buf)
         return 0;
-    fp = fopen(name, "rb");
+    fp = portOpen(name, "rb");
     if (!fp)
         return 0;
-    pos = 0;
-    fsetpos(fp, &pos);
     if (fread(buf, 1, size, fp) != (size_t)size) {
         fclose(fp);
         return 0;
@@ -143,7 +138,6 @@ void *fileLoadSize(int heap, char *name, int *sizeOut)
 char *fileLoadText(int heap, char *name)
 {
     FILE *fp;
-    fpos_t pos;
     char *buf;
     int size;
 
@@ -155,11 +149,9 @@ char *fileLoadText(int heap, char *name)
     buf = memAlloc(heap, size + 1);
     if (!buf)
         return 0;
-    fp = fopen(name, "rb");
+    fp = portOpen(name, "rb");
     if (!fp)
         return 0;
-    pos = 0;
-    fsetpos(fp, &pos);
     if (fread(buf, 1, size, fp) != (size_t)size) {
         fclose(fp);
         return 0;
@@ -174,11 +166,13 @@ int fileSave(char *name, void *buf, int size)
 {
     FILE *fp;
 
-    fp = fopen(name, "wb");
+    fp = portOpen(name, "wb");
     if (!fp)
         return 0;
-    if (fwrite(buf, 1, size, fp) != (size_t)size)
+    if (fwrite(buf, 1, size, fp) != (size_t)size) {
+        fclose(fp);
         return 0;
+    }
     fclose(fp);
     return 1;
 }
@@ -202,7 +196,7 @@ int fileSize(char *name)
     FILE *fp;
     int size;
 
-    fp = fopen(name, "r");
+    fp = portOpen(name, "r");
     if (!fp)
         return 0;
     size = fileSizeFp(fp);
@@ -213,13 +207,13 @@ int fileSize(char *name)
 // FUNCTION: HOTWHEELS 0x00411070
 int fileDelete(char *name)
 {
-    return remove(name) == 0;
+    return portRemove(name) == 0;
 }
 
 // FUNCTION: HOTWHEELS 0x00411090
 int fileRename(char *oldName, char *newName)
 {
-    return rename(oldName, newName) == 0;
+    return portRename(oldName, newName) == 0;
 }
 
 // FUNCTION: HOTWHEELS 0x004110b0
@@ -227,7 +221,7 @@ int fileExists(char *name)
 {
     FILE *fp;
 
-    fp = fopen(name, "r");
+    fp = portOpen(name, "r");
     if (!fp)
         return 0;
     fclose(fp);

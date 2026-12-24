@@ -1,10 +1,12 @@
-/* Sounds with DirectSound; louder and more to one side according to the place of the source. All names are inferred. */
+/* Sounds; louder and more to one side according to the place of the source. All names are inferred. */
 #include <math.h>
 #include <string.h>
 #include "sound.h"
 extern "C" {
 #include "object.h"
 }
+
+SoundData *soundRead(const char *file);
 
 #define SILENT -10000
 
@@ -21,107 +23,39 @@ SoundPlayer soundPlayer;
 Sound *sounds[100];
 
 // FUNCTION: HOTWHEELS 0x0044efd0
-HRESULT SoundPlayer::Init(HWND window)
+bool SoundPlayer::Init()
 {
-    HRESULT hr;
-    DSBUFFERDESC desc;
-    WAVEFORMATEX format;
-
-    ds = NULL;
-    primary = NULL;
-    if (FAILED(hr = DirectSoundCreate(NULL, &ds, NULL)))
-        return hr;
-    if (FAILED(hr = ds->SetCooperativeLevel(window, DSSCL_EXCLUSIVE)))
-        return hr;
-    ZeroMemory(&desc, sizeof(desc));
-    desc.dwSize = sizeof(desc);
-    desc.dwFlags = DSBCAPS_PRIMARYBUFFER;
-    desc.dwBufferBytes = 0;
-    desc.lpwfxFormat = NULL;
-    if (FAILED(hr = ds->CreateSoundBuffer(&desc, &primary, NULL)))
-        return hr;
-    ZeroMemory(&format, sizeof(format));
-    format.wFormatTag = WAVE_FORMAT_PCM;
-    format.nChannels = 2;
-    format.nSamplesPerSec = 22050;
-    format.wBitsPerSample = 16;
-    format.nBlockAlign = format.wBitsPerSample / 8 * format.nChannels;
-    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
-    if (FAILED(hr = primary->SetFormat(&format)))
-        return hr;
-    if (primary) {
-        primary->Release();
-        primary = NULL;
-    }
+    soundOpen();
     count = 0;
     ready = true;
-    return S_OK;
+    return true;
 }
 
 // FUNCTION: HOTWHEELS 0x0044f0d0
-HRESULT SoundPlayer::Release()
+void SoundPlayer::Release()
 {
-    if (ds) {
-        ds->Release();
-        ds = NULL;
-    }
-    return S_OK;
+    soundClose();
 }
 
 // FUNCTION: HOTWHEELS 0x0044f0f0
 Sound *SoundPlayer::Load(char *file)
 {
-    IDirectSoundBuffer *buffer;
-    DSBUFFERDESC desc;
-    BYTE *data;
-    UINT size, sizeRead;
-    void *to, *to2;
-    DWORD length, length2;
+    SoundData *data;
 
     if (!ready)
         return NULL;
-    if (FAILED(wave.Open(file)))
+    data = soundRead(file);
+    if (!data)
         return NULL;
-    wave.Reset();
-    size = wave.m_ckIn.cksize;
-    data = new BYTE[size];
-    if (data == NULL) {
-        wave.Close();
-        return NULL;
-    }
-    if (FAILED(wave.Read(size, data, &sizeRead))) {
-        wave.Close();
-        return NULL;
-    }
-    wave.Close();
-    ZeroMemory(&desc, sizeof(desc));
-    desc.dwSize = sizeof(desc);
-    desc.dwFlags = DSBCAPS_STATIC | DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME;
-    desc.dwBufferBytes = sizeRead;
-    desc.lpwfxFormat = wave.m_pwfx;
-    if (FAILED(ds->CreateSoundBuffer(&desc, &buffer, NULL)))
-        return NULL;
-    to = NULL;
-    to2 = NULL;
-    if (FAILED(buffer->Lock(0, desc.dwBufferBytes, &to, &length, &to2, &length2, 0))) {
-        buffer->Release();
-        return NULL;
-    }
-    memcpy(to, data, desc.dwBufferBytes);
-    buffer->Unlock(to, desc.dwBufferBytes, NULL, 0);
-    to = NULL;
-    delete data;
-    return new Sound(buffer);
+    return new Sound(new SoundBuffer(data));
 }
 
 /* The same samples once more, to play them twice at a time. */
 // FUNCTION: HOTWHEELS 0x0044f260
 Sound *SoundPlayer::Copy(Sound *sound)
 {
-    IDirectSoundBuffer *buffer;
-
-    if (ready && SUCCEEDED(ds->DuplicateSoundBuffer(sound->Buffer(), &buffer)))
-        return new Sound(buffer);
+    if (ready && sound)
+        return new Sound(new SoundBuffer(sound->Buffer()->data));
     return NULL;
 }
 
@@ -144,7 +78,7 @@ void SoundPlayer::StopAll()
 // FUNCTION: HOTWHEELS 0x0044f390
 void SoundPlayer::Free(Sound *sound)
 {
-    if (ready) {
+    if (ready && sound) {
         sound->Stop();
         delete sound;
     }
@@ -173,7 +107,7 @@ void SoundPlayer::Step(short most, Object *camera, Object *camera2)
     for (i = 0; i < count; i++) {
         if (list[i]) {
             list[i]->Buffer()->GetStatus(&list[i]->status);
-            if (!(list[i]->status & DSBSTATUS_PLAYING) && !list[i]->starting && !list[i]->loop) {
+            if (!(list[i]->status & SOUND_PLAYING) && !list[i]->starting && !list[i]->loop) {
                 if (list[i]->copy == true)
                     Free(list[i]);
                 Remove(i);
@@ -287,7 +221,7 @@ void SoundPlayer::Step(short most, Object *camera, Object *camera2)
 // FUNCTION: HOTWHEELS 0x0044f990
 void SoundPlayer::Stop(Sound *sound)
 {
-    if (ready)
+    if (ready && sound)
         sound->Stop();
 }
 
@@ -358,7 +292,7 @@ void Sound::SetVolume(int volume)
 }
 
 // FUNCTION: HOTWHEELS 0x0044fbf0
-IDirectSoundBuffer *Sound::Buffer()
+SoundBuffer *Sound::Buffer()
 {
     if (!soundPlayer.ready)
         return NULL;
@@ -370,7 +304,8 @@ int Sound::Start()
 {
     if (!soundPlayer.ready)
         return 0;
-    return buffer->Play(0, 0, loop ? DSBPLAY_LOOPING : 0);
+    buffer->Play(loop != 0);
+    return 0;
 }
 
 // FUNCTION: HOTWHEELS 0x0044fc30

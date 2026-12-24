@@ -1,5 +1,4 @@
 /* Puts items into the menus. All names are inferred, that of the file too. */
-#include <windows.h>
 #include "dd.h"
 #include "pictures.h"
 extern "C" {

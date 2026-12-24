@@ -1,6 +1,8 @@
-/* Music from the CD, with MCI. All names are inferred. */
-#include <windows.h>
-#include <mmsystem.h>
+/* Music. The original played the audio tracks of its CD; here they are files called track02 to track05, as the CD numbers them. */
+#include <SDL3/SDL.h>
+#include <math.h>
+#include <string>
+#include "options.h"
 #include "sound.h"
 extern "C" {
 #include "car.h"
@@ -9,23 +11,63 @@ extern "C" {
 #include "texture.h"
 }
 #include "race.h"
-
-#define FRAMES(m, s, f) (((m) * 60 + (s)) * 75 + (f))
-#define TRACK_START(t) FRAMES(tracks[t].minute, tracks[t].second, tracks[t].frame)
+#include "music.h"
 
 // GLOBAL: HOTWHEELS 0x004739d8
 CdPlayer cdPlayer;
 
-// FUNCTION: HOTWHEELS 0x0044e690
-bool CdPlayer::Open(char *drive)
+static MusicFile *music;            /* the open track */
+static SDL_AudioStream *convert;    /* from its rate to that of the mixer */
+static bool playing;
+static bool ended;
+
+static std::string trackPath(int number)
 {
-    open.lpstrDeviceType = "cdaudio";
-    open.lpstrElementName = drive;
-    if (mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE, (DWORD)&open))
-        return false;
-    device = open.wDeviceID;
-    set.dwTimeFormat = MCI_FORMAT_MSF;
-    mciSendCommand(device, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD)&set);
+    static const char *const types[] = {".ogg", ".wav", ".flac", ".mp3"};
+    std::string folders[4];
+    char name[32];
+    size_t i, j;
+
+    if (options.music[0])
+        folders[0] = options.music;
+    folders[1] = std::string(options.user) + "/music";
+    folders[2] = std::string(options.data) + "/music";
+    folders[3] = std::string(options.data) + "/MUSIC";
+    SDL_snprintf(name, sizeof(name), "/track%02d", number);
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < SDL_arraysize(types) && !folders[i].empty(); j++) {
+            std::string path = folders[i] + name + types[j];
+
+            if (musicKnows(types[j]) && SDL_GetPathInfo(path.c_str(), NULL))
+                return path;
+        }
+    }
+    return "";
+}
+
+static void trackClose(void)
+{
+    MusicFile *old;
+    SDL_AudioStream *oldConvert;
+
+    soundLock();
+    old = music;
+    oldConvert = convert;
+    music = NULL;
+    convert = NULL;
+    playing = false;
+    ended = false;
+    soundUnlock();
+    delete old;
+    if (oldConvert)
+        SDL_DestroyAudioStream(oldConvert);
+}
+
+// FUNCTION: HOTWHEELS 0x0044e690
+bool CdPlayer::Open()
+{
+    track = -1;
+    paused = false;
     time = 0;
     return true;
 }
@@ -33,39 +75,50 @@ bool CdPlayer::Open(char *drive)
 // FUNCTION: HOTWHEELS 0x0044e710
 bool CdPlayer::Close()
 {
-    Stop();
-    mciSendCommand(device, MCI_CLOSE, 0, 0);
+    trackClose();
     return true;
 }
 
+/* After a pause it goes on where it was. */
 // FUNCTION: HOTWHEELS 0x0044e750
 bool CdPlayer::Play(short number)
 {
-    int from, to;
-
     if (!paused)
         track = number;
     if (track == -1)
         return false;
-    play.dwFrom = 0;
-    play.dwTo = 0;
-    from = TRACK_START(track);
-    to = TRACK_START(track + 1) - 1;
-    play.dwFrom = MCI_MAKE_MSF(Minutes(from), Seconds(from), Frames(from));
-    play.dwTo = MCI_MAKE_MSF(Minutes(to), Seconds(to), Frames(to));
-    if (paused == true) {
-        mciSendCommand(device, MCI_PLAY, MCI_TO, (DWORD)&play);
+    if (paused) {
         paused = false;
+        soundLock();
+        playing = music != NULL;
+        soundUnlock();
         return true;
     }
-    mciSendCommand(device, MCI_PLAY, MCI_FROM | MCI_TO, (DWORD)&play);
+    trackClose();
+    if (!options.headless && options.musicVolume > 0) {
+        std::string path = trackPath(track + 1);
+        MusicFile *file = path.empty() ? NULL : musicOpen(path.c_str());
+
+        if (file) {
+            SDL_AudioSpec from = {SDL_AUDIO_S16, 2, file->rate}, to = {SDL_AUDIO_F32, 2, 44100};
+            SDL_AudioStream *stream = SDL_CreateAudioStream(&from, &to);
+
+            soundLock();
+            music = file;
+            convert = stream;
+            playing = true;
+            soundUnlock();
+        }
+    }
     return true;
 }
 
 // FUNCTION: HOTWHEELS 0x0044e8d0
 bool CdPlayer::Pause()
 {
-    mciSendCommand(device, MCI_PAUSE, 0, (DWORD)&generic);
+    soundLock();
+    playing = false;
+    soundUnlock();
     paused = true;
     return true;
 }
@@ -73,7 +126,7 @@ bool CdPlayer::Pause()
 // FUNCTION: HOTWHEELS 0x0044e900
 bool CdPlayer::Stop()
 {
-    mciSendCommand(device, MCI_STOP, 0, (DWORD)&generic);
+    trackClose();
     paused = false;
     return true;
 }
@@ -82,67 +135,45 @@ bool CdPlayer::Stop()
 // FUNCTION: HOTWHEELS 0x0044e930
 bool CdPlayer::Step(int step)
 {
-    int number;
-
     time += step;
     if (time < 0x78000)
         return false;
     time = 0;
-    status.dwItem = MCI_STATUS_POSITION;
-    mciSendCommand(device, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&status);
-    number = track;
-    if (FRAMES(MCI_MSF_MINUTE(status.dwReturn), MCI_MSF_SECOND(status.dwReturn), MCI_MSF_FRAME(status.dwReturn)) >= TRACK_START(number + 1) - 1)
-        Play(number);
+    if (ended)
+        Play(track);
     return true;
 }
 
-// FUNCTION: HOTWHEELS 0x0044ea00
-bool CdPlayer::ReadTracks()
+/* Called by the mixer. */
+void musicMix(float *out, int frames)
 {
-    int i, end;
+    float volume = options.musicVolume / 100.0f;
+    float part[512 * 2];
+    int i, got, bytes;
 
-    status.dwItem = MCI_STATUS_NUMBER_OF_TRACKS;
-    mciSendCommand(device, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&status);
-    trackCount = (short)status.dwReturn;
-    for (i = 1; i <= trackCount; i++) {
-        status.dwItem = MCI_STATUS_POSITION;
-        status.dwTrack = i;
-        if (mciSendCommand(device, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK, (DWORD)&status)) {
-            mciSendCommand(device, MCI_CLOSE, 0, 0);
-            return false;
+    if (!playing || !music || !convert)
+        return;
+    while (frames > 0) {
+        bytes = SDL_min(frames, 512) * 2 * (int)sizeof(float);
+        while (SDL_GetAudioStreamAvailable(convert) < bytes && !ended) {
+            short samples[1024 * 2];
+
+            got = music->Read(samples, 1024);
+            if (got > 0) {
+                SDL_PutAudioStreamData(convert, samples, got * 2 * sizeof(short));
+            } else {
+                SDL_FlushAudioStream(convert);
+                ended = true;
+            }
         }
-        tracks[i - 1].minute = MCI_MSF_MINUTE(status.dwReturn);
-        tracks[i - 1].second = MCI_MSF_SECOND(status.dwReturn);
-        tracks[i - 1].frame = MCI_MSF_FRAME(status.dwReturn);
+        got = SDL_GetAudioStreamData(convert, part, bytes) / (int)sizeof(float);
+        if (got <= 0) {
+            playing = false;
+            return;
+        }
+        for (i = 0; i < got; i++)
+            out[i] += part[i] * volume;
+        out += got;
+        frames -= got / 2;
     }
-    status.dwItem = MCI_STATUS_LENGTH;
-    status.dwTrack = trackCount;
-    if (mciSendCommand(device, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK, (DWORD)&status)) {
-        mciSendCommand(device, MCI_CLOSE, 0, 0);
-        return false;
-    }
-    end = FRAMES(tracks[trackCount - 1].minute + MCI_MSF_MINUTE(status.dwReturn), MCI_MSF_SECOND(status.dwReturn) + tracks[trackCount - 1].second,
-                 MCI_MSF_FRAME(status.dwReturn)) + tracks[trackCount - 1].frame + 1;
-    tracks[trackCount].minute = Minutes(end);
-    tracks[trackCount].second = Seconds(end);
-    tracks[trackCount].frame = Frames(end);
-    return true;
-}
-
-// FUNCTION: HOTWHEELS 0x0044ebc0
-short CdPlayer::Minutes(int frames)
-{
-    return frames / (75 * 60);
-}
-
-// FUNCTION: HOTWHEELS 0x0044ebe0
-short CdPlayer::Seconds(int frames)
-{
-    return frames / 75 % 60;
-}
-
-// FUNCTION: HOTWHEELS 0x0044ec10
-short CdPlayer::Frames(int frames)
-{
-    return frames % 75;
 }

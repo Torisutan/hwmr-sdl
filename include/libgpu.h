@@ -1,7 +1,9 @@
 /* PC replacement for the PlayStation PsyQ libgpu. Names, prototypes and struct shapes are PsyQ's;
-   the tag is a full pointer here instead of addr:24/len:8. */
+   the tag is a place in the buffer of primitives here (see AddPrim) instead of addr:24/len:8. */
 #ifndef LIBGPU_H
 #define LIBGPU_H
+
+#include "port.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -9,7 +11,6 @@ extern "C" {
 
 typedef unsigned char u_char;
 typedef unsigned short u_short;
-typedef unsigned long u_long;
 
 typedef struct {
     short x, y;

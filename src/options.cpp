@@ -1,6 +1,5 @@
 /* The settings and their file. All names are inferred, that of the file too. */
-#include <windows.h>
-#include <fstream.h>
+#include "stream.h"
 #include <string.h>
 #include "dd.h"
 #include "pictures.h"
@@ -80,9 +79,10 @@ int prizeLocked(short n)
 // FUNCTION: HOTWHEELS 0x00426bf0
 void optionsLoad()
 {
-    ifstream file("data\\menu\\settings.dat", ios::nocreate);
+    std::ifstream file;
     int i;
 
+    streamOpen(file, "data\\menu\\settings.dat");
     if (file) {
         file >> settings.direct3d;
         file >> settings.screenSize;
@@ -113,9 +113,10 @@ void optionsLoad()
 // FUNCTION: HOTWHEELS 0x00426d60
 void optionsSave()
 {
-    ofstream file("data\\menu\\settings.dat");
+    std::ofstream file;
     int i;
 
+    streamOpen(file, "data\\menu\\settings.dat");
     file << settings.direct3d << "\n";
     file << settings.screenSize << "\n";
     file << settings.gameLevel << "\n";

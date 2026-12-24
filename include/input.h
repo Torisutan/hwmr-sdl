@@ -1,10 +1,7 @@
-/* Keyboard, mouse and joysticks (DirectInput), read once per frame and turned into PlayStation pad buttons. */
+/* Keyboard, mouse and joysticks, read once per frame and turned into PlayStation pad buttons. */
 #ifndef INPUT_H
 #define INPUT_H
 
-#define DIRECTINPUT_VERSION 0x0700
-#include <windows.h>
-#include <dinput.h>
 #include "libgpu.h"
 #include "settings.h"
 
@@ -28,7 +25,7 @@ typedef struct {
     int buttons;            /* 04 PADRup and so on */
     short x;                /* 08 axes, -32768 to 32767, or the movement of the mouse */
     short y;
-    IDirectInputDevice2 *device;    /* 0c joystick */
+    struct InputDevice *device;     /* 0c joystick */
 } Pad;
 
 typedef struct {
@@ -43,7 +40,6 @@ extern int joystickCount;
 int inputInit(void);
 int joysticksFind(void);
 int joystickOpen(int joystick, int pad);
-int joystickAcquire(int pad);
 int joystickClose(int pad);
 void mouseNextFrame(void);
 int inputRead(void);
@@ -51,7 +47,16 @@ int inputExit(void);
 
 extern short mouseX, mouseY;
 extern MousePos mousePosBefore, mouseMove;
+extern int mouseLeft, mouseLeftBefore;
 extern int mouseRight, mouseRightBefore;
+
+/* What happens on the devices, from the main loop or from a script. */
+union SDL_Event;
+void inputEvent(const union SDL_Event *event);
+void inputKey(int key, int down);           /* DIK_ code */
+void inputMouse(int x, int y, int moveX, int moveY);
+void inputButton(int button, int down);     /* 0 = left, 1 = right, 2 = middle */
+void inputRelease(void);                    /* everything, when the window is left */
 
 #ifdef __cplusplus
 }

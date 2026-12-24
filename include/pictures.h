@@ -31,6 +31,6 @@ public:
 extern Pictures pictures;
 extern int menuStep;
 
-void menuClock();
+void menuClock(void);
 
 #endif

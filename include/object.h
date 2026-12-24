@@ -64,34 +64,34 @@ Object *objectCreate(char kind, int radius, char *name, void *type, Object *pare
 Object *objectCopy(Object *source);
 int objectAttach(Object *object, Object *parent, short mode);
 /* These call themselves. The original declared them without parameters: with a prototype the compiler inlines them. */
-void coordsSetRoot();   /* Coord *coord, Coord *root */
+void coordsSetRoot(Coord *coord, Coord *root);
 int objectMove(Object *object, int x, int y, int z, short mode);
-void coordsMove();      /* Coord *coord, int x, int y, int z */
-void coordsMoveLocal(); /* the same */
+void coordsMove(Coord *coord, int x, int y, int z);
+void coordsMoveLocal(Coord *coord, int x, int y, int z);
 int objectRotate(Object *object, short x, short y, short z, short mode);
-void coordTouch();      /* Coord *coord */
+void coordTouch(Coord *coord);
 #ifdef __cplusplus
 int objectDelete(Object *object, short tree);
 #else
-int objectDelete();     /* Object *object, short tree */
+int objectDelete(Object *object, short tree);
 #endif
-void coordMaxNode();    /* Object *object, Coord *coord, char *node */
-void coordsCopy();      /* Object *object, Coord *from, Coord *to, short below */
-int coordFindNode();    /* Object *object, Coord *coord, int node, Coord **found */
+void coordMaxNode(Object *object, Coord *coord, char *node);
+void coordsCopy(Object *object, Coord *from, Coord *to, short below);
+int coordFindNode(Object *object, Coord *coord, int node, Coord **found);
 void objectSet(Object *object, int unk01, int scale, int radius, char flags, char flags2, char tree);
 Object *objectFind(char *name);
 Object *objectFindPart(char *part);
 int objectFindAll(char *part, Object **found, int max);
 Coord *objectNode(Object *object, char node);
-void coordClear();      /* Coord *coord, int kind */
+void coordClear(Coord *coord, int kind);
 int treeInit(int size);
 int sceneBuild(Object *camera);
 void sceneAddOverlay(Coord *coord);
-void sceneAdd();                /* Coord *coord */
+void sceneAdd(Coord *coord);
 #ifdef __cplusplus
 const Matrix33 *coordUpdate(Coord *coord);
 #else
-const Matrix33 *coordUpdate();  /* Coord *coord */
+const Matrix33 *coordUpdate(Coord *coord);
 #endif
 int sceneVisible(int x, int y, int z, int radius, ViewLevel *level);
 int gateEnter(Coord *coord, ViewLevel *level);

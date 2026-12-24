@@ -26,8 +26,8 @@ typedef struct {
 
 void skidInit(void);
 Object *skidAdd(Object *object, int x, int y, int z, double dirX, double dirZ);
-void skidStart();           /* Object *object, int x, int y, int z, double dirX, double dirZ */
-Skid *skidAlloc();
+void skidStart(Object *object, int x, int y, int z, double dirX, double dirZ);
+Skid *skidAlloc(void);
 void skidsDraw(Scene *s, Object *camera);
 void skidExit(void);
 

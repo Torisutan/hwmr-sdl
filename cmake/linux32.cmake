@@ -1,0 +1,11 @@
+# 32-bit x86 on a 64-bit Linux: cmake -DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR i686)
+set(CMAKE_C_FLAGS_INIT -m32)
+set(CMAKE_CXX_FLAGS_INIT -m32)
+set(ENV{PKG_CONFIG_LIBDIR} /usr/lib32/pkgconfig:/usr/lib/i386-linux-gnu/pkgconfig)
+if(EXISTS /usr/lib32/cmake/SDL3)
+    set(SDL3_DIR /usr/lib32/cmake/SDL3 CACHE PATH "")
+elseif(EXISTS /usr/lib/i386-linux-gnu/cmake/SDL3)
+    set(SDL3_DIR /usr/lib/i386-linux-gnu/cmake/SDL3 CACHE PATH "")
+endif()

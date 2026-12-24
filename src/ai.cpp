@@ -111,7 +111,7 @@ void aiUpdate(void)
                 car->unk32c = 150;
         }
         if (!back && car->gate->unk4e & 1 && car->unk06c == 1) {
-            if (rand() % 16834 < kindSkills[car->kind] * 1000.0)
+            if (portRand() % 16834 < kindSkills[car->kind] * 1000.0)
                 car->unk06c = 2;
         }
     }

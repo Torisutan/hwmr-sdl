@@ -35,9 +35,9 @@ typedef struct {
 } Spring;
 
 int soundPlay(Object *voice, int sound, int volume, int rate, int unk);
-int carsHit();
-int boxesMove();
-int boxesTouch();
+int carsHit(Car *a, Car *b);
+int boxesMove(Vec3 *dir, Box *a, Box *b, int range);
+int boxesTouch(Box *a, Box *b);
 char boxSide0(int x, int z, Box *box);
 char boxSide1(int x, int z, Box *box);
 

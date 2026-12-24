@@ -16,7 +16,7 @@ int modelLoad(char *name, int heap);
 char *textSection(char *out, char *text);
 char *textWord(char *out, char *text);
 char *textOpen(char *text);
-char *textClose();      /* char *text; calls itself */
+char *textClose(char *text);
 char *textError(int error);
 
 // GLOBAL: HOTWHEELS 0x004723cc
