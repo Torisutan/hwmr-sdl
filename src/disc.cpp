@@ -43,7 +43,7 @@ typedef struct {
 static std::string lower(std::string text)
 {
     for (size_t i = 0; i < text.size(); i++)
-        text[i] = SDL_tolower((u_char)text[i]);
+        text[i] = SDL_tolower((uint8_t)text[i]);
     return text;
 }
 
@@ -673,7 +673,7 @@ public:
     {
         wchar_t top[] = L"X:\\", device[] = L"\\\\.\\X:";
 
-        if (path.size() < 2 || path[1] != ':' || !SDL_isalpha((u_char)path[0]))
+        if (path.size() < 2 || path[1] != ':' || !SDL_isalpha((uint8_t)path[0]))
             return false;
         top[0] = device[4] = path[0];
         if (GetDriveTypeW(top) != DRIVE_CDROM)

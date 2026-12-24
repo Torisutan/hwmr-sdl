@@ -128,7 +128,7 @@ static bool nameGood(const std::string &name)
     if (name.empty() || name == "." || name == ".." || name.size() > 100)
         return false;
     for (size_t i = 0; i < name.size(); i++)
-        if ((u_char)name[i] < 32 || strchr("/\\:*?\"<>|", name[i]))
+        if ((uint8_t)name[i] < 32 || strchr("/\\:*?\"<>|", name[i]))
             return false;
     return true;
 }
@@ -184,7 +184,7 @@ static void copyList(Source *source, const Item &folder, const std::string &to, 
             continue;
         copy.to += "/";
         for (size_t j = 0; j < items[i].name.size(); j++)
-            copy.to += (char)SDL_tolower((u_char)items[i].name[j]);
+            copy.to += (char)SDL_tolower((uint8_t)items[i].name[j]);
         if (!items[i].folder)
             copies->push_back(copy);
         else if (depth < DEPTH_MAX)
@@ -332,7 +332,7 @@ static void musicCopy(Source *source, const Item &folder, Result *result)
         if (number < FIRST_TRACK || number > LAST_TRACK)
             continue;
         for (size_t j = 0; j < name.size(); j++)
-            copy.to += (char)SDL_tolower((u_char)name[j]);
+            copy.to += (char)SDL_tolower((uint8_t)name[j]);
         if (!fileCopy(source, copy, "Copying music: " + name, 0, 1, result))
             return;
         result->tracks++;
