@@ -61,7 +61,7 @@ int anglesCopy(Object *from, Object *to);
 
 /* Note a push on a body: how it moves and how it turns. It is lost when all entries are in use. */
 // FUNCTION: HOTWHEELS 0x00434120
-int bodyPush(Object *object, Force *force, Vec3 *place, char kind, int damping, char mode, Vec3 *move, Vec3 *turn)
+int bodyPush(Object *object, Force *force, Vec3 *place, u_char kind, int damping, char mode, Vec3 *move, Vec3 *turn)
 {
     Body *body = (Body *)object->type;
     Coord *coord = object->coord;
@@ -541,15 +541,11 @@ int wheelsPush(void)
 int modelsFollow(void)
 {
     int i;
-    int speed;
     int angle;
-    BodyState *state;
     Vec3 pos;
 
     for (i = 0; i < carCount; i++) {
         if (!cars[i].off) {
-            state = &((Body *)cars[i].body->type)->state;
-            speed = squareRootInt(state->step.vx * state->step.vx + state->step.vz * state->step.vz);   /* never used */
             angle = cars[i].steer * 182;
             objectRotate(cars[i].wheels[0], 0, angle, 0, MOVE_LOCAL);
             objectRotate(cars[i].wheels[1], 0, angle, 0, MOVE_LOCAL);

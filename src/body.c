@@ -150,7 +150,6 @@ void bodiesExit(void)
 // FUNCTION: HOTWHEELS 0x004318d0
 int bodySet(int heap, Object *object, Body *body)
 {
-    char name[64];
     short sumX = 0, sumY = 0, sumZ = 0;
     Vec3 mid;
     short lowX, lowY, lowZ, highY;
@@ -176,14 +175,9 @@ int bodySet(int heap, Object *object, Body *body)
     sumY = v[0].vy - mid.vy;
     sumZ = v[0].vz - mid.vz;
     body->radius = squareRootInt(sumX * sumX + sumY * sumY + sumZ * sumZ);
-    name[8] = 0;                /* the rest is never set */
-    if (strcmp(name, "APA_TRAC") == 0) {
-        body->state.unk12c = 960;
-        body->state.unk130 = 960;
-    } else {
-        body->state.unk12c = 960;
-        body->state.unk130 = 960;
-    }
+    /* the original chose here by a name that it never set, between twice the same */
+    body->state.unk12c = 960;
+    body->state.unk130 = 960;
     lowY = 30000;
     for (i = 0; i < object->type->vertexCount[0]; i++) {
         if (v[i].vy <= lowY)

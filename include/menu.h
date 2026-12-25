@@ -6,7 +6,7 @@
 #include "settings.h"
 
 #define CHOICES 10          /* objects of an item */
-#define MENU_PLACES 6
+#define MENU_PLACES (4 + PLAYERS)
 
 class Menu;
 
@@ -59,6 +59,7 @@ public:
     void Previous();
     bool CanLeave();
     void Draw();
+    void Step(int way);             /* Next and Previous with more than two players */
 
     short unk30;
     int *value;                     /* 34 */
@@ -155,6 +156,11 @@ extern MenuSprites menuSprites;
 extern short kindOrder[KINDS];      /* kinds of cars, those that can be chosen first */
 extern bool kindLocked;             /* the car in front can not be chosen yet */
 
+Object *personsCar(int player, int kind, const char *name);     /* see persons.cpp */
+void menuTwoFill(void);         /* the cars of as many players as the option says */
+int menuPlayer(void);           /* whose car is in front in the menu for more than two players, from 0; else -1 */
+bool kindsMany(void);
+void kindsSettle(void);         /* another car for each player whose car is taken by one before */
 void menuModesFind(void);       /* sizes of the picture that the options offer */
 void menuHardwareNext(void);    /* the other renderer, also in the item of the options */
 int menuInit(void);

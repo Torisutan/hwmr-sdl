@@ -56,7 +56,7 @@ Menu menuMain;
 // GLOBAL: HOTWHEELS 0x004715b0
 Object *menuCamera;
 // GLOBAL: HOTWHEELS 0x004715b4
-static Object *leaveCars[MENU_PLAYERS];
+static Object *leaveCars[PLAYERS];
 // GLOBAL: HOTWHEELS 0x004715c0
 Records records("data\\menu\\highscore.dat");
 // GLOBAL: HOTWHEELS 0x00471e44
@@ -107,6 +107,8 @@ static bool raceDone;
 static bool leaving;
 // GLOBAL: HOTWHEELS 0x00471ff0
 static double leaveSwing;
+static MenuItem *kindItems[PLAYERS - MENU_PLAYERS];     /* cars of players 3 and 4 */
+static int playersShown;           /* in menuTwo */
 #define MENU_SOUND 45      /* the first of the five in sounds */
 
 /* In the original a part of menuInit. */
@@ -297,6 +299,19 @@ int menuInit()
     menuOne.AddChoice(objectFind("GFX_PURSUE__"));
     menuOne.AddSubmenu(&menuMain, objectFind("GFX_BACK__"));
 
+    for (i = 0; i < PLAYERS - MENU_PLAYERS; i++) {
+        static const char *const names[KINDS] = {"GFX_DEORA2", "GFX_TRACKT", "GFX_SCREAMINHAULER", "GFX_SEMIFAST", "GFX_TAILDRAGGER", "GFX_TURBOFLAME",
+                                                 "GFX_WHATADRAG"};
+        int j;
+
+        settings.controls[MENU_PLAYERS + i].kind = options.kinds[i];
+        menuTwo.count = 0;
+        menuTwo.AddKind(&settings.controls[MENU_PLAYERS + i].kind);
+        for (j = 0; j < KINDS; j++)
+            menuTwo.AddChoice(personsCar(MENU_PLAYERS + i, j, names[j]));
+        kindItems[i] = menuTwo.items[0];
+        kindItems[i]->choice = 0;
+    }
     menuTwo.count = 0;
     menuTwo.items[menuTwo.count] = new StartTwoItem;
     menuTwo.items[menuTwo.count]->objects[0] = objectFind("GFX_STARTRACE__");
@@ -328,6 +343,8 @@ int menuInit()
     menuTwo.AddChoice(objectFind("GFX_SINGLERACE__"));
     menuTwo.AddChoice(objectFind("GFX_PURSUE__"));
     menuTwo.AddSubmenu(&menuMain, objectFind("GFX_BACK__"));
+    playersShown = MENU_PLAYERS;
+    menuTwoFill();
 
     menuOptions.count = 0;
     menuOptions.AddSetting(&settings.gameLevel);
@@ -369,6 +386,42 @@ int menuInit()
     return 1;
 }
 
+int menuPlayer()
+{
+    return kindsMany() && itemIndex >= 1 && itemIndex <= options.players ? itemIndex - 1 : -1;
+}
+
+/* The items of players 3 and 4 are always there, but not always in the menu. */
+void menuTwoFill()
+{
+    int i, players = options.players, more = players - playersShown;
+
+    if (!more)
+        return;
+    if (menu == &menuTwo)
+        for (i = 0; i < menuTwo.count; i++)
+            menuTwo.items[i]->objects[menuTwo.items[i]->choice]->unk01 = 0;
+    if (more > 0)
+        for (i = menuTwo.count - 1; i > playersShown; i--)
+            menuTwo.items[i + more] = menuTwo.items[i];
+    else
+        for (i = playersShown + 1; i < menuTwo.count; i++)
+            menuTwo.items[i + more] = menuTwo.items[i];
+    for (i = MENU_PLAYERS; i < players; i++)
+        menuTwo.items[i + 1] = kindItems[i - MENU_PLAYERS];
+    menuTwo.count += more;
+    playersShown = players;
+    if (menu != &menuTwo)
+        return;
+    itemIndex = 0;
+    item = menuTwo.items[0];
+    for (i = 0; i < menuTwo.count; i++)
+        menuTwo.items[i]->Reset();
+    for (i = 0; i < menuTwo.count; i++)
+        menuTwo.items[i]->Refresh();
+    menuArrange(menu);
+}
+
 // FUNCTION: HOTWHEELS 0x00424550
 int menuExit()
 {
@@ -396,6 +449,12 @@ int menuExit()
     menuMain.Clear();
     menuOne.Clear();
     menuTwo.Clear();
+    for (i = playersShown; i < PLAYERS; i++)
+        delete kindItems[i - MENU_PLAYERS];
+    if (settings.twoPlayers) {
+        for (i = MENU_PLAYERS; i < options.players; i++)
+            kindSave(i, settings.controls[i].kind);
+    }
     menuOptions.Clear();
     menu = NULL;
     itemIndex = 0;
@@ -637,9 +696,9 @@ int menuRun()
         while (menuOne.items[2]->choice)
             menuOne.items[2]->Previous();
     }
-    if (menu == &menuTwo && menuTwo.items[4]->choice == 0) {
-        while (menuTwo.items[3]->choice)
-            menuTwo.items[3]->Previous();
+    if (menu == &menuTwo && menuTwo.items[playersShown + 2]->choice == 0) {
+        while (menuTwo.items[playersShown + 1]->choice)
+            menuTwo.items[playersShown + 1]->Previous();
     }
     menuSpin(menu);
     menuSwing();
@@ -756,7 +815,7 @@ int menuReplay()
 // FUNCTION: HOTWHEELS 0x004253b0
 int menuLeave()
 {
-    int picture;
+    int picture = 0;
     int i;
 
     cursorHide();
@@ -903,6 +962,15 @@ int menuLeave()
                 leaveControls[i]->unk01 = 1;
                 leaveCars[i]->unk01 = 1;
             }
+            for (i = 0; i < options.players && options.players > 2; i++) {      /* as the screen is divided, without the controls */
+                if (i < MENU_PLAYERS)
+                    leaveControls[i]->unk01 = 0;
+                else
+                    leaveCars[i] = kindItems[i - MENU_PLAYERS]->objects[settings.controls[i].kind];
+                objectAttach(leaveCars[i], leaveObject, 0);
+                objectMove(leaveCars[i], i & 1 ? 6000 : -6000, i & 2 ? 3500 : -2500, 12000, MOVE_LOCAL);
+                leaveCars[i]->unk01 = 1;
+            }
         }
         if (settings.gameMode == 0) {
             for (i = 0; i < settings.triesLeft; i++) {
@@ -913,7 +981,10 @@ int menuLeave()
                 }
                 if (settings.twoPlayers == 1) {
                     objectAttach(wheelsSplit[i], leaveObject, 0);
-                    objectMove(wheelsSplit[i], i * 1300 - 1300, 1000, 3000, MOVE_LOCAL);
+                    if (options.players > 2)        /* between the cars, not in front of them */
+                        objectMove(wheelsSplit[i], i * 1500 - 1500, 400, 9000, MOVE_LOCAL);
+                    else
+                        objectMove(wheelsSplit[i], i * 1300 - 1300, 1000, 3000, MOVE_LOCAL);
                     wheelsSplit[i]->unk01 = 1;
                 }
             }
@@ -929,6 +1000,8 @@ int menuLeave()
             leaveSwing += menuStep * (PI / 102400);
             objectRotate(leaveCars[0], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 + 2730), 0, MOVE_LOCAL);
             objectRotate(leaveCars[1], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 - 5460), 0, MOVE_LOCAL);
+            for (i = MENU_PLAYERS; i < options.players; i++)
+                objectRotate(leaveCars[i], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 + (i & 1 ? 2730 : -5460)), 0, MOVE_LOCAL);
             objectRotate(leaveControls[0], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 + 2730), 0, MOVE_LOCAL);
             objectRotate(leaveControls[1], FTOI(sin(leaveSwing * 0.5) * 1820), FTOI(sin(leaveSwing) * 5460 - 5460), 0, MOVE_LOCAL);
         }
@@ -947,7 +1020,7 @@ int menuLeave()
         dd.Unlock();
         dd.OffscreenToBack();
         renderFlip();
-        if (PRESSED(DIK_SPACE) || mouseLeft == 1 && mouseLeftBefore == 0 || PRESSED(DIK_RETURN) ||
+        if (PRESSED(DIK_SPACE) || (mouseLeft == 1 && mouseLeftBefore == 0) || PRESSED(DIK_RETURN) ||
             portMillis() - leaveTime > 5000 || PRESSED(DIK_ESCAPE) || PRESSED(DIK_NUMPADENTER)) {
             leaving = false;
             if (settings.twoPlayers == 1) {
@@ -957,13 +1030,17 @@ int menuLeave()
                     leaveControls[i]->unk01 = 0;
                     leaveCars[i]->unk01 = 0;
                 }
+                for (i = MENU_PLAYERS; i < options.players; i++) {
+                    objectAttach(leaveCars[i], treeWorld, 0);
+                    leaveCars[i]->unk01 = 0;
+                }
             }
             cameraDelete(leaveCamera);
             objectDelete(leaveObject, 0);
             cameraShow(menuCamera, 0);
             cameraShow(menuCamera2, 0);
         }
-        if (mouseLeft == 1 && mouseLeftBefore == 0 || PRESSED(DIK_SPACE) || PRESSED(DIK_RETURN) || PRESSED(DIK_NUMPADENTER) ||
+        if ((mouseLeft == 1 && mouseLeftBefore == 0) || PRESSED(DIK_SPACE) || PRESSED(DIK_RETURN) || PRESSED(DIK_NUMPADENTER) ||
             portMillis() - leaveTime > 5000) {
             menuExit();
             settings.raceWon = 0;

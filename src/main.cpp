@@ -19,7 +19,7 @@ extern "C" {
 #include "page.h"
 #include "controls.h"
 
-extern "C" void logPrint(char *title, char *text);
+extern "C" void logPrint(const char *title, const char *text);
 extern "C" short *sinTable;
 
 // GLOBAL: HOTWHEELS 0x004738c8

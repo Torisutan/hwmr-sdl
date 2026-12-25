@@ -21,7 +21,7 @@ extern "C" {
 #include "controls.h"
 #include "replay.h"
 
-#define CHOICES_MAX 8
+#define CHOICES_MAX 6
 
 typedef struct {
     const char *label, *value;
@@ -38,8 +38,6 @@ typedef struct {
 #define NO_YES {{"No", "0"}, {"Yes", "1"}}
 
 #define PAD_KEYS {{"Gamepad", "gamepad"}, {"Keyboard", "keyboard"}}
-#define CARS {{"Random", "random"}, {"Deora 2", "deora"}, {"Track T", "track-t"}, {"Screamin Hauler", "hauler"}, {"Semifast", "semifast"}, \
-              {"Tail Dragger", "tail-dragger"}, {"Turbo Flame", "turbo-flame"}, {"Whatta Drag", "whatta-drag"}}
 
 /* The names and texts are close to those of recomplauncher.json, the values are the same. */
 static const Row rows[] = {
@@ -71,17 +69,15 @@ static const Row rows[] = {
     {NULL, "Defaults", "Resets everything except display and 3D hardware.", NULL, {}},
     {NULL, "Close", "", NULL, {}},
     /* the page for split screen */
-    {"players", "Players", "When you start a game for two players in the menu.", "2", {{"2", "2"}, {"3", "3"}, {"4", "4"}}},
+    {"players", "Players", "Start a two player game, all cars are chosen there.", "2", {{"2", "2"}, {"3", "3"}, {"4", "4"}}},
     {"player3", "Player 3 controls", "Pads go to players in order. The keys always work too.", "gamepad", PAD_KEYS},
-    {"car3", "Player 3 car", "Random if it's locked or already taken.", "random", CARS},
     {"player4", "Player 4 controls", "Pads go to players in order. The keys always work too.", "gamepad", PAD_KEYS},
-    {"car4", "Player 4 car", "Random if it's locked or already taken.", "random", CARS},
     {NULL, "Keys ...", "For players 3 and 4.", NULL, {}},
     {NULL, "Back", "", NULL, {}}
 };
 
 #define ROWS_ALL ((int)SDL_arraysize(rows))
-#define SPLIT_ROWS 7
+#define SPLIT_ROWS 5
 #define ROWS (ROWS_ALL - SPLIT_ROWS)    /* of the first page */
 #define ROW_SPLIT (ROWS - 7)
 #define ROW_REPLAYS (ROWS - 6)
@@ -189,6 +185,8 @@ static void valueSet(int r, const char *value)
         SDL_SetTextureScaleMode(dd.picture, options.scaleMode);
     else if (!strcmp(name, "aspect"))
         menuModesFind();
+    else if (!strcmp(name, "players"))
+        menuTwoFill();
 }
 
 static void valueStep(int r, int way)
@@ -447,9 +445,9 @@ static void gridKeys(void)
         return;
     }
     over = mouseX >= LEFT && mouseX < RIGHT && mouseY >= GRID_TOP ? (mouseY - GRID_TOP) / ROW_H : -1;
-    if (over < 0 || over >= GRID_ROWS || over < ACTIONS && mouseX < GRID_LEFT)
+    if (over < 0 || over >= GRID_ROWS || (over < ACTIONS && mouseX < GRID_LEFT))
         return;
-    if (mouseX != hoverX || mouseY != hoverY || mouseLeft && !leftBefore || mouseRight && !rightBefore) {
+    if (mouseX != hoverX || mouseY != hoverY || (mouseLeft && !leftBefore) || (mouseRight && !rightBefore)) {
         gridRow = over;
         if (over < ACTIONS)
             gridColumn = SDL_min((mouseX - GRID_LEFT) / COLUMN_W, COLUMNS - 1);
@@ -489,13 +487,13 @@ static void listKeys(void)
     over = mouseX >= LEFT && mouseX < RIGHT && mouseY >= LIST_TOP ? (mouseY - LIST_TOP) / ROW_H : -1;
     if (over >= LIST_ROWS || over >= count - listTop)
         over = -1;
-    if (over >= 0 && (mouseX != hoverX || mouseY != hoverY || mouseLeft && !leftBefore))
+    if (over >= 0 && (mouseX != hoverX || mouseY != hoverY || (mouseLeft && !leftBefore)))
         listRow = listTop + over;
     if (listRow != before)
         listText.clear();
     if (listText.empty())
         deleteRow = -1;
-    if (keysPressed[DIK_RETURN] || keysPressed[DIK_NUMPADENTER] || over >= 0 && mouseLeft && !leftBefore) {
+    if (keysPressed[DIK_RETURN] || keysPressed[DIK_NUMPADENTER] || (over >= 0 && mouseLeft && !leftBefore)) {
         listText.clear();
         replayBegin(listRow);
         mainFunc = menuReplay;
@@ -631,6 +629,20 @@ static void hintDraw(SDL_Renderer *renderer)
     text(renderer, x, 462, line);
 }
 
+/* Below the car that is chosen, if there are more than two players. */
+static void playerDraw(SDL_Renderer *renderer, int player)
+{
+    std::string line = "Player " + std::to_string(player + 1);
+    float x = 320 - textWidth(line.c_str());
+
+    SDL_SetRenderScale(renderer, 2 * LETTER, 2 * LETTER);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderDebugText(renderer, (x + 2) / (2 * LETTER), 442 / (2 * LETTER), line.c_str());
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderDebugText(renderer, x / (2 * LETTER), 440 / (2 * LETTER), line.c_str());
+    SDL_SetRenderScale(renderer, 1, 1);
+}
+
 static void small(SDL_Renderer *renderer, float x, float y, const std::string &line)
 {
     SDL_RenderDebugText(renderer, x, y, line.c_str());
@@ -752,6 +764,8 @@ void pageDraw(SDL_Renderer *renderer)
     if (!pageOpen) {
         if (menu == &menuOptions)
             hintDraw(renderer);
+        if (menuPlayer() >= 0)
+            playerDraw(renderer, menuPlayer());
         return;
     }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);

@@ -138,6 +138,7 @@ int lightDraw(Scene *scene, Object *camera)
     }
     lightRange();
     lightApply();
+    return 0;
 }
 
 // FUNCTION: HOTWHEELS 0x0040ade0
@@ -176,6 +177,7 @@ int lightAdd(void)
             s->cell[s->y * 32 + s->x] = s->level;
         }
     }
+    return 0;
 }
 
 // FUNCTION: HOTWHEELS 0x0040af30
@@ -220,6 +222,7 @@ int lightRotate(void)
     gte_rtir();
     gte_stclmv(&s->lightRot, 2);
     gte_SetRotMatrix(&s->lightRot);
+    return 0;
 }
 
 /* Find the beam of the lamp on the screen; 0 if it cannot be seen.
@@ -315,6 +318,7 @@ int lightRange(void)
 
     s->from = 3;
     s->to = 1000;
+    return 0;
 }
 
 /* Change the colours of the shaded, textured primitives in the ordering table.

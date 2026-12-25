@@ -272,7 +272,7 @@ static void gamepadKey(int button, bool down)
     size_t i;
 
     for (i = 0; i < SDL_arraysize(buttons); i++) {
-        if (buttons[i].button != button || down == held[i] || down && race && !buttons[i].race)
+        if (buttons[i].button != button || down == held[i] || (down && race && !buttons[i].race))
             continue;
         held[i] = down;
         keySet(buttons[i].key, down);
@@ -493,8 +493,8 @@ static bool actionHeld(const InputDevice *device, int action)
     for (i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; i++)
         if (wanted >> i & 1 && SDL_GetGamepadButton(device->gamepad, (SDL_GamepadButton)i))
             return true;
-    return wanted & BUTTON_LEFT_TRIGGER && SDL_GetGamepadAxis(device->gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000 ||
-           wanted & BUTTON_RIGHT_TRIGGER && SDL_GetGamepadAxis(device->gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000;
+    return (wanted & BUTTON_LEFT_TRIGGER && SDL_GetGamepadAxis(device->gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000) ||
+           (wanted & BUTTON_RIGHT_TRIGGER && SDL_GetGamepadAxis(device->gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000);
 }
 
 static void joystickRead(Pad *pad)
@@ -551,7 +551,7 @@ int inputRead(void)
     uint32_t time;
     bool left, right, middle;
     int move;
-    int i, j, keyboards = 0;
+    int i, j;
 
     memcpy(keysBefore, keys, sizeof(keys));
     for (i = 0; i < 256; i++) {
@@ -582,8 +582,6 @@ int inputRead(void)
         }
     }
 
-    for (i = 0; settings.raceTwoPlayers && i <= settings.raceTwoPlayers; i++)
-        keyboards += settings.controls[i].device == CONTROL_KEYBOARD;
     for (i = 0; i < PLAYERS; i++) {
         if (i > settings.raceTwoPlayers)
             break;
@@ -620,8 +618,8 @@ int inputRead(void)
             pads[i].buttons |= PADRup;
         if (pads[i].y > 0)
             pads[i].buttons |= PADRdown;
-        /* two or more players on one keyboard need not hold the accelerator */
-        if (keyboards > 1 && settings.controls[i].device == CONTROL_KEYBOARD)
+        /* two players on one keyboard need not hold the accelerator */
+        if (settings.raceTwoPlayers == 1 && settings.controls[0].device == CONTROL_KEYBOARD && settings.controls[1].device == CONTROL_KEYBOARD)
             pads[i].buttons |= PADRup;
     }
     return 1;

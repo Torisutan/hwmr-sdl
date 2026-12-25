@@ -73,10 +73,10 @@ The gamepad buttons are Xbox names; on other pads it's the button in the same po
 keyboard, and so does the mouse (left button gas, right brake, both for the extra push, middle for the camera). For two players, pick who uses what
 in the options menu.
 
-For 3 or 4 players, press F1, go to "Split screen" and set how many you are. Then start a two player game from the menu as usual. Players 1 and 2
-pick their cars in the menu, players 3 and 4 on the F1 page. Player 3 has the numpad (8, 5, 4, 6, 0 to push, period for the camera) and player 4 has
-I, K, J, L, U and O, or they can use gamepads. Gamepads go to the players who chose one, in order. Many keyboards can't handle that many keys at once,
-so use gamepads if you can.
+For 3 or 4 players, press F1, go to "Split screen" and set how many you are. Then start a two player game from the menu as usual. All players
+pick their cars there. Players 3 and 4 can also take locked ones, because at the start only two are unlocked. Player 3 has the numpad (8, 5, 4, 6,
+0 to push, period for the camera) and player 4 has I, K, J, L, U and O, or they can use gamepads. Gamepads go to the players who chose one, in order.
+Many keyboards can't handle that many keys at once, so use gamepads if you can.
 
 To rebind things, press F1 in the menu (Back on a gamepad) and go to Controls. Steering and Start on the gamepad are fixed.
 
@@ -133,7 +133,7 @@ The game folder itself is never written to. Alt+Enter toggles fullscreen.
 | `opponents` | opponents in single races, 0 to 3. There are never more than 4 cars |
 | `players` | players in split screen, 2 to 4 |
 | `player3`, `player4` | `gamepad` (default) or `keyboard` |
-| `car3`, `car4` | `random` (default), `deora`, `track-t`, `hauler`, `semifast`, `tail-dragger`, `turbo-flame` or `whatta-drag` |
+| `car3`, `car4` | cars of players 3 and 4, set by the menu: `deora`, `track-t`, `hauler`, `semifast`, `tail-dragger`, `turbo-flame` or `whatta-drag` |
 | `ghost` | 1 shows your best run as a ghost |
 | `replay` | play this replay file on start |
 | `renderer` | force an SDL render driver, e.g. `vulkan` or `opengl` |
@@ -193,7 +193,7 @@ You need CMake 3.16 or newer, a C/C++ compiler (GCC, Clang or MSVC) and SDL3. li
 Custom textures need SDL 3.4 or newer.
 
 No SDL3 installed? Add `-DHWMR_FETCH_SDL=ON` and CMake downloads and builds it. For a 32-bit build on 64-bit Linux use
-`-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`, and `-DHWMR_SANITIZE=ON` turns on the sanitizers.
+`-DCMAKE_TOOLCHAIN_FILE=cmake/linux32.cmake`, and `-DHWMR_SANITIZE=ON` turns on the sanitizers. `-DHWMR_STRICT=ON` turns on strict warnings and makes them errors.
 
 Release files are made by `packaging/pack.sh`. Pushing a tag like `v1.2.3` builds them for every system and publishes them with that version's
 section from `CHANGELOG.md`.

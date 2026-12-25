@@ -38,7 +38,7 @@ uint32_t stateHash(FILE *details);
 
 const char *const trackNames[3] = {"Wave Watch", "At the Office", "Slumber Summit"};
 const char *const levelNames[3] = {"Easy", "Medium", "Hard"};
-const char *const carNames[KINDS] = {"Deora 2", "Track T", "Screamin Hauler", "Semifast", "Tail Dragger", "Turbo Flame", "Whatta Drag"};
+static const char *const carNames[KINDS] = {"Deora 2", "Track T", "Screamin Hauler", "Semifast", "Tail Dragger", "Turbo Flame", "Whatta Drag"};
 
 /* What the game changes from race to race. */
 typedef struct {
@@ -367,7 +367,8 @@ int replayCount(void)
     return i;
 }
 
-static bool dateText(const Replay &r, const char *format, char *text, size_t size)
+/* With file for the name of one: Windows allows no colons there. */
+static bool dateText(const Replay &r, bool file, char *text, size_t size)
 {
     SDL_DateTime d;
 
@@ -375,7 +376,10 @@ static bool dateText(const Replay &r, const char *format, char *text, size_t siz
         SDL_strlcpy(text, "?", size);
         return false;
     }
-    SDL_snprintf(text, size, format, d.year, d.month, d.day, d.hour, d.minute, d.second);
+    if (file)
+        SDL_snprintf(text, size, "%04d-%02d-%02d %02d-%02d-%02d", d.year, d.month, d.day, d.hour, d.minute, d.second);
+    else
+        SDL_snprintf(text, size, "%04d-%02d-%02d %02d:%02d", d.year, d.month, d.day, d.hour, d.minute);
     return true;
 }
 
@@ -388,7 +392,7 @@ std::string replayText(int i)
 
     if (!r)
         return "";
-    dateText(*r, "%04d-%02d-%02d %02d:%02d", date, sizeof(date));
+    dateText(*r, false, date, sizeof(date));
     for (j = 1; j <= r->twoPlayers; j++)
         if (r->places[j] < r->places[winner])
             winner = j;
@@ -415,7 +419,7 @@ bool replaySave(int i)
 
     if (!r || !r->path.empty())
         return false;
-    dateText(*r, "%04d-%02d-%02d %02d-%02d-%02d", date, sizeof(date));
+    dateText(*r, true, date, sizeof(date));
     name = folder + "/" + date + " " + trackNames[r->world];
     path = name + ".replay";
     for (n = 2; SDL_GetPathInfo(path.c_str(), NULL); n++)

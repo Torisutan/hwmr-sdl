@@ -5,7 +5,7 @@
 #include "page.h"
 #include "replay.h"
 
-extern "C" void logPrint(char *title, char *text);
+extern "C" void logPrint(const char *title, const char *text);
 
 DDraw::DDraw()
 {
@@ -58,7 +58,7 @@ void DDraw::Init()
     if (!renderer)
         portFatal("Hot Wheels Micro Racers", SDL_GetError());
     SDL_SetRenderVSync(renderer, options.vsync || options.smooth);
-    logPrint("Renderer", (char *)SDL_GetRendererName(renderer));
+    logPrint("Renderer", SDL_GetRendererName(renderer));
     active = true;
 }
 

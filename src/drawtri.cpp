@@ -238,7 +238,6 @@ void DrawTri(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c09c
     static int v;
     // GLOBAL: HOTWHEELS 0x0046c0a4
-    static int totalHeight;
     // GLOBAL: HOTWHEELS 0x0046c0e8
     static int height;
     // GLOBAL: HOTWHEELS 0x0046c0fc
@@ -399,7 +398,6 @@ void DrawTri(Vertex *a, Vertex *b, Vertex *c)
             v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else {
-        totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);
@@ -542,7 +540,6 @@ void DrawTri(Vertex *a, Vertex *b, Vertex *c)
 void DrawTriShade(Vertex *a, Vertex *b, Vertex *c)
 {
     // GLOBAL: HOTWHEELS 0x0046c094
-    static int totalHeight;
     // GLOBAL: HOTWHEELS 0x0046c0a0
     static int dudx;
     // GLOBAL: HOTWHEELS 0x0046c0a8
@@ -713,7 +710,6 @@ void DrawTriShade(Vertex *a, Vertex *b, Vertex *c)
             v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else {
-        totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);
@@ -908,7 +904,6 @@ void DrawTriGouraud(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c39c
     static u_char *shadeRow;
     // GLOBAL: HOTWHEELS 0x0046c3a4
-    static int totalHeight;
     // GLOBAL: HOTWHEELS 0x0046c3b0
     static int dxL;
     // GLOBAL: HOTWHEELS 0x0046c3b8
@@ -989,7 +984,6 @@ void DrawTriGouraud(Vertex *a, Vertex *b, Vertex *c)
             shade = dsR / 256 * prestep + FTOI(a->shade * FIX);
         }
     } else {
-        totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / dyAB;
@@ -1123,7 +1117,6 @@ void DrawTriFlat(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c1f8
     static int prestep;
     // GLOBAL: HOTWHEELS 0x0046c20c
-    static int totalHeight;
     // GLOBAL: HOTWHEELS 0x0046c224
     static int y;
     // GLOBAL: HOTWHEELS 0x0046c228
@@ -1208,7 +1201,6 @@ void DrawTriFlat(Vertex *a, Vertex *b, Vertex *c)
             xR += dxR / 256 * prestep;
         }
     } else {
-        totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);
@@ -1321,7 +1313,6 @@ void DrawTriSemi(Vertex *a, Vertex *b, Vertex *c)
     // GLOBAL: HOTWHEELS 0x0046c318
     static int v;
     // GLOBAL: HOTWHEELS 0x0046c234
-    static int totalHeight;
     // GLOBAL: HOTWHEELS 0x0046c390
     static int height;
     // GLOBAL: HOTWHEELS 0x0046c380
@@ -1482,7 +1473,6 @@ void DrawTriSemi(Vertex *a, Vertex *b, Vertex *c)
             v = dvR / 256 * prestep + FTOI(a->v * FIX);
         }
     } else {
-        totalHeight = height;
         topHeight = iyb - iya;
         height = iyc - iyb;
         invHeight = 256.0f / (yb - ya);

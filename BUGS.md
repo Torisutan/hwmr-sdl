@@ -333,7 +333,9 @@ Most of this needs a faulty `.dat` or model file.
   are not more than the new menu has items; with more they start again from that number.
 - `menuLeave` `0x004253b0` returns nothing at its end (whatever is in `eax`), and the number of its picture has no value if `world` or `twoPlayers` is out of range.
 - `KindItem::Next`, `KindItem::Previous` `0x00426010`, `0x004260d0` use a place without a value if the kind of car is not in `kindOrder` (a damaged `settings.dat`). `optionsLoad`
-  `0x00426bf0` checks only the devices, not the kinds, the track or the level.
+  `0x00426bf0` checks only the devices, not the kinds, the track or the level. They also read the entry before or behind `kindOrder` when they go around its end. Repaired always.
+- `Car.crash` is a byte, and the strength of a crash is cut to it before it is compared with 255 (two places in `src/collide.c`): a very hard one counts as weak. Only the rumble uses it.
+  Repaired always.
 - `Menu::AddChoice` `0x00426a00` tests for the 11th object inside a loop that ends after ten, so it would write it over the choice of the item. No item has more than seven.
 - `MenuSprites::Mouse` `0x00427470` plays the sound of a step even if the item can not be left and nothing moves.
 - `polyInsideCross` `0x0043afe0` takes x where z should be (first and third number of each vector are the same), so it does not tell whether a place lies inside a poly. Nothing calls it.

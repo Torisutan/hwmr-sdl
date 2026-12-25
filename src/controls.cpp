@@ -192,7 +192,7 @@ bool controlSet(const char *name, const char *text)
         int number = 0;
 
         for (const auto &known : buttonWords)
-            if (name == plain(known.name) || known.other[0] && name == plain(known.other))
+            if (name == plain(known.name) || (known.other[0] && name == plain(known.other)))
                 buttons.gamepad |= known.bit;
         if (sscanf(name.c_str(), "button%d", &number) == 1 && number >= 1 && number <= 32)
             buttons.joystick |= 1u << (number - 1);
@@ -299,7 +299,7 @@ static bool canDraw(const char *text)
     Uint32 c;
 
     while ((c = SDL_StepUTF8(&text, NULL)) != 0)
-        if (c < 32 || c > 255 || c >= 127 && c <= 160)
+        if (c < 32 || c > 255 || (c >= 127 && c <= 160))
             return false;
     return true;
 }

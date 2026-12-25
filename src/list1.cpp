@@ -355,9 +355,9 @@ void drawList1(void)
                         s->depth = (s->depth << 12) / s->mesh.scale;
                     if (s->twoSided)
                         s->nclip = -abs(s->nclip);
-                    s->late = exactView && ((s->flag || s->nclip < -4080) && s->kind.head.flags2 & 0xc0 || s->flag & FLAG_BEHIND);
-                    if (!(exactView && s->kind.head.type & 2) && ((s->flag || s->nclip < -4080) && (s->kind.head.flags2 & 0xc0)
-                        || fixBugs && s->flag & FLAG_BEHIND && s->kind.head.type & 2)) {
+                    s->late = exactView && (((s->flag || s->nclip < -4080) && s->kind.head.flags2 & 0xc0) || s->flag & FLAG_BEHIND);
+                    if (!(exactView && s->kind.head.type & 2) && (((s->flag || s->nclip < -4080) && (s->kind.head.flags2 & 0xc0))
+                        || (fixBugs && s->flag & FLAG_BEHIND && s->kind.head.type & 2))) {
                         if (s->kind.head.type & 2) {
                             s->corners[0].info = s->u.texture->tpage | s->abr;
                             s->corners[1].info = s->u.texture->clut;
@@ -407,7 +407,7 @@ void drawList1(void)
                         s->i = 0;
                         s->from = (u_long *)s->corners;
                         if (s->quad) {
-                            for (; s->i < 4 * sizeof(ClipVertex) / 4; s->i++)
+                            for (; s->i < (int)(4 * sizeof(ClipVertex) / 4); s->i++)
                                 *s->clipped++ = *s->from++;
                             if (s->kind.head.type & 8) {
                                 *(*(u_short **)&s->clipped)++ = s->reflection->tpage | s->reflectionAbr;
@@ -415,7 +415,7 @@ void drawList1(void)
                             }
                             s->counts.clipped++;
                         } else {
-                            for (; s->i < 3 * sizeof(ClipVertex) / 4; s->i++)
+                            for (; s->i < (int)(3 * sizeof(ClipVertex) / 4); s->i++)
                                 *s->clipped2++ = *s->from++;
                             if (s->kind.head.type & 8) {
                                 *(*(u_short **)&s->clipped2)++ = s->reflection->tpage | s->reflectionAbr;
@@ -581,7 +581,7 @@ void drawList1Facing(void)
                 s->corners[0].color.cd |= 0xf0;
             s->i = 0;
             s->from = (u_long *)s->corners;
-            for (; s->i < 4 * sizeof(ClipVertex) / 4; s->i++)
+            for (; s->i < (int)(4 * sizeof(ClipVertex) / 4); s->i++)
                 *s->clipped++ = *s->from++;
             s->counts.clipped++;
         } else {

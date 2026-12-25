@@ -138,7 +138,7 @@ public:
             item.name = names[i];
             item.path = join(folder.path, names[i]);
             item.sector = 0;
-            if (!SDL_GetPathInfo(item.path.c_str(), &info) || info.type != SDL_PATHTYPE_DIRECTORY && info.type != SDL_PATHTYPE_FILE)
+            if (!SDL_GetPathInfo(item.path.c_str(), &info) || (info.type != SDL_PATHTYPE_DIRECTORY && info.type != SDL_PATHTYPE_FILE))
                 continue;
             item.folder = info.type == SDL_PATHTYPE_DIRECTORY;
             item.size = info.size;
@@ -504,7 +504,7 @@ public:
         for (j = 16; j < 48 && Sector(j, data) && !memcmp(data + 1, "CD001", 5) && data[0] != 255; j++) {
             bool joliet = data[0] == 2 && data[88] == '%' && data[89] == '/' && (data[90] == '@' || data[90] == 'C' || data[90] == 'E');
 
-            if (data[0] == 1 && !rootSize || joliet && !wide) {
+            if ((data[0] == 1 && !rootSize) || (joliet && !wide)) {
                 rootSector = Number(data + 156 + 2);
                 rootSize = Number(data + 156 + 10);
                 wide = joliet;
@@ -570,7 +570,7 @@ public:
                 const uint8_t *p = data + i;
                 Item item;
 
-                if (p[32] > p[0] - 33 || p[32] == 1 && p[33] < 2)        /* the folder itself and the one above */
+                if (p[32] > p[0] - 33 || (p[32] == 1 && p[33] < 2))        /* the folder itself and the one above */
                     continue;
                 item.name = Name(p + 33, p[32]);
                 item.folder = (p[25] & 2) != 0;

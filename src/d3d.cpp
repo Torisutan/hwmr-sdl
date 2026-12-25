@@ -6,7 +6,7 @@
 #include "options.h"
 #include "replace.h"
 
-extern "C" void logPrint(char *title, char *text);
+extern "C" void logPrint(const char *title, const char *text);
 
 #define BLEND_NONE 3
 
@@ -111,7 +111,7 @@ bool D3d::CreateDevice()
             ok = ok && (smaller[i] = createTarget(owner->renderer, shownW * n, shownH * n));
         if (ok)
             break;
-        logPrint("Hardware renderer", (char *)SDL_GetError());
+        logPrint("Hardware renderer", SDL_GetError());
         ReleaseDevice();
     }
     if (!target)
@@ -529,7 +529,7 @@ void D3dTexture::Levels(SDL_Renderer *renderer, uint32_t *data, int times)
             SDL_SetTextureScaleMode(made, SDL_SCALEMODE_LINEAR);
             levels[levelCount++] = made;
         } else {                /* no memory: go on with a smaller one */
-            logPrint("Texture", (char *)SDL_GetError());
+            logPrint("Texture", SDL_GetError());
             SDL_DestroyTexture(made);
             for (i = 0; i < levelCount; i++)
                 SDL_DestroyTexture(levels[i]);

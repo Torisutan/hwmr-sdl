@@ -87,7 +87,7 @@ int prizeLocked(short n)
 void optionsLoad()
 {
     std::ifstream file;
-    int i;
+    int i, unlocked = 0;
 
     streamOpen(file, "data\\menu\\settings.dat");
     if (file) {
@@ -104,9 +104,23 @@ void optionsLoad()
         for (i = 0; i < KINDS; i++)
             file >> settings.kindsUnlocked[i];
         file >> settings.levelsOpen;
+        for (i = 0; i < KINDS; i++)
+            unlocked += settings.kindsUnlocked[i] == 1;
+        if (!file || unlocked < 2)      /* cut off or damaged; the menu would never find a car */
+            optionsDefault();
+        settings.direct3d = settings.direct3d != 0;
+        settings.screenSize = SDL_clamp(settings.screenSize, 0, 2);
+        settings.gameLevel = SDL_clamp(settings.gameLevel, 0, 2);
+        settings.twoPlayers = SDL_clamp(settings.twoPlayers, 0, 1);
+        settings.gameMode = SDL_clamp(settings.gameMode, 0, 2);
+        settings.world = SDL_clamp(settings.world, 0, 2);
+        settings.levelsOpen = SDL_clamp(settings.levelsOpen, 0, 2);
+        for (i = 0; i < MENU_PLAYERS; i++)
+            if (settings.controls[i].kind < 0 || settings.controls[i].kind >= KINDS)
+                settings.controls[i].kind = kindOrder[i];
     }
     for (i = 0; i < MENU_PLAYERS; i++) {
-        if (settings.controls[i].device > joystickCount + 1)
+        if (settings.controls[i].device < 0 || settings.controls[i].device > joystickCount + 1)
             settings.controls[i].device = CONTROL_KEYBOARD;
     }
     for (i = 0; i < JOYSTICKS; i++)

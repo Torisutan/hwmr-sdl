@@ -28,7 +28,7 @@ Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags)
 #define DOT(ax, az, bx, bz) ((ax) * (bx) + (az) * (bz))
 
 #define PRESSED(key) (keys[key] && !keysBefore[key])
-#define SKIP (PRESSED(DIK_SPACE) || PRESSED(DIK_RETURN) || PRESSED(DIK_NUMPADENTER) || mouseLeft && !mouseLeftBefore)
+#define SKIP (PRESSED(DIK_SPACE) || PRESSED(DIK_RETURN) || PRESSED(DIK_NUMPADENTER) || (mouseLeft && !mouseLeftBefore))
 
 /* Where a picture is in hudTexture. The first index of the tables is hudLayout. */
 typedef struct {
@@ -217,7 +217,7 @@ void raceHud(Object *camera, CameraCall *call, char event)
     char text[12];
     short x0, y0, x1, y1;
     short sign, step, left, result;
-    int i, lap, state, x, y, w, shakeX, shakeY, place, prize, down;
+    int i, lap, state, x, y, w, shakeX, shakeY, prize, down;
 
     x0 = CAMERA(camera)->x0;
     y0 = CAMERA(camera)->y0;
@@ -253,7 +253,7 @@ void raceHud(Object *camera, CameraCall *call, char event)
         if (car->unk01e)
             sign = 10;
         if (sign && !hiddenStars.inside[(short)car->index]) {
-            if (sign != signShown[car->index] || sign == 10 && !signTime[car->index])
+            if (sign != signShown[car->index] || (sign == 10 && !signTime[car->index]))
                 signTime[car->index] = 0x6000;
             if (signTime[car->index] > 0x2800 || !signTime[car->index]) {
                 w = (signParts[hudLayout][sign].u1 - signParts[hudLayout][sign].u0) / 2;
@@ -629,7 +629,7 @@ void placesShow(Object *camera, CameraCall *call, char event)
     int list[4];
     double step;
     int rowLeft, rowRight, rowHigh;
-    u_short rowTop, rowBottom;
+    u_short rowTop;
 
     switch (event) {
     case CALL_ADD:
@@ -651,7 +651,6 @@ void placesShow(Object *camera, CameraCall *call, char event)
             objectMove(placeCameras[i], i * 2000, -1000, -2000, MOVE_LOCAL);
             objectRotate(placeCameras[i], -30 * DEGREE, 0, 0, MOVE_LOCAL);
             rowTop = unit * (i * 20 + 15);
-            rowBottom = rowTop + rowHigh;
             CAMERA(placeCameras[i])->x0 = rowLeft;
             CAMERA(placeCameras[i])->y0 = rowTop;
             CAMERA(placeCameras[i])->x1 = rowRight;
@@ -1029,10 +1028,10 @@ void chaseCamera(Object *camera, CameraCall *call, char event)
         side = lookSide[car->index];
         if (side > 0.0) {
             height = gate->height;
-            lift = (1.0 - side) * height * 0.5;
+            lift = (float)((1.0 - side) * height * 0.5);
         } else {
             height = gate->height;
-            lift = (side + 1.0) * height * 0.5;
+            lift = (float)((side + 1.0) * height * 0.5);
         }
         if (!hiddenStars.inside[(short)car->index] && (car->unk1a4 == 2 || car->unk1a4 == 1)) {
             objectMove(a, FTOI(model->coord->pos.vx - (behind * dirX)), model->coord->pos.vy - height, FTOI(model->coord->pos.vz - (behind * dirZ)), MOVE_LOCAL);
@@ -1054,8 +1053,8 @@ void chaseCamera(Object *camera, CameraCall *call, char event)
         slow = 0.0f;
         fast = 0.0f;
         for (t = unk468f90; t > 512; t -= 1024) {
-            slow += (1.0 - slow) * 0.05;
-            fast += (1.0 - fast) * 0.15;
+            slow = (float)(slow + (1.0 - slow) * 0.05);
+            fast = (float)(fast + (1.0 - fast) * 0.15);
         }
         if (car->unk06c == 2 && side == 1.0)
             side = 0.99f;
@@ -1067,7 +1066,7 @@ void chaseCamera(Object *camera, CameraCall *call, char event)
                 slow *= -side;
                 fast *= -side;
             }
-            side -= unk468f90 / 102400.0;
+            side = (float)(side - unk468f90 / 102400.0);
             if (side > 0.0 && side < 0.2)
                 side = -0.2f;
             if (side < -1.0)
@@ -1137,7 +1136,7 @@ void startCamera(Object *camera, CameraCall *call, char event)
             part = 0.5f;
             for (t = unk468f90; t > 0; t -= 2048) {
                 way += part;
-                part *= 0.5;
+                part *= 0.5f;
             }
             slow = way / 8;
             way = way / 4;
@@ -1202,7 +1201,7 @@ void winCamera(Object *camera, CameraCall *call, char event)
         part = 0.5f;
         for (t = unk468f90; t > 0; t -= 2048) {
             way += part;
-            part *= 0.5;
+            part *= 0.5f;
         }
         slow = way / 64;
         way = way / 32;
@@ -1300,7 +1299,7 @@ void gaugeDraw(Object *camera, Car *car)
     else if (gaugeTime > 0x7800 && car->unk06c == 1 && car->unk05a)
         hudDraw(camera, hudTexture, PART(pushParts[hudLayout][1]), CAMERA(camera)->x1 - pushParts[hudLayout][1].u1 - gaugeX + pushParts[hudLayout][1].u0,
                 CAMERA(camera)->y1 - pushParts[hudLayout][1].v1 - gaugeY + pushParts[hudLayout][1].v0, 1);
-    else if (gaugeTime <= 0x7800 && car->unk06c == 1 && car->unk05a || car->unk06c == 2 && car->unk05a)
+    else if ((gaugeTime <= 0x7800 && car->unk06c == 1 && car->unk05a) || (car->unk06c == 2 && car->unk05a))
         hudDraw(camera, hudTexture, PART(pushParts[hudLayout][0]), CAMERA(camera)->x1 - pushParts[hudLayout][0].u1 - gaugeX + pushParts[hudLayout][0].u0,
                 CAMERA(camera)->y1 - pushParts[hudLayout][0].v1 - gaugeY + pushParts[hudLayout][0].v0, 1);
 
@@ -1326,10 +1325,10 @@ void gaugeDraw(Object *camera, Car *car)
         if (car->unk064 > 0)
             full = 1.0f;
         else
-            full = 1.0 - car->unk064 / -61440.0f;
+            full = (float)(1.0 - car->unk064 / -61440.0f);
         break;
     }
-    full = 1.0 - full;
+    full = (float)(1.0 - full);
     h = FTOI((barParts[hudLayout].v1 - barParts[hudLayout].v0) * full);
     if (car->unk05a && gaugeTime <= 0x7800 && car->unk06c == 1)
         hudDraw(camera, hudTexture, PART(fullParts[hudLayout]), fullX[hudLayout] + CAMERA(camera)->x1 - gaugeX,
@@ -1633,8 +1632,8 @@ int raceRun(void)
                 cameraRemoveCall(endCamera, resultCall);
                 resultCall = 0;
             }
-            if (hiddenStars.Count() == 3 || settings.raceWon == 1 && settings.gameMode == 0 && settings.world == 1 &&
-                (settings.gameLevel == 0 && prizeLocked(0) || settings.gameLevel == 1 && prizeLocked(5))) {
+            if (hiddenStars.Count() == 3 || (settings.raceWon == 1 && settings.gameMode == 0 && settings.world == 1 &&
+                ((settings.gameLevel == 0 && prizeLocked(0)) || (settings.gameLevel == 1 && prizeLocked(5))))) {
                 prizeCall = cameraAddCall(endCamera, prizeShow, 0, 0, 1);
                 soundPlayer.Play(0, sounds[20], 0, 22050, 0);
                 soundPlayer.Play(0, sounds[3], -750, 22050, 0);
@@ -1945,12 +1944,12 @@ void placesFind(void)
     for (i = 0; i < carCount; i++) {
         for (j = 0; j < carCount; j++) {
             if (i != j) {
-                if (cars[i].lap > cars[j].lap || cars[i].lap == cars[j].lap && (cars[i].gatesPassed > cars[j].gatesPassed ||
-                    cars[i].gatesPassed == cars[j].gatesPassed &&
+                if (cars[i].lap > cars[j].lap || (cars[i].lap == cars[j].lap && (cars[i].gatesPassed > cars[j].gatesPassed ||
+                    (cars[i].gatesPassed == cars[j].gatesPassed &&
                     DOT(cars[i].model->coord->pos.vx - cars[i].gate->x0, cars[i].model->coord->pos.vz - cars[i].gate->z0, cars[i].gate->normalX,
                 cars[i].gate->normalZ) <
                     DOT(cars[j].model->coord->pos.vx - cars[j].gate->x0, cars[j].model->coord->pos.vz - cars[j].gate->z0, cars[j].gate->normalX,
-                cars[j].gate->normalZ)))
+                cars[j].gate->normalZ)))))
                     cars[i].place--;
             }
         }

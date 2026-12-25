@@ -392,8 +392,8 @@ int carsInit(void)
             savedExtraPushes[cars[i].kind] = extraPushes[cars[i].kind];
         }
         if (cars[i].computer) {
-            frontGrips[cars[i].kind] *= 2.0;
-            backGrips[cars[i].kind] *= 2.0;
+            frontGrips[cars[i].kind] *= 2.0f;
+            backGrips[cars[i].kind] *= 2.0f;
             motorPushes[cars[i].kind] = FTOI(motorPushes[cars[i].kind] * 2.0);
             topSpeeds[cars[i].kind] = FTOI(topSpeeds[cars[i].kind] * computerFactors[settings.gameLevel]);
             extraPushes[cars[i].kind] = FTOI(extraPushes[cars[i].kind] * computerFactors[settings.gameLevel]);

@@ -137,7 +137,7 @@ bool ScreenEffect::Runs(int wave)
 {
     if (kind == WAVES_MANY)
         return running[wave];
-    return kind == 4 && wave < 2 || (wave ? wave == 1 && kind == 3 : kind == 1 || kind == 2);
+    return (kind == 4 && wave < 2) || (wave ? wave == 1 && kind == 3 : kind == 1 || kind == 2);
 }
 
 void ScreenEffect::Begin(int player, Vec3 *pos)

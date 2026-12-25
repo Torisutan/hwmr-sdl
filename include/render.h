@@ -31,10 +31,10 @@ typedef struct {
 
 /* Copy a matrix a long at a time. */
 #define copyMatrix(to, from) \
-    ((u_long *)(to))[0] = ((u_long *)(from))[0]; \
-    ((u_long *)(to))[1] = ((u_long *)(from))[1]; \
-    ((u_long *)(to))[2] = ((u_long *)(from))[2]; \
-    ((u_long *)(to))[3] = ((u_long *)(from))[3]; \
+    ((u_long *)(to))[0] = ((const u_long *)(from))[0]; \
+    ((u_long *)(to))[1] = ((const u_long *)(from))[1]; \
+    ((u_long *)(to))[2] = ((const u_long *)(from))[2]; \
+    ((u_long *)(to))[3] = ((const u_long *)(from))[3]; \
     (to)->m[2][2] = (from)->m[2][2]
 
 typedef struct {

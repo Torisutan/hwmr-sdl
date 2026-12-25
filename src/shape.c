@@ -111,6 +111,7 @@ void *slotTake(ShapeSlot *slots, short max, short *pos)
         }
     }
     SystemError('O', 11);
+    return 0;
 }
 
 // FUNCTION: HOTWHEELS 0x00427f50
@@ -158,6 +159,7 @@ Shape *shapeCreate(char kind)
         setPolyFT3(shape->prims[1]);
         shape->kind = SHAPE_FT3;
         /* the original has no break here */
+        /* fall through */
     case SHAPE_GT3:
         setPolyGT3(shape->prims[0]);
         setPolyGT3(shape->prims[1]);
@@ -841,11 +843,11 @@ void shapeSetZ(Shape *shape, short z)
     shape->z = z;
 }
 
-/* Make y smaller. For another kind of shape the count has no value. */
+/* Make y smaller. Another kind of shape stays as it is. */
 // FUNCTION: HOTWHEELS 0x00429b80
 void shapeFlatten(Shape *shape, Vec3 *corners)
 {
-    int i, count;
+    int i, count = 0;
 
     switch (shape->kind) {
     case SHAPE_LINE_F2:

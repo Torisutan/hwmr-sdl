@@ -125,9 +125,7 @@ int carBump(Car *car, Vec3 *at, int corner, Vec3 *normal)
     if (!car->unk3d3) {
         soundPlay(car->voice, 5, force.size * 2 - 3000, 22050, 0);
         car->unk3d4 = 0;
-        car->crash = force.size / 15;
-        if (car->crash > 255)
-            car->crash = 255;
+        car->crash = force.size / 15 > 255 ? 255 : force.size / 15;       /* the original cut it to a byte first */
     }
     car->unk3d3 = 5;
     if (force.size > 0)
@@ -357,9 +355,7 @@ int carsHit(Car *a, Car *b)
     if (!a->unk3d3) {
         soundPlay(a->voice, 4, force.size - 2000, 22050, 0);
         a->unk3d4 = 0;
-        a->crash = force.size / 15;
-        if (a->crash > 255)
-            a->crash = 255;
+        a->crash = force.size / 15 > 255 ? 255 : force.size / 15;       /* the original cut it to a byte first */
     }
     if (force.size > TOO_HARD) {
         a->sliding = 1;

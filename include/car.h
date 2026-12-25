@@ -229,6 +229,6 @@ int wheelMove1(Car *car);
 int wheelMove2(Car *car);
 int wheelMove3(Car *car);
 /* The place is relative to the middle of the body; the two factors scale the parts of the force in its axes. */
-int bodyPush(Object *body, Force *force, Vec3 *place, char kind, int damping, char mode, Vec3 *move, Vec3 *turn);
+int bodyPush(Object *body, Force *force, Vec3 *place, u_char kind, int damping, char mode, Vec3 *move, Vec3 *turn);
 
 #endif

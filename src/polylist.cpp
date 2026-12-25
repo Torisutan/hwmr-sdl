@@ -2,6 +2,7 @@
 #include "model.h"
 extern "C" {
 #include "mem.h"
+#include "render.h"
 }
 
 // FUNCTION: HOTWHEELS 0x00405810
@@ -37,6 +38,9 @@ void polyListCopy(PolyList *dst, PolyList *src, int heap)
     case 15:
         size = 32;
         break;
+    default:                /* the original copied a random number of bytes */
+        SystemError('m', 1);
+        return;
     }
     if (src->count) {
         dst->data = memAllocClear(heap, src->count * size);

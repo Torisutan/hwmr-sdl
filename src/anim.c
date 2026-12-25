@@ -101,8 +101,8 @@ void animsUpdate(void)
 void animUpdatePart(void)
 {
     AnimTrack *track;
-    FaceTexture *texture;
-    int time, i, j, count;
+    FaceTexture *texture = 0;
+    int time, i, j, count = 0;
     char changed;
 
     partAnim = (PartAnim *)anim;
@@ -327,6 +327,7 @@ int animStep(int which)
         }
         return 1;
     }
+    return 0;
 }
 
 /* Interpolate from the stored pose to the given one; t is 0 to 0x1000. */
@@ -391,6 +392,7 @@ int animBetween(WorkPose *pose, WorkNode *nodes, int t, int which)
             nodes[n].q[3] = out[3];
         }
     }
+    return 0;
 }
 
 #define BLEND(a, b, t) (((b) - (a)) * (t) >> 12) + (a)
@@ -477,6 +479,7 @@ int animBlend(WorkPose *pose0, WorkNode *nodes0, int which0, WorkPose *pose1, Wo
         nodes1[n].q[2] = BLEND(nodes0[n].q[2], nodes1[n].q[2], t);
         nodes1[n].q[3] = BLEND(nodes0[n].q[3], nodes1[n].q[3], t);
     }
+    return 0;
 }
 
 /* Turn the quaternion q (w, x, y, z) into the matrix of a node. */
@@ -519,6 +522,7 @@ int animApply(WorkPose *pose, WorkNode *nodes)
         }
         animTouch(anim->object->coord->child);
     }
+    return 0;
 }
 
 /* The same with the stored pose, for the nodes that turned in this step. */
@@ -557,6 +561,7 @@ int animApplyStep(void)
         } while (count > 0);
         animTouch(anim->object->coord->child);
     }
+    return 0;
 }
 
 /* Mark coordinate systems as changed, with all below them. */
@@ -568,6 +573,7 @@ int animTouch(Coord *coord)
         coord->unk03 |= 1;
         coord = coord->next;
     }
+    return 0;
 }
 
 #define SET_TURN(to, from) \
@@ -721,6 +727,7 @@ int animCollect(WorkPose *pose, WorkNode *nodes, int span, int skip, int which)
             } while (j > 0);
         }
     }
+    return 0;
 }
 
 /* Take the stored pose as it is. */
@@ -753,6 +760,7 @@ int animCopy(WorkPose *pose, WorkNode *nodes, int which)
         nodes[n].q[2] = node[i].q[2];
         nodes[n].q[3] = node[i].q[3];
     }
+    return 0;
 }
 
 /* Move the read positions of a channel one frame on. */
@@ -840,6 +848,7 @@ int animAdvance(int which)
             } while (n > 0);
         }
     }
+    return 0;
 }
 
 /* Go on blending. At the end the second animation takes the place of the first. */
@@ -875,6 +884,7 @@ int animShift(void)
         anim->poses[1] = 0;
         anim->nodes[1] = 0;
     }
+    return 0;
 }
 
 /* Note for each node of the object where its Coord is. */
@@ -887,6 +897,7 @@ int animFindNodes(Coord *coord, Object *object)
             nodeCoords[coord->node] = coord;
         coord = coord->child;
     }
+    return 0;
 }
 
 /* Play an animation on an object. a is what runs on it now, or 0; a skeleton blends from that into the new one. */
@@ -1005,6 +1016,7 @@ Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags)
         }
         SystemError('n', 222);
     }
+    return 0;
 }
 
 // FUNCTION: HOTWHEELS 0x00403230
@@ -1153,4 +1165,5 @@ int quatSlerp(int *a, int *b, int *out, int t)
     out[1] = out[1] * length >> 18;
     out[2] = out[2] * length >> 18;
     out[3] = out[3] * length >> 18;
+    return 0;
 }

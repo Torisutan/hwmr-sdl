@@ -87,8 +87,8 @@ SoundData *soundRead(const char *file)
     char *path = portPath(file, 0);
     SDL_AudioSpec spec, wanted;
     Uint8 *bytes = NULL, *converted = NULL;
-    Uint32 size;
-    int convertedSize;
+    Uint32 size = 0;
+    int convertedSize = 0;
     SoundData *data = NULL;
     bool ok;
     int i;

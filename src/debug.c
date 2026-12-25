@@ -20,7 +20,7 @@ void debugReady(void)
 }
 
 // FUNCTION: HOTWHEELS 0x00448510
-void logPrint(char *title, char *text)
+void logPrint(const char *title, const char *text)
 {
     if (debugLog)
         fprintf(stderr, "%s: %s\n", title ? title : "", text ? text : "");

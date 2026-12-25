@@ -12,6 +12,7 @@ extern "C" {
 #include "race.h"
 #include "input.h"
 #include "menu.h"
+#include "options.h"
 
 #define PI 3.1415926535
 
@@ -66,7 +67,7 @@ void ControlItem::Next()
             i = -1;
             continue;
         }
-        if (*other != i || i == CONTROL_KEYBOARD || i == CONTROL_MOUSE + 1 && joystickCount > 1)
+        if (*other != i || i == CONTROL_KEYBOARD || (i == CONTROL_MOUSE + 1 && joystickCount > 1))
             break;
     }
     choice = i;
@@ -93,11 +94,80 @@ void ControlItem::Previous()
         }
         if (!objects[i])
             continue;
-        if (*other != i || i == CONTROL_KEYBOARD || i == CONTROL_MOUSE + 1 && joystickCount > 1)
+        if (*other != i || i == CONTROL_KEYBOARD || (i == CONTROL_MOUSE + 1 && joystickCount > 1))
             break;
     }
     choice = i;
     *value = i;
+}
+
+/* ---- cars of more than two players ----
+   Players 1 and 2 can only have unlocked cars, as always: their choice is also the one for a single player. There may be only two of those, so
+   the others can have any car that is free. */
+
+bool kindsMany(void)
+{
+    return menu == &menuTwo && options.players > 2;
+}
+
+static int kindHolder(int kind, int but, int players)
+{
+    int i;
+
+    for (i = 0; i < players; i++)
+        if (i != but && settings.controls[i].kind == kind)
+            return i;
+    return -1;
+}
+
+/* One that none of the first players has. Players 3 and 4 get a locked one if they can, so that enough are left for the first two. */
+static int kindFree(int player, int players)
+{
+    int i, any = -1;
+
+    for (i = 0; i < KINDS; i++) {
+        if (kindHolder(kindOrder[i], -1, players) >= 0)
+            continue;
+        if ((settings.kindsUnlocked[kindOrder[i]] || cheats.allCars) == (player < MENU_PLAYERS))
+            return kindOrder[i];
+        if (any < 0)
+            any = kindOrder[i];
+    }
+    return any;
+}
+
+void kindsSettle(void)
+{
+    int i, j;
+
+    for (i = 1; i < options.players; i++) {
+        int &kind = settings.controls[i].kind;
+
+        for (j = 0; j < i && settings.controls[j].kind != kind; j++)
+            ;
+        if (j < i || kind < 0 || kind >= KINDS)
+            kind = kindFree(i, i < MENU_PLAYERS ? i : options.players);     /* player 2 can take that of player 3 or 4 */
+    }
+}
+
+/* The first two can take a car from another player, who gets one that is free. */
+void KindItem::Step(int way)
+{
+    int player = menuPlayer(), place = 0, holder, i;
+
+    while (kindOrder[place] != *value)
+        place++;
+    for (i = 0; i <= options.players; i++)
+        menu->items[i]->objects[menu->items[i]->choice]->unk01 = 0;
+    do {
+        place = (place + way + KINDS) % KINDS;
+        holder = kindHolder(kindOrder[place], player, options.players);
+    } while (holder >= 0 && player >= MENU_PLAYERS);
+    *value = kindOrder[place];
+    if (holder >= 0)
+        settings.controls[holder].kind = kindFree(holder, options.players);
+    for (i = 0; i < options.players; i++)
+        menu->items[i + 1]->choice = settings.controls[i].kind;
 }
 
 // FUNCTION: HOTWHEELS 0x00425f30
@@ -136,6 +206,11 @@ void KindItem::Refresh()
 {
     int kind = *value;
 
+    if (kindsMany()) {
+        kindsSettle();
+        choice = *value;
+        return;
+    }
     if (kindTaken[kind] == 1) {
         do {
             Next();
@@ -157,9 +232,13 @@ void KindItem::Enable(int n, char on)
 void KindItem::Next()
 {
     int i;
-    short place, kind;
+    short place = 0, kind;
     bool taken = false;
 
+    if (kindsMany()) {
+        Step(1);
+        return;
+    }
     objects[choice]->unk01 = 0;
     kindTaken[*value] = 0;
     for (i = 0; i < KINDS; i++) {
@@ -169,11 +248,11 @@ void KindItem::Next()
         }
     }
     for (i = place + 1;; i++) {
-        kind = kindOrder[i];
         if (i >= KINDS) {
             i = -1;
             continue;
         }
+        kind = kindOrder[i];
         if (enabled[kind] == 1)
             break;
     }
@@ -194,9 +273,13 @@ void KindItem::Next()
 void KindItem::Previous()
 {
     int i;
-    short place, kind;
+    short place = 0, kind;
     bool taken = false;
 
+    if (kindsMany()) {
+        Step(-1);
+        return;
+    }
     objects[choice]->unk01 = 0;
     kindTaken[*value] = 0;
     for (i = 0; i < KINDS; i++) {
@@ -206,11 +289,11 @@ void KindItem::Previous()
         }
     }
     for (i = place - 1;; i--) {
-        kind = kindOrder[i];
         if (i < 0) {
             i = KINDS;
             continue;
         }
+        kind = kindOrder[i];
         if (enabled[kind] == 1)
             break;
     }
@@ -230,7 +313,7 @@ void KindItem::Previous()
 // FUNCTION: HOTWHEELS 0x004261a0
 bool KindItem::CanLeave()
 {
-    if (cheats.allCars == true)
+    if (cheats.allCars == true || menuPlayer() >= MENU_PLAYERS)
         return true;
     if (settings.kindsUnlocked[*value])
         return true;
@@ -240,7 +323,7 @@ bool KindItem::CanLeave()
 // FUNCTION: HOTWHEELS 0x004261c0
 void KindItem::Draw()
 {
-    kindLocked = !settings.kindsUnlocked[*value];
+    kindLocked = !settings.kindsUnlocked[*value] && menuPlayer() < MENU_PLAYERS;
     menuSprites.DrawBars(50, *value);
 }
 

@@ -515,7 +515,7 @@ void trailsStep(void)
             dir.vx = a.vx - b.vx;
             dir.vy = a.vy - b.vy;
             dir.vz = a.vz - b.vz;
-            scale = 1.0 / sqrt(dir.vx * dir.vx + dir.vy * dir.vy + dir.vz * dir.vz);
+            scale = (float)(1.0 / sqrt(dir.vx * dir.vx + dir.vy * dir.vy + dir.vz * dir.vz));
             dir.vx *= scale;
             dir.vy *= scale;
             dir.vz *= scale;

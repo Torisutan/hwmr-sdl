@@ -240,6 +240,17 @@ std::string optionGet(const char *name)
 
 static std::set<std::string> commandNames;
 
+void kindSave(int player, int kind)
+{
+    std::string name = "car" + std::to_string(player + 1);
+
+    if (options.kinds[player - 2] == kind)
+        return;
+    options.kinds[player - 2] = kind;       /* the next race of a championship starts without the menu */
+    if (!optionFixed(name.c_str()))
+        optionSave(name.c_str(), optionGet(name.c_str()).c_str());
+}
+
 bool optionFixed(const char *name)
 {
     return commandNames.count(name) != 0;

@@ -32,7 +32,7 @@ char textMessage[28];
 // GLOBAL: HOTWHEELS 0x004755cc
 FILE *chunkFile;
 // GLOBAL: HOTWHEELS 0x004623f4
-const Matrix33 identity = {0x1000, 0, 0, 0, 0x1000, 0, 0, 0, 0x1000};
+const Matrix33 identity = {{{0x1000, 0, 0}, {0, 0x1000, 0}, {0, 0, 0x1000}}};
 // GLOBAL: HOTWHEELS 0x00475548
 Object *treeRoot;
 // GLOBAL: HOTWHEELS 0x00475554
@@ -369,10 +369,7 @@ int modelLoad(char *name, int heap)
                     else if (k == 1)
                         texture = (FaceTexture *)type->textures[1];
                     if (texture) {
-                        if (k == 0)
-                            n = type->textureCount[0];
-                        else if (k == 1)
-                            n = type->textureCount[1];
+                        n = type->textureCount[k];
                         for (m = 0; m < n; m++) {
                             tpage = texture[m].tpage;
                             clut = texture[m].clut;
@@ -431,7 +428,7 @@ int modelLoad(char *name, int heap)
 
     for (i = 0; i < nodeCount; i++) {
         if (nodes[i].node) {
-            places[i] = (Coord *)objectCreate(0x80, 0, 0, 0, (Object *)objectFind(names + nodes[i].name)->coord);
+            places[i] = (Coord *)objectCreate((char)0x80, 0, 0, 0, (Object *)objectFind(names + nodes[i].name)->coord);
             objectMove((Object *)places[i], nodes[i].x, nodes[i].y, nodes[i].z, MOVE_LOCAL);
             objectRotate((Object *)places[i], 0, 0, 0, MOVE_LOCAL);
             places[i]->flags |= nodes[i].flags;
@@ -1009,12 +1006,12 @@ void coordMaxNode(Object *object, Coord *coord, char *node)
 // FUNCTION: HOTWHEELS 0x0043d5b0
 Object *objectCopy(Object *source)
 {
-    Object *object;
+    Object *object = 0;
     Coord *coord, *from;
 
     if (source->kind & 0x80) {
         from = (Coord *)source;
-        coord = (Coord *)objectCreate(0x80, 0, 0, 0, (Object *)from->parent);
+        coord = (Coord *)objectCreate((char)0x80, 0, 0, 0, (Object *)from->parent);
     } else {
         object = objectCreate(source->kind, source->radius, 0, source->type, source->coord->parent->owner);
         object->scale = source->scale;
@@ -1063,9 +1060,9 @@ void coordsCopy(Object *object, Coord *from, Coord *to, short below)
     while (from) {
         if (from->owner == object) {
             if (below)
-                to = (Coord *)objectCreate(0x80, 0, 0, 0, (Object *)to);
+                to = (Coord *)objectCreate((char)0x80, 0, 0, 0, (Object *)to);
             else
-                to = (Coord *)objectCreate(0x80, 0, 0, 0, (Object *)to->parent);
+                to = (Coord *)objectCreate((char)0x80, 0, 0, 0, (Object *)to->parent);
             to->node = from->node;
             to->flags = from->flags;
             to->local.vx = from->local.vx;
@@ -1198,7 +1195,7 @@ int objectMove(Object *object, int x, int y, int z, short mode)
 {
     Coord *coord, *parent, *c;
     Object *gate;
-    int dx, dy, dz;
+    int dx = 0, dy = 0, dz = 0;
     int oldX, oldY, oldZ, distance, gateX, gateY, gateZ, ny, nz;
 
     coord = (Coord *)object;
@@ -1286,7 +1283,7 @@ void coordsMove(Coord *coord, int x, int y, int z)
 void coordsMoveLocal(Coord *coord, int x, int y, int z)
 {
     Coord *c;
-    char done;      /* bug of the original: never set at the start */
+    char done = 0;  /* the original never set it at the start */
 
     for (c = coord->parent->child; c; c = c->next) {
         if ((c->unk03 & 0x10) && !done) {
@@ -1541,4 +1538,5 @@ int coordFindNode(Object *object, Coord *coord, int node, Coord **found)
         coordFindNode(object, coord->next, node, found);
         coord = coord->child;
     }
+    return 0;
 }

@@ -63,7 +63,7 @@ Matrix33 particleRot;
 // GLOBAL: HOTWHEELS 0x00476a5c
 ParticleWork *particleWork;
 // GLOBAL: HOTWHEELS 0x00476a80
-Matrix33 particleViewRot;
+WideMatrix particleViewRot;     /* mulMatrix reads behind the matrix */
 // GLOBAL: HOTWHEELS 0x00476a9c
 int particleTime;
 
@@ -178,7 +178,7 @@ void particlesDraw(Scene *scene, Object *camera)
 
     particleWork = &work;
     particleWork->camera = camera;
-    particleWork->viewRot = &particleViewRot;
+    particleWork->viewRot = (Matrix33 *)&particleViewRot;
     particleWork->prim = (POLY_FT4 *)db->prim;
     gte_TransposeMatrix(&camera->coord->rot, &particleViewRot);
     gteH = CAMERA(camera)->unk0c;
@@ -204,6 +204,7 @@ void particlesDraw(Scene *scene, Object *camera)
             particlesDrawOne();
     }
     db->prim = (u_char *)particleWork->prim;
+    particleWork = 0;
 }
 
 /* Draw the particles of one object, three at a time. */
@@ -408,7 +409,7 @@ int cubesInit(int heap)
     char edge0[2], edge1[2];
     char *corners, *cornersNext;
     char *edge, *edgeNext;
-    int i, j, k, n, count, bit;
+    int i, j, k, n = 0, count, bit;
     int turn, flip, code;
 
     cubeHeap = heap;

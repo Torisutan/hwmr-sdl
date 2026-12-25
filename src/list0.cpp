@@ -239,8 +239,8 @@ void drawList0(void)
                         s->depth = 4;
                     else if (s->depth > DEPTH_LAST)
                         s->depth = DEPTH_LAST;
-                    s->late = exactView && (s->flag || abs(s->nclip) > 1900 && s->kind.head.flags2 & 0xc0 && s->depth < 200);
-                    if (exactView && s->kind.head.type & 2 || !s->flag && (abs(s->nclip) <= 1900 || !(s->kind.head.flags2 & 0xc0) || s->depth >= 200)) {
+                    s->late = exactView && (s->flag || (abs(s->nclip) > 1900 && s->kind.head.flags2 & 0xc0 && s->depth < 200));
+                    if ((exactView && s->kind.head.type & 2) || (!s->flag && (abs(s->nclip) <= 1900 || !(s->kind.head.flags2 & 0xc0) || s->depth >= 200))) {
                         if (s->kind.head.type & 2) {
                             TEXTURED(s->prim)->clut = s->texture->clut;
                             TEXTURED(s->prim)->tpage = s->texture->tpage | s->abr;
@@ -333,7 +333,7 @@ void drawList0(void)
                         s->i = 0;
                         s->from = (u_long *)s->corners;
                         if (s->quad) {
-                            for (; s->i < 4 * sizeof(ClipVertex) / 4; s->i++)
+                            for (; s->i < (int)(4 * sizeof(ClipVertex) / 4); s->i++)
                                 *s->clipped++ = *s->from++;
                             if (s->kind.head.type & 8) {
                                 *(*(u_short **)&s->clipped)++ = s->reflection->tpage | s->reflectionAbr;
@@ -341,7 +341,7 @@ void drawList0(void)
                             }
                             s->counts.clipped++;
                         } else {
-                            for (; s->i < 3 * sizeof(ClipVertex) / 4; s->i++)
+                            for (; s->i < (int)(3 * sizeof(ClipVertex) / 4); s->i++)
                                 *s->clipped2++ = *s->from++;
                             if (s->kind.head.type & 8) {
                                 *(*(u_short **)&s->clipped2)++ = s->reflection->tpage | s->reflectionAbr;
@@ -452,7 +452,7 @@ void drawList0Facing(void)
                 s->corners[0].color.cd |= 0xf0;
             s->i = 0;
             s->from = (u_long *)s->corners;
-            for (; s->i < 4 * sizeof(ClipVertex) / 4; s->i++)
+            for (; s->i < (int)(4 * sizeof(ClipVertex) / 4); s->i++)
                 *s->clipped++ = *s->from++;
             s->counts.clipped++;
         } else {

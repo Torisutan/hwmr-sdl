@@ -53,7 +53,7 @@ typedef struct {
     BodyContact *contacts;  /* the pushes of this step; 13c only for models with "MAIN" in the name */
     BodyGround ground[4];   /* 140 of a car: at Car.points; of a wheel: only the first is used */
     int radius;             /* 180 from the middle to the first vertex */
-    char unk184[4];
+    u_char unk184[4];
 } Body;
 
 /* Called, not inlined, by functions of the same file. */

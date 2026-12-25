@@ -383,7 +383,7 @@ static void pictureBetween(double part)
         for (Moved &m : moved) {
             Coord *coord = m.coord;
 
-            if (memcmp(&coord->pos, &m.to.pos, sizeof(Vec3)) || TURNS(coord) && memcmp(&coord->rot, &m.to.rot, sizeof(Matrix33)))
+            if (memcmp(&coord->pos, &m.to.pos, sizeof(Vec3)) || (TURNS(coord) && memcmp(&coord->rot, &m.to.rot, sizeof(Matrix33))))
                 m.coord = NULL;         /* somebody has moved it since */
             else {
                 coord->pos.vx = (int)lround(m.from.pos.vx + ((double)m.to.pos.vx - m.from.pos.vx) * part);

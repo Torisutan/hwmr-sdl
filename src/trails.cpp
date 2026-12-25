@@ -94,7 +94,7 @@ int Trails::Add(int number, Vec3 *pos, Vec3f *dir, int life)
                 trail->next = 0;
                 return Add(-1, pos, dir, life);
             }
-            return number & 0xff000000 | last->id;
+            return (number & 0xff000000) | last->id;
         }
     }
     if (next >= count)

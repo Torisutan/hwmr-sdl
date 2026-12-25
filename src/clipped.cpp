@@ -240,7 +240,7 @@ void drawClipped(void)
     for (; s->count > 0; s->count--) {
         s->i = 0;
         s->to = (u_long *)s->vertices;
-        for (; s->i < 4 * sizeof(ClipVertex) / 4; s->i++)
+        for (; s->i < (int)(4 * sizeof(ClipVertex) / 4); s->i++)
             *s->to++ = *s->item++;
         s->tpage = s->vertices[0].info;
         s->clut = s->vertices[1].info;
@@ -564,7 +564,7 @@ void drawClipped2(void)
     for (; s->count > 0; s->count--) {
         s->i = 0;
         s->to = (u_long *)s->vertices;
-        for (; s->i < 3 * sizeof(ClipVertex) / 4; s->i++)
+        for (; s->i < (int)(3 * sizeof(ClipVertex) / 4); s->i++)
             *s->to++ = *s->item++;
         s->tpage = s->vertices[0].info;
         s->clut = s->vertices[1].info;

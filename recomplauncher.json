@@ -173,7 +173,7 @@
     },
     {
       "id": "players", "label": "Split Screen Players", "group": "Game",
-      "help": "When you start a game for two players in the menu.",
+      "help": "Start a two player game in the menu, all cars are chosen there.",
       "choices": [
         { "label": "2 (original)", "set": { "players": "2" } },
         { "label": "3", "set": { "players": "3" } },
@@ -191,21 +191,6 @@
       "defaults": { "player3": "gamepad" }
     },
     {
-      "id": "car3", "label": "Player 3 Car", "group": "Game",
-      "help": "Random if it's locked or already taken.",
-      "choices": [
-        { "label": "Random", "set": { "car3": "random" } },
-        { "label": "Deora 2", "set": { "car3": "deora" } },
-        { "label": "Track T", "set": { "car3": "track-t" } },
-        { "label": "Screamin Hauler", "set": { "car3": "hauler" } },
-        { "label": "Semifast", "set": { "car3": "semifast" } },
-        { "label": "Tail Dragger", "set": { "car3": "tail-dragger" } },
-        { "label": "Turbo Flame", "set": { "car3": "turbo-flame" } },
-        { "label": "Whatta Drag", "set": { "car3": "whatta-drag" } }
-      ],
-      "defaults": { "car3": "random" }
-    },
-    {
       "id": "player4", "label": "Player 4 Controls", "group": "Game",
       "help": "Controllers go to players in order. The keys always work too.",
       "choices": [
@@ -213,21 +198,6 @@
         { "label": "Keyboard", "set": { "player4": "keyboard" } }
       ],
       "defaults": { "player4": "gamepad" }
-    },
-    {
-      "id": "car4", "label": "Player 4 Car", "group": "Game",
-      "help": "Random if it's locked or already taken.",
-      "choices": [
-        { "label": "Random", "set": { "car4": "random" } },
-        { "label": "Deora 2", "set": { "car4": "deora" } },
-        { "label": "Track T", "set": { "car4": "track-t" } },
-        { "label": "Screamin Hauler", "set": { "car4": "hauler" } },
-        { "label": "Semifast", "set": { "car4": "semifast" } },
-        { "label": "Tail Dragger", "set": { "car4": "tail-dragger" } },
-        { "label": "Turbo Flame", "set": { "car4": "turbo-flame" } },
-        { "label": "Whatta Drag", "set": { "car4": "whatta-drag" } }
-      ],
-      "defaults": { "car4": "random" }
     },
     {
       "id": "keys1", "label": "Keys, Player 1", "group": "Controls",

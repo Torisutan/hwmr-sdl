@@ -40,6 +40,7 @@ extern DVECTOR gteSXY0, gteSXY1, gteSXY2;
 
 /* Register access. The names are those of the PsyQ macros that do the same. */
 #define gte_SetRotMatrix(r) \
+    do { \
     gteR[0][0] = (r)->m[0][0]; \
     gteR[0][1] = (r)->m[0][1]; \
     gteR[0][2] = (r)->m[0][2]; \
@@ -48,9 +49,11 @@ extern DVECTOR gteSXY0, gteSXY1, gteSXY2;
     gteR[1][2] = (r)->m[1][2]; \
     gteR[2][0] = (r)->m[2][0]; \
     gteR[2][1] = (r)->m[2][1]; \
-    gteR[2][2] = (r)->m[2][2]
+    gteR[2][2] = (r)->m[2][2]; \
+    } while (0)
 
 #define gte_SetLightMatrix(r) \
+    do { \
     gteL[0][0] = (r)->m[0][0]; \
     gteL[0][1] = (r)->m[0][1]; \
     gteL[0][2] = (r)->m[0][2]; \
@@ -59,9 +62,11 @@ extern DVECTOR gteSXY0, gteSXY1, gteSXY2;
     gteL[1][2] = (r)->m[1][2]; \
     gteL[2][0] = (r)->m[2][0]; \
     gteL[2][1] = (r)->m[2][1]; \
-    gteL[2][2] = (r)->m[2][2]
+    gteL[2][2] = (r)->m[2][2]; \
+    } while (0)
 
 #define gte_TransposeMatrix(r, t) \
+    do { \
     (t)->m[0][0] = (r)->m[0][0]; \
     (t)->m[0][1] = (r)->m[1][0]; \
     (t)->m[0][2] = (r)->m[2][0]; \
@@ -70,10 +75,12 @@ extern DVECTOR gteSXY0, gteSXY1, gteSXY2;
     (t)->m[1][2] = (r)->m[2][1]; \
     (t)->m[2][0] = (r)->m[0][2]; \
     (t)->m[2][1] = (r)->m[1][2]; \
-    (t)->m[2][2] = (r)->m[2][2]
+    (t)->m[2][2] = (r)->m[2][2]; \
+    } while (0)
 
 /* No rotation, no translation. */
 #define gte_SetIdentity() \
+    do { \
     gteR[0][0] = 0x1000; \
     gteR[0][1] = 0; \
     gteR[0][2] = 0; \
@@ -85,50 +92,72 @@ extern DVECTOR gteSXY0, gteSXY1, gteSXY2;
     gteR[2][2] = 0x1000; \
     gteTR[0] = 0; \
     gteTR[1] = 0; \
-    gteTR[2] = 0
+    gteTR[2] = 0; \
+    } while (0)
 
 /* Load and store one matrix column. */
 #define gte_ldsv(v) \
+    do { \
     gteIR.vx = (v)->vx; \
     gteIR.vy = (v)->vy; \
-    gteIR.vz = (v)->vz
+    gteIR.vz = (v)->vz; \
+    } while (0)
 
 #define gte_ldclmv(r, c) \
+    do { \
     gteIR.vx = (r)->m[0][c]; \
     gteIR.vy = (r)->m[1][c]; \
-    gteIR.vz = (r)->m[2][c]
+    gteIR.vz = (r)->m[2][c]; \
+    } while (0)
+
+/* "Column 4", which the original reads where column 2 is meant: the numbers 4, 7 and 10 of the matrix, the last from behind it. */
+#define gte_ldclmv4(r) \
+    do { \
+        const short *all = (const short *)(r); \
+        gteIR.vx = all[4]; \
+        gteIR.vy = all[7]; \
+        gteIR.vz = all[10]; \
+    } while (0)
 
 #define gte_stclmv(r, c) \
+    do { \
     (r)->m[0][c] = gteIR.vx; \
     (r)->m[1][c] = gteIR.vy; \
-    (r)->m[2][c] = gteIR.vz
+    (r)->m[2][c] = gteIR.vz; \
+    } while (0)
 
 /* The product of the matrix in the GTE and another one. It should read the columns 0, 1 and 2; that is a mistake of the
    original. */
 #define mulMatrix(from, to) \
+    do { \
     gte_ldclmv(from, 0); \
     gte_rtir(); \
     gte_stclmv(to, 0); \
     gte_ldclmv(from, 2); \
     gte_rtir(); \
     gte_stclmv(to, 1); \
-    gte_ldclmv(from, 4); \
+    gte_ldclmv4(from); \
     gte_rtir(); \
-    gte_stclmv(to, 2)
+    gte_stclmv(to, 2); \
+    } while (0)
 
 /* The software GTE is read in this order after gte_rtpt everywhere; the depths go into the low halves of longs. */
 #define gte_stsxy3(r0, r1, r2) \
+    do { \
     (r0)->vx = gteSXY2.vx; \
     (r0)->vy = gteSXY2.vy; \
     (r1)->vx = gteSXY1.vx; \
     (r1)->vy = gteSXY1.vy; \
     (r2)->vx = gteSXY0.vx; \
-    (r2)->vy = gteSXY0.vy
+    (r2)->vy = gteSXY0.vy; \
+    } while (0)
 
 #define gte_stsz3(r0, r1, r2) \
+    do { \
     *(short *)(r0) = gteSZ1; \
     *(short *)(r1) = gteSZ2; \
-    *(short *)(r2) = gteSZ3
+    *(short *)(r2) = gteSZ3; \
+    } while (0)
 
 void gteReset(void);
 void gte_rtps(void);

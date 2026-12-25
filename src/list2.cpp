@@ -211,7 +211,7 @@ void facingMatrix(void)
     gte_ldclmv(&s->work, 2);
     gte_rtir();
     gte_stclmv(&s->work, 1);
-    gte_ldclmv(&s->work, 4);
+    gte_ldclmv4(&s->work);
     gte_rtir();
     gte_stclmv(&s->work, 2);
     gte_SetRotMatrix(&s->work);
@@ -313,7 +313,7 @@ void drawList2(void)
                 gte_ldclmv(&s->invRot, 2);
                 gte_rtir();
                 gte_stclmv(&s->work, 1);
-                gte_ldclmv(&s->invRot, 4);
+                gte_ldclmv4(&s->invRot);
                 gte_rtir();
                 gte_stclmv(&s->work, 2);
                 gte_SetRotMatrix(&s->work);

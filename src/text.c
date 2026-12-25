@@ -245,6 +245,7 @@ int textDeleteTree(Object *object)
         }
         object = object->coord->next->owner;
     }
+    return 0;
 }
 
 // FUNCTION: HOTWHEELS 0x00441a10

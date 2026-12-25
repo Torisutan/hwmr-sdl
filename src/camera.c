@@ -330,6 +330,7 @@ int cameraShow(Object *object, int last)
     ClearOTagR(camera->otShown, OT_LENGTH);
     ClearOTagR(camera->ot2, OT2_LENGTH);
     ClearOTagR(camera->ot2Shown, OT2_LENGTH);
+    return 0;
 }
 
 /* Take the view of a camera away. */
@@ -510,6 +511,7 @@ int cameraRemoveCall(Object *object, CameraCall *call)
     call->work[2] = 0;
     call->work[3] = 0;
     call->work[4] = 0;
+    return 0;
 }
 
 // FUNCTION: HOTWHEELS 0x00410870

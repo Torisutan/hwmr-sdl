@@ -30,7 +30,7 @@ typedef struct {
     int opponents;              /* in a single race: 0 to 3; with two players at most 2 */
     int players;                /* in split screen: 2 to 4 */
     bool gamepads[2];           /* players 3 and 4 have one; their keys work anyway */
-    int kinds[2];               /* .. and their cars, -1 = any */
+    int kinds[2];               /* .. and their cars as chosen in the menu, -1 = not yet */
     bool ghost;                 /* see ghost.cpp */
     int soundVolume;            /* percent */
     int musicVolume;
@@ -63,6 +63,7 @@ void optionsRead(int argc, char **argv);
 bool optionSet(const char *name, const char *value);        /* false if there is no such option */
 std::string optionGet(const char *name);                    /* only those of the page, see page.cpp */
 bool optionFixed(const char *name);                         /* it stands on the command line, which overrides hwmr.ini */
+void kindSave(int player, int kind);                        /* the car of player 3 or 4, from 2 */
 bool optionSave(const char *name, const char *value);       /* to hwmr.ini; the rest of the file stays as it is */
 bool fileBelow(const std::string &folder, const char *name);      /* in any case */
 FILE *pathOpen(const char *path, const char *mode);         /* the path in UTF-8, as all of ours are */

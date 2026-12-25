@@ -271,7 +271,7 @@ static void exportOne(const std::string &name, const std::vector<uint32_t> &data
     done[n] = true;
     SDL_snprintf(number, sizeof(number), "-%08x.png", (unsigned)n);
     path = exportFolder + "/" + name + number;
-    picture = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_ARGB8888, (void *)data.data(), w * 4);
+    picture = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_ARGB8888, const_cast<uint32_t *>(data.data()), w * 4);
     if (!picture || !SDL_SavePNG(picture, path.c_str())) {
         portLog(path.c_str(), SDL_GetError());
         exportFailed = true;

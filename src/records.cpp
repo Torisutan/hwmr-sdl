@@ -10,7 +10,7 @@ extern "C" {
 #include "sound.h"
 #include "race.h"
 
-extern "C" void logPrint(char *title, char *text);
+extern "C" void logPrint(const char *title, const char *text);
 
 // FUNCTION: HOTWHEELS 0x004441e0
 Records::Records(char *name)

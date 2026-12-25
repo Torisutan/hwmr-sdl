@@ -49,15 +49,13 @@ int bodiesTurn(void);
 // FUNCTION: HOTWHEELS 0x0042c040
 int bodyGround(PhysicsLeaves *leaves, Car *car, Vec3 *pos, int range, char mode)
 {
-    int i, checked;
+    int i;
     u_short j;
     Body *body;
 
     polysFoundCount = 0;
-    checked = 0;
     for (i = 0; i < leaves->count; i++) {
         for (j = leaves->first[i]; nodePolys[j] != 0xffff; j++) {
-            checked++;
             if (polyNear(pos, range, &physicsPolys[nodePolys[j]]) == 1) {
                 polysFound[polysFoundCount] = nodePolys[j];
                 polysNear[polysFoundCount++] = 1;
@@ -515,7 +513,7 @@ int wallCorner(PhysicsPoly *wall, Car *car, Vec3 *at, int *corner)
     BodyState *state = &((Body *)car->body->type)->state;
     int depth = WALL_FAR;
     int d, i;
-    char half, number;
+    char half = 0, number = 0;
 
     for (i = 0; i < 4; i++) {
         d = ((state->corners[i].vy - physicsVerts[wall->verts[0]].y) * wall->normal.vy + (state->corners[i].vz - physicsVerts[wall->verts[0]].z) * wall->normal.vz

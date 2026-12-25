@@ -279,7 +279,7 @@ void sceneAdd(Coord *coord)
 // FUNCTION: HOTWHEELS 0x0043ed00
 const Matrix33 *coordUpdate(Coord *coord)
 {
-    const Matrix33 *m;
+    const Matrix33 *m = &identity;
 
     if (!coord->unk03) {
         if (!(coord->unk00 & 0x70))
@@ -489,7 +489,7 @@ void gateView(Object *object, ViewLevel *from, ViewLevel *to)
     gte_ldclmv(&object->coord->rot, 2);
     gte_rtir();
     gte_stclmv(&work.view.rot, 1);
-    gte_ldclmv(&object->coord->rot, 4);
+    gte_ldclmv4(&object->coord->rot);
     gte_rtir();
     gte_stclmv(&work.view.rot, 2);
     gte_SetRotMatrix(&work.view.rot);
@@ -591,7 +591,7 @@ void gateView(Object *object, ViewLevel *from, ViewLevel *to)
     gte_ldclmv(&to->rot, 2);
     gte_rtir();
     gte_stclmv(&m, 1);
-    gte_ldclmv(&to->rot, 4);
+    gte_ldclmv4(&to->rot);
     gte_rtir();
     gte_stclmv(&m, 2);
     gte_SetRotMatrix(&m);
@@ -604,7 +604,7 @@ void gateView(Object *object, ViewLevel *from, ViewLevel *to)
     gte_ldclmv(&object->coord->rot, 2);
     gte_rtir();
     gte_stclmv(&m, 1);
-    gte_ldclmv(&object->coord->rot, 4);
+    gte_ldclmv4(&object->coord->rot);
     gte_rtir();
     gte_stclmv(&m, 2);
     gte_SetRotMatrix(&to->rot);
@@ -614,7 +614,7 @@ void gateView(Object *object, ViewLevel *from, ViewLevel *to)
     gte_ldclmv(&object->coord->rot, 2);
     gte_rtir();
     gte_stclmv(&to->rot, 1);
-    gte_ldclmv(&object->coord->rot, 4);
+    gte_ldclmv4(&object->coord->rot);
     gte_rtir();
     gte_stclmv(&to->rot, 2);
     gte_SetRotMatrix(&m);
@@ -797,7 +797,7 @@ void gateView(Object *object, ViewLevel *from, ViewLevel *to)
         gte_ldclmv(&work.screen.rot, 2);
         gte_rtir();
         gte_stclmv(&to->rot, 1);
-        gte_ldclmv(&work.screen.rot, 4);
+        gte_ldclmv4(&work.screen.rot);
         gte_rtir();
         gte_stclmv(&to->rot, 2);
     } else {
@@ -853,7 +853,7 @@ void gateView(Object *object, ViewLevel *from, ViewLevel *to)
         gte_ldclmv(&work.screen.rot, 2);
         gte_rtir();
         gte_stclmv(&to->rot, 1);
-        gte_ldclmv(&work.screen.rot, 4);
+        gte_ldclmv4(&work.screen.rot);
         gte_rtir();
         gte_stclmv(&to->rot, 2);
         v.vx = from->pos.vx - object->coord->pos.vx;

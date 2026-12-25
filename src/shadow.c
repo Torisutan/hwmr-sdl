@@ -453,7 +453,7 @@ int carShadow(Car *car, PhysicsLeaves *leaves)
     int cosY = icos(car->body->coord->angleY) >> 2;
     int sinY = isin(car->body->coord->angleY) >> 2;
     int i, j;
-    int x, y, z, t, height;
+    int x, y, z, t;
     Vec3 hit, move;
     char none;
 
@@ -507,9 +507,6 @@ int carShadow(Car *car, PhysicsLeaves *leaves)
         } else {
             if (!car->fallen)
                 car->shadow->unk01 = 1;
-            height = 0;
-            for (j = 0; j < 4; j++)
-                height += car->shadowShape->verts[j]->vy;
         }
         car->unk2a4->unk01 = 0;
         car->unk2a8->unk01 = 0;

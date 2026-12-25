@@ -22,7 +22,7 @@ extern "C" {
 #include "dd.h"
 #include "options.h"
 
-extern "C" void logPrint(char *title, char *text);
+extern "C" void logPrint(const char *title, const char *text);
 extern "C" int treeExit(void);
 extern "C" Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags);
 
@@ -119,25 +119,14 @@ FILE *fileFind(char *name, char **folders)
 
 bool hudSmall(void)
 {
-    return settings.screenSize == 0 && settings.twoPlayers == 1 || settings.twoPlayers > 1;
+    return (settings.screenSize == 0 && settings.twoPlayers == 1) || settings.twoPlayers > 1;
 }
 
 void playersSet(void)
 {
-    int i, j, kind;
-
     if (replayOn() || settings.twoPlayers != 1)
         return;
     settings.twoPlayers = options.players - 1;
-    for (i = MENU_PLAYERS; i < PLAYERS; i++) {
-        kind = options.kinds[i - MENU_PLAYERS];
-        if (kind >= 0 && prizeLocked(kind))
-            kind = -1;
-        for (j = 0; j < i; j++)         /* there is only one of each */
-            if (kind == settings.controls[j].kind)
-                kind = -1;
-        settings.controls[i].kind = kind;
-    }
 }
 
 static void viewSet(int player, int x0, int y0, int x1, int y1, bool quarter)
@@ -479,7 +468,7 @@ int gameUpdate(void)
     replayWatch();
     logPrint("gameUpdate", "raceUpdate");
     if (unk468f8c > 0x1e000) {
-        sprintf(text, "thime=%d", unk468f8c);
+        sprintf(text, "thime=%d", (int)unk468f8c);
         logPrint("gameUpdate", text);
     }
     time = unk468f8c;

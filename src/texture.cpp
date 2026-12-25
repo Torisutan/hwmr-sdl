@@ -15,7 +15,7 @@ extern "C" {
 #include "mem.h"
 }
 
-extern "C" void logPrint(char *title, char *text);
+extern "C" void logPrint(const char *title, const char *text);
 
 // GLOBAL: HOTWHEELS 0x0045f138
 static int renderHeap = -1;

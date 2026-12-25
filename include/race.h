@@ -264,7 +264,7 @@ extern "C" Object *treeRoot;
 extern int raceStage;
 extern Object *playerCameras[PLAYERS];
 extern int playerPads[PLAYERS];     /* which pad drives the car; not the same number after a player was taken out */
-void playersSet(void);              /* what the menu does not know of more than two players */
+void playersSet(void);              /* the menu starts a race for two or more; from here on the number counts */
 void viewsLayout(void);             /* a part of the screen for each player who is left */
 void viewsOne(void);                /* the whole screen for the first one, at the end */
 extern CameraCall *cameraCalls0[PLAYERS];

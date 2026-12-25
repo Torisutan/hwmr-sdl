@@ -6,6 +6,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(HWMR_SANITIZE "Build with the address and undefined behaviour sanitizers" OFF)
+option(HWMR_STRICT "Strict warnings, all of them errors" OFF)
 option(HWMR_FETCH_SDL "Download and build SDL3 and Ogg Vorbis instead of using the installed ones" OFF)
 
 if(HWMR_FETCH_SDL)
@@ -70,6 +71,17 @@ else()
     endif()
     target_compile_options(hwmr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-write-strings>)
     target_link_libraries(hwmr PRIVATE m)
+endif()
+if(HWMR_STRICT AND NOT MSVC)
+    # Not here: warnings about each conversion and cast of the original (numbers there are cut to their size on purpose), and those about its char
+    # as index (it is signed here, and always small), names that hide others and parameters that are not used.
+    target_compile_options(hwmr PRIVATE -Wall -Wextra -Wpedantic -Wformat=2 -Wundef -Wnull-dereference -Wcast-qual -Wfloat-conversion -Wpointer-arith
+        -Wvla -Wno-unused-parameter -Wno-char-subscripts -Werror)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL GNU)
+        target_compile_options(hwmr PRIVATE -Wduplicated-cond -Wduplicated-branches -Wlogical-op)
+    else()
+        target_compile_options(hwmr PRIVATE -Wno-unknown-warning-option -Wno-missing-braces -Wno-unused-but-set-global)
+    endif()
 endif()
 if(HWMR_SANITIZE)
     target_compile_options(hwmr PRIVATE -fsanitize=address,undefined -fsanitize-recover=address -fno-sanitize=shift,signed-integer-overflow,alignment -fno-omit-frame-pointer)

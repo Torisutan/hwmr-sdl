@@ -269,7 +269,7 @@ void gte_rtpt(void)
     int i;
     int x, y, z;
     int q, sx, sy;
-    SVECTOR *v;
+    SVECTOR *v = &gteV0;
 
     gteFLAG = 0x1e;
     for (i = 0; i < 3; i++) {
@@ -336,7 +336,7 @@ void gte_dpct(void)
 {
     int i;
     int x, y, z;
-    CVECTOR *c;
+    CVECTOR *c = &gteRGB0;
 
     gteFLAG = 0xe;
     for (i = 0; i < 3; i++) {

@@ -153,8 +153,8 @@ static bool dataLocate(Source *source, const Item &top, int depth, Item *found)
         folders.pop_front();
         source->List(next.first, &items);
         for (size_t i = 0; i < items.size(); i++) {
-            sinus = sinus || !items[i].folder && isNamed(items[i], "sinus.sin");
-            menu = menu || items[i].folder && isNamed(items[i], "menu");
+            sinus = sinus || (!items[i].folder && isNamed(items[i], "sinus.sin"));
+            menu = menu || (items[i].folder && isNamed(items[i], "menu"));
             if (items[i].folder && next.second < depth)
                 folders.push_back(std::make_pair(items[i], next.second + 1));
         }
@@ -505,11 +505,11 @@ static int ask(const std::string &text, const char *no)
 typedef struct {
     SDL_AtomicInt done;
     std::string path, error;
-} Choice;
+} SetupChoice;
 
 static void SDLCALL chosen(void *data, const char *const *files, int filter)
 {
-    Choice *choice = (Choice *)data;
+    SetupChoice *choice = (SetupChoice *)data;
 
     if (!files)
         choice->error = SDL_GetError();
@@ -522,7 +522,7 @@ static void SDLCALL chosen(void *data, const char *const *files, int filter)
 static std::string choose(bool folder, std::string *error)
 {
     static const SDL_DialogFileFilter filters[] = {{"Disc images", "cue;ccd;iso;bin;img;mdf;CUE;CCD;ISO;BIN;IMG;MDF"}, {"All files", "*"}};
-    Choice choice;
+    SetupChoice choice;
 
     SDL_SetAtomicInt(&choice.done, 0);
     if (folder)
