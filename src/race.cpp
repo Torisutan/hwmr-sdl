@@ -18,6 +18,7 @@ Anim *animPlay(Anim *a, Object *object, AnimSet *set, short speed, u_char flags)
 }
 #include "sound.h"
 #include "race.h"
+#include "net.h"
 #include "replay.h"
 #include "input.h"
 
@@ -223,7 +224,7 @@ void raceHud(Object *camera, CameraCall *call, char event)
     y0 = CAMERA(camera)->y0;
     x1 = CAMERA(camera)->x1;
     y1 = CAMERA(camera)->y1;
-    down = settings.raceTwoPlayers > 1 ? y1 - screenMode->h : 0;     /* the lower edge of a view that ends above that of the screen */
+    down = settings.raceTwoPlayers > 1 && !netRace() ? y1 - screenMode->h : 0;     /* the lower edge of a view that ends above that of the screen */
     switch (event) {
     case CALL_ADD:
         car = (Car *)call->data;
@@ -405,7 +406,7 @@ void playerMark(Object *camera, CameraCall *call, char event)
     case CALL_RUN:
         car = (Car *)call->data;
         c = CAMERA(camera);
-        n = settings.twoPlayers && car->index < MENU_PLAYERS ? car->index + 1 : 0;
+        n = settings.twoPlayers && car->index < MENU_PLAYERS && !netRace() ? car->index + 1 : 0;
         viewSet(c, camera->coord);
         placeSet(car->unk1ac->coord, camera->coord);
         gteV0.vx = 0;
@@ -577,7 +578,7 @@ void timesShow(Object *camera, CameraCall *call, char event)
             }
         }
         for (i = 0; i < count; i++) {
-            if (!cars[list[i]].computer) {
+            if (!cars[list[i]].computer && (!netRace() || list[i] == netView())) {
                 if (records.Place(0, settings.gameLevel, settings.world, cars[list[i]].time / 1638))
                     records.Add(0, settings.gameLevel, settings.world, cars[list[i]].time / 1638, cars[list[i]].kind);
             }

@@ -23,6 +23,7 @@ uint32_t stateHash(FILE *details);
 #include "options.h"
 #include "controls.h"
 #include "replay.h"
+#include "net.h"
 
 #define MAGIC 0x31525748        /* HWR1 */
 #define MAGIC_MANY 0x32525748   /* HWR2: more than two players, with MORE numbers at the end of the file */
@@ -38,13 +39,7 @@ uint32_t stateHash(FILE *details);
 
 const char *const trackNames[3] = {"Wave Watch", "At the Office", "Slumber Summit"};
 const char *const levelNames[3] = {"Easy", "Medium", "Hard"};
-static const char *const carNames[KINDS] = {"Deora 2", "Track T", "Screamin Hauler", "Semifast", "Tail Dragger", "Turbo Flame", "Whatta Drag"};
-
-/* What the game changes from race to race. */
-typedef struct {
-    float frontGrips[KINDS], backGrips[KINDS];
-    int motorPushes[KINDS], topSpeeds[KINDS], extraPushes[KINDS], gas[KINDS];
-} Tables;
+const char *const carNames[KINDS] = {"Deora 2", "Track T", "Screamin Hauler", "Semifast", "Tail Dragger", "Turbo Flame", "Whatta Drag"};
 
 typedef struct {
     int time;
@@ -98,7 +93,7 @@ std::string userFolder(const char *name)
     return path + name;
 }
 
-static void tablesGet(Tables *t)
+void tablesGet(Tables *t)
 {
     memcpy(t->frontGrips, frontGrips, sizeof(t->frontGrips));
     memcpy(t->backGrips, backGrips, sizeof(t->backGrips));
@@ -108,7 +103,7 @@ static void tablesGet(Tables *t)
     memcpy(t->gas, kindGas, sizeof(t->gas));
 }
 
-static void tablesSet(const Tables *t)
+void tablesSet(const Tables *t)
 {
     memcpy(frontGrips, t->frontGrips, sizeof(t->frontGrips));
     memcpy(backGrips, t->backGrips, sizeof(t->backGrips));
@@ -225,6 +220,18 @@ static bool fileWrite(const Replay &r, const std::string &path)
     return ok;
 }
 
+bool tablesUsable(const Tables *t)
+{
+    int i;
+
+    for (i = 0; i < KINDS; i++)
+        if (!(t->frontGrips[i] >= 0 && t->frontGrips[i] <= 50) || !(t->backGrips[i] >= 0 && t->backGrips[i] <= 50) || t->motorPushes[i] < 0 ||
+            t->motorPushes[i] > 50000 || t->topSpeeds[i] < 0 || t->topSpeeds[i] > 1000 || t->extraPushes[i] < 0 || t->extraPushes[i] > 20000 ||
+            t->gas[i] < 0 || t->gas[i] > 1000)
+            return false;
+    return true;
+}
+
 /* It can come from somebody else, so nothing in it is trusted. */
 static bool usable(const Replay &r)
 {
@@ -242,14 +249,8 @@ static bool usable(const Replay &r)
         for (j = 0; j < i; j++)
             if (r.kinds[i] >= 0 && r.kinds[i] == r.kinds[j])
                 return false;
-    for (i = 0; i < KINDS; i++) {
-        const Tables &t = r.tables;
-
-        if (!(t.frontGrips[i] >= 0 && t.frontGrips[i] <= 50) || !(t.backGrips[i] >= 0 && t.backGrips[i] <= 50) || t.motorPushes[i] < 0 ||
-            t.motorPushes[i] > 50000 || t.topSpeeds[i] < 0 || t.topSpeeds[i] > 1000 || t.extraPushes[i] < 0 || t.extraPushes[i] > 20000 ||
-            t.gas[i] < 0 || t.gas[i] > 1000)
-            return false;
-    }
+    if (!tablesUsable(&r.tables))
+        return false;
     stepClear(&step);
     while (at < r.steps.size()) {
         if (!stepRead(r, &at, &step))
@@ -466,7 +467,7 @@ bool replayWentWrong(void)
 
 int replayOpponents(void)
 {
-    return playing ? now.opponents : options.opponents;
+    return playing ? now.opponents : netRace() ? netOpponents() : options.opponents;
 }
 
 static void begin(const Replay &r)
@@ -533,7 +534,7 @@ void replayRaceInit(void)
     now.level = settings.gameLevel;
     now.mode = settings.gameMode;
     now.twoPlayers = settings.twoPlayers;
-    now.opponents = options.opponents;
+    now.opponents = replayOpponents();
     for (int i = 0; i < PLAYERS; i++)
         now.kinds[i] = i < MENU_PLAYERS || i <= settings.twoPlayers ? settings.controls[i].kind : 0;
     tablesGet(&now.tables);
@@ -561,7 +562,7 @@ static void record(void)
     Step step;
     int i;
 
-    if (cheats.keys) {          /* the keys of this cheat are not kept, so it would be another race */
+    if ((cheats.keys && !netRace()) || netAnyGone()) {       /* neither the keys of this cheat are kept nor who left, so it would be another race */
         recording = false;
         return;
     }
@@ -741,6 +742,8 @@ bool replayHold(void)
 
 int replayWait(void)
 {
+    if (netRace())
+        return netWait();
     if (!playing || options.scripted)
         return STEP_TIME;
     return fast ? next.time / FAST : next.time;

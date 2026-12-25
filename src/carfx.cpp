@@ -16,6 +16,7 @@ int boxesTouch(Box *a, Box *b);
 }
 #include "sound.h"
 #include "race.h"
+#include "net.h"
 
 
 // GLOBAL: HOTWHEELS 0x00469238
@@ -436,6 +437,7 @@ void carsKnockOut(void)
                     raceStage = 3;
                 }
                 if (settings.twoPlayers && j <= settings.twoPlayers && !cars[j].computer) {
+                    netPlayerOut(j);
                     hiddenStars.PlayerOut(j);
                     screenEffect->PlayerOut(j);
                     for (i = j; i < settings.twoPlayers; i++) {     /* the others move up, as their cars do below */

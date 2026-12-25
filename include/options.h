@@ -32,6 +32,12 @@ typedef struct {
     bool gamepads[2];           /* players 3 and 4 have one; their keys work anyway */
     int kinds[2];               /* .. and their cars as chosen in the menu, -1 = not yet */
     bool ghost;                 /* see ghost.cpp */
+    bool network;               /* the entry in the main menu */
+    std::string name;           /* of the player, for the others */
+    std::string address;        /* the last one that was typed */
+    int port;
+    int host;                   /* begin as a host, 2 to 4: and start the first race when there are so many players */
+    std::string join;           /* begin in the game at this address */
     int soundVolume;            /* percent */
     int musicVolume;
     char data[1024];            /* the folder that contains DATA */

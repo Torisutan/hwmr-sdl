@@ -9,6 +9,7 @@ extern "C" {
 }
 #include "sound.h"
 #include "race.h"
+#include "net.h"
 
 #define PI 3.14159265
 
@@ -39,7 +40,7 @@ void aiUpdate(void)
     bool back;
 
     for (i = 0; i < carCount; i++) {
-        if (!cars[i].computer)
+        if (!cars[i].computer && !netGone(i))
             continue;
         body = (Body *)cars[i].body->type;
         x = body->state.step.vx / 16;

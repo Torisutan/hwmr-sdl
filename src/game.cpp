@@ -18,6 +18,7 @@ extern "C" {
 #include "race.h"
 #include "smooth.h"
 #include "replay.h"
+#include "net.h"
 #include "input.h"
 #include "dd.h"
 #include "options.h"
@@ -119,12 +120,12 @@ FILE *fileFind(char *name, char **folders)
 
 bool hudSmall(void)
 {
-    return (settings.screenSize == 0 && settings.twoPlayers == 1) || settings.twoPlayers > 1;
+    return !netRace() && ((settings.screenSize == 0 && settings.twoPlayers == 1) || settings.twoPlayers > 1);
 }
 
 void playersSet(void)
 {
-    if (replayOn() || settings.twoPlayers != 1)
+    if (replayOn() || netRace() || settings.twoPlayers != 1)
         return;
     settings.twoPlayers = options.players - 1;
 }
@@ -144,7 +145,12 @@ void viewsLayout(void)
 {
     int w = screenMode->w, h = screenMode->h, i;
 
-    if (!settings.twoPlayers) {
+    if (netRace()) {            /* all of them go on, because the race depends on what they do, but only ours is seen */
+        for (i = 0; i <= settings.twoPlayers; i++) {
+            viewSet(i, 0, 0, w, h, false);
+            CAMERA(playerCameras[i])->unseen = i != netView();
+        }
+    } else if (!settings.twoPlayers) {
         viewSet(0, 0, 0, w, h, false);
     } else if (settings.twoPlayers == 1) {
         int left = settings.raceTwoPlayers == 1;        /* the second one, whose keys are there; with more they are in order */
@@ -159,11 +165,12 @@ void viewsLayout(void)
 
 void viewsOne(void)
 {
-    int i;
+    int i, one = netRace() ? netView() : 0;
 
-    for (i = 1; i <= settings.twoPlayers; i++)
-        cameraHide(playerCameras[i]);
-    viewSet(0, 0, 0, screenMode->w, screenMode->h, false);
+    for (i = 0; i <= settings.twoPlayers; i++)
+        if (i != one)
+            cameraHide(playerCameras[i]);
+    viewSet(one, 0, 0, screenMode->w, screenMode->h, false);
 }
 
 /* Load everything for a race. */
@@ -176,6 +183,7 @@ int gameInit(void)
     int i;
     ScreenEffect *effect;
 
+    netRaceInit();
     playersSet();
     replayRaceInit();
     if (settings.world == 1)
@@ -373,8 +381,10 @@ static void padsRumble(void)
     int i;
 
     for (i = 0; i < settings.twoPlayers + 1; i++) {
-        int pad = playerPads[i];
+        int pad = netRace() ? 0 : playerPads[i];
 
+        if (netRace() && i != netView())
+            continue;
         if (cars[i].off && !offBefore[i])
             padRumble(pad, 255, 500);
         else if (cars[i].unk3d3 > before[i] && !before[i])      /* a crash after some time without */
@@ -395,12 +405,12 @@ int gameUpdate(void)
     int rest;
     unsigned int time;
 
-    if (replayHold())
+    if (replayHold() || netHold())
         return 0;
     cdPlayer.Step(unk468f90);
-    if (!replayOn())
+    if (!replayOn() && !netRace())
         cheats.Step();
-    if (cheats.keys && !replayOn()) {
+    if (cheats.keys && !replayOn() && !netRace()) {
         if (KEY_HIT(DIK_S)) {
             dd.BackToOffscreen();
             dd.Lock();
@@ -454,6 +464,7 @@ int gameUpdate(void)
     }
     debugTime();
     clockStep();
+    netStep();
     replayStep();
     logPrint("gameUpdate", "update_thime");
     renderFlip();
@@ -461,7 +472,10 @@ int gameUpdate(void)
     aiUpdate();
     logPrint("gameUpdate", "aiUpdate");
     animsUpdate();
-    soundPlayer.Step(settings.twoPlayers > 1 ? 16 : 10, playerCameras, settings.twoPlayers + 1);
+    if (netRace())
+        soundPlayer.Step(10, playerCameras + netView(), 1);
+    else
+        soundPlayer.Step(settings.twoPlayers > 1 ? 16 : 10, playerCameras, settings.twoPlayers + 1);
     logPrint("gameUpdate", "sound (ny olov)");
     padsDrive();
     raceFunc();
@@ -539,8 +553,8 @@ void fadeDraw(void)
     if (step < 0)
         return;
     for (i = 0; i <= settings.twoPlayers; i++) {
-        if (i && unk468fc0 == 1)
-            return;
+        if (netRace() ? i != netView() : i && unk468fc0 == 1)
+            continue;
         camera = playerCameras[i];
         p = (POLY_FT4 *)db->prim;
         setcode(p, 0x2c);
@@ -651,6 +665,7 @@ int gameExit(void)
     if (settings.raceTwoPlayers > 1)
         settings.twoPlayers = 1;    /* the menu knows no more */
     replayRaceExit();
+    netRaceExit();
     mainFunc = menuInit;
     mainExit = 0;
     return 0;
@@ -829,6 +844,8 @@ void padsDrive(void)
     for (i = 0; i < settings.twoPlayers + 1; i++) {
         car = cars + i;
         pad = playerPads[i];
+        if (netGone(i))
+            continue;
         if (pads[pad].x)
             car->steerWish = pads[pad].x * 45 >> 15;
         else if (pads[pad].buttons & PADRleft)

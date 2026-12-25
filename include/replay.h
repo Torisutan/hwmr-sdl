@@ -5,7 +5,19 @@
 #include <stdint.h>
 #include <string>
 
+#include "settings.h"
+
 struct SDL_Renderer;
+
+/* What the game changes from race to race. */
+typedef struct {
+    float frontGrips[KINDS], backGrips[KINDS];
+    int motorPushes[KINDS], topSpeeds[KINDS], extraPushes[KINDS], gas[KINDS];
+} Tables;
+
+void tablesGet(Tables *t);
+void tablesSet(const Tables *t);
+bool tablesUsable(const Tables *t);     /* false if they can not be from the game */
 
 /* For the game. */
 void replayRaceInit(void);              /* before anything of the race is loaded */
@@ -35,6 +47,7 @@ bool replayWentWrong(void);             /* the last one did not run as it was re
 std::string userFolder(const char *name);       /* in the user's folder */
 extern const char *const trackNames[3];         /* by Settings.world as the menu has it */
 extern const char *const levelNames[3];
+extern const char *const carNames[KINDS];
 
 void ghostRaceInit(void);
 void ghostStep(void);                   /* after the cars have moved */

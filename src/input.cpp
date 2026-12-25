@@ -5,6 +5,7 @@
 #include "replay.h"
 #include "controls.h"
 #include "dd.h"
+#include "net.h"
 
 #define KEY_DELAY 300       /* ms until a held key repeats */
 #define KEY_REPEAT 50
@@ -551,6 +552,7 @@ int inputRead(void)
     uint32_t time;
     bool left, right, middle;
     int move;
+    int players = netRace() ? 0 : settings.raceTwoPlayers;      /* over the network there is one at each computer */
     int i, j;
 
     memcpy(keysBefore, keys, sizeof(keys));
@@ -583,7 +585,7 @@ int inputRead(void)
     }
 
     for (i = 0; i < PLAYERS; i++) {
-        if (i > settings.raceTwoPlayers)
+        if (i > players)
             break;
         pads[i].buttons = 0;
         pads[i].x = 0;
@@ -591,7 +593,7 @@ int inputRead(void)
         for (j = 0; j < ACTIONS; j++)
             if (keyDrives(settings.controls[i].keys[j]))
                 pads[i].buttons |= actionPads[j];
-        if (!settings.raceTwoPlayers || settings.controls[i].device == CONTROL_MOUSE) {
+        if (!players || settings.controls[i].device == CONTROL_MOUSE) {
             move = SDL_clamp(moveX, -10000, 10000) * (MOUSE_SPEED * options.mouseSteering / 100);
             moveX = 0;
             pads[i].x = (short)SDL_clamp(move, -32768, 32767);
@@ -619,7 +621,7 @@ int inputRead(void)
         if (pads[i].y > 0)
             pads[i].buttons |= PADRdown;
         /* two players on one keyboard need not hold the accelerator */
-        if (settings.raceTwoPlayers == 1 && settings.controls[0].device == CONTROL_KEYBOARD && settings.controls[1].device == CONTROL_KEYBOARD)
+        if (players == 1 && settings.controls[0].device == CONTROL_KEYBOARD && settings.controls[1].device == CONTROL_KEYBOARD)
             pads[i].buttons |= PADRup;
     }
     return 1;

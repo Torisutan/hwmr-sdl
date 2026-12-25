@@ -16,6 +16,7 @@ void effectDraw(Object *camera);
 }
 #include "sound.h"
 #include "race.h"
+#include "net.h"
 #include "dd.h"
 
 #define PLAIN 176                   /* level of light for cells at the border */
@@ -142,7 +143,7 @@ bool ScreenEffect::Runs(int wave)
 
 void ScreenEffect::Begin(int player, Vec3 *pos)
 {
-    if (settings.raceTwoPlayers > 1) {
+    if (settings.raceTwoPlayers > 1 || netRace()) {
         if (player > settings.twoPlayers || Runs(player))
             return;
         if (kind != WAVES_MANY)

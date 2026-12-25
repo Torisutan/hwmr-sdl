@@ -135,6 +135,10 @@ void viewsFill(void)
         object = views[i];
         if (object) {
             camera = CAMERA(object);
+            if (camera->unseen) {
+                effectDraw(object);     /* counts the views */
+                continue;
+            }
             sceneBuild(object);
             animTextures(scenePtr);
             sceneRender(scenePtr, object);
@@ -198,7 +202,7 @@ void viewDrawNext(void)
     if (unk468f0c == 1)
         return;
     if (!viewsDone) {
-        while (viewNext < DRAWN_VIEWS && !views[viewNext])
+        while (viewNext < DRAWN_VIEWS && (!views[viewNext] || CAMERA(views[viewNext])->unseen))
             viewNext++;
         if (viewNext < DRAWN_VIEWS) {
             camera = CAMERA(views[viewNext]);
@@ -258,6 +262,7 @@ Object *cameraCreate(Coord *parent)
     camera->y1 = screenMode->h - 1;
     camera->updates = 0;
     camera->draws = 0;
+    camera->unseen = 0;
     object = objectCreate(OBJECT_CAMERA, 0, 0, camera, (Object *)parent);
     camera->unk48 = objectCreate(0x50, 0, 0, 0, 0);
     camera->unk48->coord->unk03 = 0;

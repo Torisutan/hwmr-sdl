@@ -11,7 +11,7 @@ ROWS_UP = 6             # from the first row of the options page to "Replays ...
 
 
 def run(command, data, user, script, result, *options):
-    done = subprocess.run(command + ['--headless', f'--data={data}', f'--user={user}', f'--script={script}', f'--hash={result}', *options],
+    done = subprocess.run(command + ['--headless', '--network=0', f'--data={data}', f'--user={user}', f'--script={script}', f'--hash={result}', *options],
                           capture_output=True, timeout=300)
     if done.returncode:
         raise RuntimeError(f'exit code {done.returncode}: ' + done.stderr.decode(errors='replace')[-300:])

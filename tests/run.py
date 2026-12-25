@@ -23,7 +23,7 @@ def play(name, command, data):
         more = HERE / 'scenarios' / (name + '.args')
         start = time.time()
         try:
-            run = subprocess.run(command + ['--headless', f'--data={data}', f'--user={user}', f'--script={HERE / "scenarios" / (name + ".txt")}',
+            run = subprocess.run(command + ['--headless', '--network=0', f'--data={data}', f'--user={user}', f'--script={HERE / "scenarios" / (name + ".txt")}',
                                             f'--hash={result}'] + (more.read_text().split() if more.exists() else []), capture_output=True, timeout=600)
         except subprocess.TimeoutExpired:
             return name, None, 'took more than 10 minutes', 600

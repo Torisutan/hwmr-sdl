@@ -15,6 +15,7 @@ extern "C" {
 #include "menu.h"
 #include "options.h"
 #include "replay.h"
+#include "net.h"
 
 extern "C" int treeInit(int size);
 extern "C" int treeLoad(char *name);
@@ -268,6 +269,13 @@ int menuInit()
     menuMain.count = 0;
     menuMain.AddSubmenu(&menuOne, objectFind("GFX_ONEPLAYER__"));
     menuMain.AddSubmenu(&menuTwo, objectFind("GFX_TWOPLAYERS__"));
+    if (options.network) {
+        menuMain.items[menuMain.count] = new NetworkItem;
+        menuMain.items[menuMain.count]->objects[0] = objectCopy(objectFind("GFX_ATTHEOFFICE__"));     /* a computer */
+        menuMain.items[menuMain.count]->objects[0]->unk01 = 0;
+        menuMain.items[menuMain.count]->choice = 0;
+        menuMain.count++;
+    }
     menuMain.AddSubmenu(&menuOptions, objectFind("GFX_OPTIONS__"));
     menuMain.items[menuMain.count] = new ExitItem;
     menuMain.items[menuMain.count]->objects[0] = objectFind("GFX_EXIT__");
@@ -376,6 +384,14 @@ int menuInit()
             portFatal("Hot Wheels Micro Racers", (std::string("This replay is missing, damaged or from another version:\n") + options.replay).c_str());
         mainFunc = menuReplay;
         titleShown = true;
+    } else if ((options.host || !options.join.empty()) && !titleShown) {
+        titleShown = true;
+        if (options.host)
+            netHost();
+        else
+            netJoin(options.join.c_str());
+        netPageOpen();
+        mainFunc = menuLeave;
     } else if (!titleShown) {
         titleShown = true;
         mainFunc = titleInit;

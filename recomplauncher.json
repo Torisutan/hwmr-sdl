@@ -172,6 +172,15 @@
       "defaults": { "ghost": "0" }
     },
     {
+      "id": "network", "label": "Network Play", "group": "Game",
+      "help": "The computer in the main menu. Off hides it, as in the original.",
+      "choices": [
+        { "label": "Off", "set": { "network": "0" } },
+        { "label": "On", "set": { "network": "1" } }
+      ],
+      "defaults": { "network": "1" }
+    },
+    {
       "id": "players", "label": "Split Screen Players", "group": "Game",
       "help": "Start a two player game in the menu, all cars are chosen there.",
       "choices": [

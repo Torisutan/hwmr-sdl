@@ -37,6 +37,7 @@ endif()
 file(GLOB sources CONFIGURE_DEPENDS src/*.c src/*.cpp include/*.h)
 add_executable(hwmr ${sources})
 if(WIN32)
+    target_link_libraries(hwmr PRIVATE ws2_32)
     enable_language(RC)
     target_sources(hwmr PRIVATE packaging/hwmr.rc)      # the icon
 endif()

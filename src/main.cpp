@@ -18,6 +18,7 @@ extern "C" {
 #include "menu.h"
 #include "page.h"
 #include "controls.h"
+#include "net.h"
 
 extern "C" void logPrint(const char *title, const char *text);
 extern "C" short *sinTable;
@@ -83,6 +84,7 @@ void initHotWheels()
 // FUNCTION: HOTWHEELS 0x004502a0
 void exitHotWheels()
 {
+    netClose();
     if (mainExit)
         mainExit();
     dd.Release();
@@ -135,6 +137,9 @@ static bool eventHandle(const SDL_Event *event)
         }
         inputEvent(event);
         break;
+    case SDL_EVENT_TEXT_INPUT:
+        netPageText(event->text.text);
+        break;
     default:
         inputEvent(event);
     }
@@ -147,7 +152,8 @@ void mainLoop()
     SDL_Event event;
 
     for (;;) {
-        if (dd.active) {
+        if (dd.active || netOn()) {     /* the others can not wait until the window is used again */
+            netPoll();
             portFrameBegin();
             while (SDL_PollEvent(&event))
                 if (!eventHandle(&event))

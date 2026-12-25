@@ -2,6 +2,7 @@
 
 ## 0.6.0 (unreleased)
 
+- Network play for 2 to 4 players: pick the computer in the main menu. Games on your network show up in a list, over the internet you join by address
 - Split screen for 3 and 4 players (F1, then Split screen), in all game modes. Everyone picks their car in the two player menu
 - Fixed replays of two player pursuits going wrong after player 1 was knocked out
 - Fixed a read past the end of a table at top speed

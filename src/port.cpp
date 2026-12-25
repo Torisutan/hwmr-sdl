@@ -9,6 +9,7 @@
 #include "dd.h"
 #include "input.h"
 #include "controls.h"
+#include "net.h"
 
 extern "C" int debugLog;
 extern "C" uint32_t stateHash(FILE *details);
@@ -126,6 +127,18 @@ bool optionSet(const char *name, const char *value)
         options.exportTextures = readBool(value);
     else if (!strcmp(name, "view-distance"))
         viewAll = !SDL_strcasecmp(text, "full");
+    else if (!strcmp(name, "network"))
+        options.network = readBool(value);
+    else if (!strcmp(name, "name"))
+        options.name = netName(text);
+    else if (!strcmp(name, "address"))
+        options.address = text;
+    else if (!strcmp(name, "port"))
+        options.port = SDL_clamp(atoi(text), 1, 65535);
+    else if (!strcmp(name, "host"))
+        options.host = value && *value ? SDL_clamp(atoi(text), 0, PLAYERS) : 1;
+    else if (!strcmp(name, "join"))
+        options.join = text;
     else if (!strcmp(name, "headless"))
         options.headless = options.scripted = readBool(value);
     else if (!strcmp(name, "step"))
@@ -209,6 +222,10 @@ std::string optionGet(const char *name)
 
         return kind < 0 ? "random" : carWords[kind];
     }
+    if (!strcmp(name, "name"))
+        return options.name;
+    if (!strcmp(name, "address"))
+        return options.address;
     if (!strcmp(name, "ghost"))
         return options.ghost ? "1" : "0";
     if (!strcmp(name, "rumble"))
@@ -363,6 +380,8 @@ void optionsRead(int argc, char **argv)
     options.scaleMode = SDL_SCALEMODE_LINEAR;
     options.textures = true;
     options.opponents = 3;
+    options.network = true;
+    options.port = NET_PORT;
     options.players = 2;
     options.gamepads[0] = options.gamepads[1] = true;
     options.kinds[0] = options.kinds[1] = -1;
@@ -636,6 +655,7 @@ extern "C" int64_t portClockRate(void)
 
 extern "C" void portSleep(void)
 {
+    netPoll();
     if (!options.scripted)
         SDL_DelayPrecise(200000);
 }
@@ -680,6 +700,7 @@ extern "C" void portFatal(const char *title, const char *text)
      130 tap RETURN         press it for two frames
      140 mouse 320 200      the place of the mouse
      141 move -5 0          its movement in the race
+     142 type Text          into the field that is open on the network page
      142 button 0 1         the left button is pressed; 1 = the right one, 2 = the middle; 0 = released
      200 shot menu.bmp      write the picture
      200 screen all.bmp     write all that the window shows next
@@ -819,6 +840,8 @@ void portFrameBegin(void)
             inputMouse(mouseX, mouseY, command.a, command.b);
         else if (command.word == "button")
             inputButton(command.a, command.b != 0);
+        else if (command.word == "type")
+            netPageText(command.name.c_str());
         else
             break;
     }

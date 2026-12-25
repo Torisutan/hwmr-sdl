@@ -24,6 +24,7 @@ By default it plays and looks like the original. These are all optional:
 - a ghost of your best run
 - 0 to 3 opponents in single races
 - split screen for 3 and 4 players
+- network play for 2 to 4 players, on a local network or over the internet
 - fixes for some of the original's bugs
 
 Press F1 in the menu to change them. And the old software renderer is still there.
@@ -80,6 +81,21 @@ Many keyboards can't handle that many keys at once, so use gamepads if you can.
 
 To rebind things, press F1 in the menu (Back on a gamepad) and go to Controls. Steering and Start on the gamepad are fixed.
 
+## Network play
+
+Pick the computer in the main menu. One player hosts, up to three others join, and everyone has the whole screen to themselves. The host picks the
+track and starts the race. Championship, single race and pursuit all work.
+
+- On the same network, hosted games show up in the list by themselves.
+- Over the internet, the host has to forward UDP port 27515 in their router and give the others their public IP address. They pick "Join by address".
+  With a VPN like Tailscale you don't need to forward anything, just use the VPN address.
+
+Everyone needs the same version and the same game files, and a different car. If someone leaves in the middle of a race, the computer drives their
+car. If the host closes the game, it's over for everyone.
+
+The further apart you are, the later your car reacts: about 50 ms on a local network, and roughly the ping plus 50 ms over the internet. Network play is
+new and I've only tested it on one computer with simulated delay and packet loss, so please open an issue if something goes wrong.
+
 ## Replays and ghost
 
 The game remembers your last five races until you quit. To watch one, press F1 in the menu and go to Replays. S saves it to the `replays` folder,
@@ -134,6 +150,11 @@ The game folder itself is never written to. Alt+Enter toggles fullscreen.
 | `players` | players in split screen, 2 to 4 |
 | `player3`, `player4` | `gamepad` (default) or `keyboard` |
 | `car3`, `car4` | cars of players 3 and 4, set by the menu: `deora`, `track-t`, `hauler`, `semifast`, `tail-dragger`, `turbo-flame` or `whatta-drag` |
+| `name` | your name in network games |
+| `port` | UDP port for network games, default 27515. It has to be the same for everyone |
+| `host` | 1 opens a network game on start. With 2 to 4 the first race starts as soon as that many players are there |
+| `join` | join the network game at this address on start |
+| `network` | 0 removes the network entry from the main menu |
 | `ghost` | 1 shows your best run as a ghost |
 | `replay` | play this replay file on start |
 | `renderer` | force an SDL render driver, e.g. `vulkan` or `opengl` |

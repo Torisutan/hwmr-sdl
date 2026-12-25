@@ -19,6 +19,7 @@ extern "C" {
 #include "smooth.h"
 #include "replay.h"
 #include "dd.h"
+#include "net.h"
 
 #define JUMP 2000               /* what goes farther in one step was put there; measured: cars drive up to 500, cameras move up to 1500 */
 #define STEPS_SKIPPED 3         /* without a picture, on a slow computer */
@@ -476,6 +477,7 @@ bool smoothWait(int64_t *stepBegan, int64_t length)
                 SDL_DelayPrecise(dd.PictureTime() - (now - shown));
             shown = SDL_GetTicksNS();
             dd.Present();
+            netPoll();
             time = portClock() - *stepBegan;
         } while (time < length);
     }

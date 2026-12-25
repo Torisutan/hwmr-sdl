@@ -20,6 +20,7 @@ extern "C" {
 #include "page.h"
 #include "controls.h"
 #include "replay.h"
+#include "net.h"
 
 #define CHOICES_MAX 6
 
@@ -89,13 +90,6 @@ static const Row rows[] = {
 #define ROW_KEYS (ROWS_ALL - 2)
 #define ROW_BACK (ROWS_ALL - 1)
 
-/* Of the page, in points of the menu's picture. */
-#define LEFT 70
-#define RIGHT 570
-#define TOP 12
-#define BOTTOM 456
-#define FIRST_ROW 44
-#define ROW_H 15
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
@@ -126,6 +120,7 @@ static const struct {
     {"rumble-strength", "Rumble has to be on, see the previous page.", 0, 100, 10, 100}
 };
 static bool gridOpen;
+static bool netOpen;            /* the page of netpage.cpp */
 static int gridFirst;           /* the player in the first column */
 
 /* The third page: the replays. */
@@ -554,6 +549,21 @@ static void pageKeys(void)
         valueStep(over, -1);
 }
 
+static void netKeys(void)
+{
+    if (netPageKeys(mouseLeft && !leftBefore, mouseRight && !rightBefore, mouseX != hoverX || mouseY != hoverY))
+        return;
+    netOpen = false;
+    pageOpen = false;
+    closing = true;
+}
+
+void pageNetwork(void)
+{
+    pageOpen = netOpen = true;
+    waiting = true;             /* until the key that opened it is up */
+}
+
 void pageInput(void)
 {
     bool held = mouseLeft || mouseRight;
@@ -562,6 +572,13 @@ void pageInput(void)
     hidden = false;
     if (mainFunc != menuRun)
         return;
+    if (netStarting()) {
+        settings.twoPlayers = 0;        /* one at this computer, for the gamepads */
+        mainFunc = menuReplay;
+        return;
+    }
+    if (netOn() && !netOpen)
+        netPageOpen();
     for (i = 0; i < 256; i++)
         held = held || keys[i];
     closing = closing && held;
@@ -569,6 +586,8 @@ void pageInput(void)
     if (pageOpen) {
         if (waiting)
             ;
+        else if (netOpen)
+            netKeys();
         else if (gridOpen)
             gridKeys();
         else if (listOpen)
@@ -605,14 +624,14 @@ void pageInputEnd(void)
     mouseRight = realRight;
 }
 
-static void text(SDL_Renderer *renderer, float x, float y, const char *line)
+void text(SDL_Renderer *renderer, float x, float y, const char *line)
 {
     SDL_SetRenderScale(renderer, LETTER, LETTER);
     SDL_RenderDebugText(renderer, x / LETTER, y / LETTER, line);
     SDL_SetRenderScale(renderer, 1, 1);
 }
 
-static float textWidth(const char *line)
+float textWidth(const char *line)
 {
     return SDL_utf8strlen(line) * SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE * LETTER;
 }
@@ -630,9 +649,8 @@ static void hintDraw(SDL_Renderer *renderer)
 }
 
 /* Below the car that is chosen, if there are more than two players. */
-static void playerDraw(SDL_Renderer *renderer, int player)
+static void labelDraw(SDL_Renderer *renderer, const std::string &line)
 {
-    std::string line = "Player " + std::to_string(player + 1);
     float x = 320 - textWidth(line.c_str());
 
     SDL_SetRenderScale(renderer, 2 * LETTER, 2 * LETTER);
@@ -643,7 +661,7 @@ static void playerDraw(SDL_Renderer *renderer, int player)
     SDL_SetRenderScale(renderer, 1, 1);
 }
 
-static void small(SDL_Renderer *renderer, float x, float y, const std::string &line)
+void small(SDL_Renderer *renderer, float x, float y, const std::string &line)
 {
     SDL_RenderDebugText(renderer, x, y, line.c_str());
 }
@@ -765,7 +783,9 @@ void pageDraw(SDL_Renderer *renderer)
         if (menu == &menuOptions)
             hintDraw(renderer);
         if (menuPlayer() >= 0)
-            playerDraw(renderer, menuPlayer());
+            labelDraw(renderer, "Player " + std::to_string(menuPlayer() + 1));
+        else if (dynamic_cast<NetworkItem *>(item))
+            labelDraw(renderer, "Network");
         return;
     }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
@@ -775,6 +795,10 @@ void pageDraw(SDL_Renderer *renderer)
     SDL_RenderFillRect(renderer, &page);
     SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
     SDL_RenderRect(renderer, &page);
+    if (netOpen) {
+        netPageDraw(renderer);
+        return;
+    }
     if (gridOpen) {
         gridDraw(renderer);
         return;

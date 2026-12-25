@@ -359,6 +359,7 @@ typedef struct {
     struct CameraCall *updates; /* 40 called before the scene is drawn */
     struct CameraCall *draws;   /* 44 called after it */
     Object *unk48;          /* object of kind 0x50 */
+    int unseen;             /* of the port: its calls go on, but nothing is drawn */
 } Camera;
 
 /* Tables the renderers read from the scratchpad. */

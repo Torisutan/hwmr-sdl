@@ -4,6 +4,7 @@
 #include "options.h"
 #include "page.h"
 #include "replay.h"
+#include "net.h"
 
 extern "C" void logPrint(const char *title, const char *text);
 
@@ -285,6 +286,7 @@ void DDraw::Present()
     }
     pageDraw(renderer);
     replayDraw(renderer);
+    netDraw(renderer);
     if (!screenFile.empty()) {
         SDL_Surface *surface = SDL_RenderReadPixels(renderer, NULL);
 
@@ -329,7 +331,7 @@ void DDraw::Flip()
 {
     u_char *shown;
 
-    if (active) {
+    if (active || netOn()) {
         shown = front;
         front = backBuffer;
         backBuffer = shown;

@@ -97,6 +97,11 @@ public:
     void Press();
 };
 
+class NetworkItem : public MenuItem {     /* of the port, see netpage.cpp */
+public:
+    void Press();
+};
+
 class StartOneItem : public MenuItem {
 public:
     void Press();
