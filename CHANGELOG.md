@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-25)
 
 - Replays: watch your last five races again and save the ones you want to keep (F1, then Replays). You can pause, fast forward and follow the other
   cars
