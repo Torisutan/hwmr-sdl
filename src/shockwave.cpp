@@ -47,10 +47,11 @@ ScreenEffect::ScreenEffect()
     heights[0][1] = new int[WAVE_W * WAVE_H];
     heights[1][0] = new int[WAVE_W * WAVE_H];
     heights[1][1] = new int[WAVE_W * WAVE_H];
-    screen[0].vx = -1;
-    screen[1].vx = -1;
-    time[1] = 0;
-    time[0] = 0;
+    for (i = 0; i < PLAYERS; i++) {
+        screen[i].vx = -1;
+        time[i] = 0;
+        running[i] = false;
+    }
     fits = false;
     kind = 0;
     unkce7 = 0;
@@ -132,6 +133,49 @@ void ScreenEffect::Start(int kind, Vec3 *pos)
     }
 }
 
+bool ScreenEffect::Runs(int wave)
+{
+    if (kind == WAVES_MANY)
+        return running[wave];
+    return kind == 4 && wave < 2 || (wave ? wave == 1 && kind == 3 : kind == 1 || kind == 2);
+}
+
+void ScreenEffect::Begin(int player, Vec3 *pos)
+{
+    if (settings.raceTwoPlayers > 1) {
+        if (player > settings.twoPlayers || Runs(player))
+            return;
+        if (kind != WAVES_MANY)
+            memset(running, 0, sizeof(running));
+        kind = WAVES_MANY;
+        running[player] = true;
+        time[player] = 0;
+        screen[player].vx = -1;
+        this->pos[player] = *pos;
+    } else if (!settings.twoPlayers) {
+        if (State() == 0)
+            Start(1, pos);
+    } else {
+        if (State() != player + 2 && State() != 4)
+            Start(player + 2, pos);
+    }
+}
+
+void ScreenEffect::PlayerOut(int player)
+{
+    int i;
+
+    if (kind != WAVES_MANY)
+        return;
+    for (i = player; i < PLAYERS - 1; i++) {
+        running[i] = running[i + 1];
+        time[i] = time[i + 1];
+        pos[i] = pos[i + 1];
+        screen[i].vx = -1;
+    }
+    running[PLAYERS - 1] = false;
+}
+
 // FUNCTION: HOTWHEELS 0x004494b0
 int ScreenEffect::State()
 {
@@ -147,13 +191,13 @@ void ScreenEffect::Draw(Object *camera)
     int dx, dy, dz;
     DVECTOR xy;
     short z;
-    int size;
+    int size, most = kind == WAVES_MANY ? PLAYERS : 2;
 
     if (!State())
         return;
-    if (view > 1 && camera)
+    if (view >= most && camera)
         return;
-    if (camera && view < 2 && screen[view].vx == -1) {
+    if (camera && screen[view].vx == -1) {
         data = CAMERA(camera);
         coord = camera->coord;
         gte_TransposeMatrix(&coord->rot, &inverse);
@@ -189,7 +233,7 @@ void ScreenEffect::Draw(Object *camera)
         screen[view].vz = z;
     }
     size = settings.screenSize == 0 ? 2 : (settings.screenSize == 1 ? 4 : 5);
-    fits = (float)dd.width / size == 160.0f && (float)dd.height / size == 120.0f;
+    fits = kind != WAVES_MANY && (float)dd.width / size == 160.0f && (float)dd.height / size == 120.0f;
     if (!dd.hardware && !camera && fits)
         Bend(dd.pixels, dd.temporaryPixels, size, dd.pitch, dd.temporaryPitch);
     if ((dd.hardware || !fits) && camera)
@@ -205,9 +249,7 @@ void ScreenEffect::DrawSquare(Object *camera)
     int size;
     int r;
 
-    if (view == 0 && kind != 1 && kind != 2 && kind != 4)
-        return;
-    if (view == 1 && kind != 3 && kind != 4)
+    if (!Runs(view))
         return;
     p = (POLY_FT4 *)db->prim;
     data = CAMERA(camera);
@@ -265,6 +307,16 @@ void ScreenEffect::Step(int time)
     view = 0;
     if (!kind)
         return;
+    if (kind == WAVES_MANY) {
+        kind = 0;
+        for (int i = 0; i < PLAYERS; i++) {
+            this->time[i] += time;
+            running[i] = running[i] && this->time[i] <= WAVE_TIME;
+            if (running[i])
+                kind = WAVES_MANY;
+        }
+        return;
+    }
     Advance(time);
     if (kind - 1 != 0) {
         if ((kind - 1) & 1)

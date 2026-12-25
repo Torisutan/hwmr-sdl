@@ -21,7 +21,7 @@ extern "C" {
 #include "controls.h"
 #include "replay.h"
 
-#define CHOICES_MAX 6
+#define CHOICES_MAX 8
 
 typedef struct {
     const char *label, *value;
@@ -36,6 +36,10 @@ typedef struct {
 } Row;
 
 #define NO_YES {{"No", "0"}, {"Yes", "1"}}
+
+#define PAD_KEYS {{"Gamepad", "gamepad"}, {"Keyboard", "keyboard"}}
+#define CARS {{"Random", "random"}, {"Deora 2", "deora"}, {"Track T", "track-t"}, {"Screamin Hauler", "hauler"}, {"Semifast", "semifast"}, \
+              {"Tail Dragger", "tail-dragger"}, {"Turbo Flame", "turbo-flame"}, {"Whatta Drag", "whatta-drag"}}
 
 /* The names and texts are close to those of recomplauncher.json, the values are the same. */
 static const Row rows[] = {
@@ -59,21 +63,35 @@ static const Row rows[] = {
     {"fixes", "Bug fixes", "For bugs in the original game. From the next race.", "0", NO_YES},
     {"opponents", "Opponents", "In single races.", "3", {{"3", "3"}, {"2", "2"}, {"1", "1"}, {"None", "0"}}},
     {"ghost", "Ghost", "Race against your best run. Not in pursuit or with two players.", "0", NO_YES},
+    {NULL, "Split screen ...", "For 3 or 4 players.", NULL, {}},
     {NULL, "Replays ...", "Watch your last races again, and save them.", NULL, {}},
     {NULL, "Import music ...", "From the CD, a .cue or .ccd image, or a folder.", NULL, {}},
     {NULL, "Export textures", "Saves the original textures as PNG files, to edit them.", NULL, {}},
     {NULL, "Controls ...", "Keys, gamepad buttons, steering.", NULL, {}},
     {NULL, "Defaults", "Resets everything except display and 3D hardware.", NULL, {}},
-    {NULL, "Close", "", NULL, {}}
+    {NULL, "Close", "", NULL, {}},
+    /* the page for split screen */
+    {"players", "Players", "When you start a game for two players in the menu.", "2", {{"2", "2"}, {"3", "3"}, {"4", "4"}}},
+    {"player3", "Player 3 controls", "Pads go to players in order. The keys always work too.", "gamepad", PAD_KEYS},
+    {"car3", "Player 3 car", "Random if it's locked or already taken.", "random", CARS},
+    {"player4", "Player 4 controls", "Pads go to players in order. The keys always work too.", "gamepad", PAD_KEYS},
+    {"car4", "Player 4 car", "Random if it's locked or already taken.", "random", CARS},
+    {NULL, "Keys ...", "For players 3 and 4.", NULL, {}},
+    {NULL, "Back", "", NULL, {}}
 };
 
-#define ROWS ((int)SDL_arraysize(rows))
+#define ROWS_ALL ((int)SDL_arraysize(rows))
+#define SPLIT_ROWS 7
+#define ROWS (ROWS_ALL - SPLIT_ROWS)    /* of the first page */
+#define ROW_SPLIT (ROWS - 7)
 #define ROW_REPLAYS (ROWS - 6)
 #define ROW_MUSIC (ROWS - 5)
 #define ROW_EXPORT (ROWS - 4)
 #define ROW_CONTROLS (ROWS - 3)
 #define ROW_DEFAULTS (ROWS - 2)
 #define ROW_CLOSE (ROWS - 1)
+#define ROW_KEYS (ROWS_ALL - 2)
+#define ROW_BACK (ROWS_ALL - 1)
 
 /* Of the page, in points of the menu's picture. */
 #define LEFT 70
@@ -81,12 +99,13 @@ static const Row rows[] = {
 #define TOP 12
 #define BOTTOM 456
 #define FIRST_ROW 44
-#define ROW_H 16
+#define ROW_H 15
 #define LETTER 1.5f             /* size of a letter, times 8 */
 
 static bool pageOpen, closing;      /* closing: until all keys are up, so that the game does not see the last one */
 static int row;
-static bool changed[ROWS];
+static bool changed[ROWS_ALL];
+static bool splitOpen;          /* the page for split screen: the same as the first one with other rows */
 static bool waiting;            /* until all keys are up, before the page looks at them again */
 
 /* The second page: rows of actions, columns for the keys of both players and for the gamepad. */
@@ -111,6 +130,7 @@ static const struct {
     {"rumble-strength", "Rumble has to be on, see the previous page.", 0, 100, 10, 100}
 };
 static bool gridOpen;
+static int gridFirst;           /* the player in the first column */
 
 /* The third page: the replays. */
 #define LIST_ROWS 20
@@ -195,11 +215,29 @@ static void valueStep(int r, int way)
 static void pageClose(void)
 {
     pageOpen = false;
+    splitOpen = false;
     gridOpen = false;
     listOpen = false;
     closing = true;
     menuSound(0);
     pageSave();
+}
+
+static void splitShow(bool open)
+{
+    splitOpen = open;
+    row = open ? ROWS : ROW_SPLIT;
+    menuSound(0);
+    if (!open)
+        pageSave();
+}
+
+static void gridShow(int first)
+{
+    gridOpen = true;
+    gridFirst = first;
+    gridRow = 0;
+    menuSound(0);
 }
 
 static void rowPress(int r)
@@ -209,9 +247,11 @@ static void rowPress(int r)
     if (r == ROW_CLOSE) {
         pageClose();
     } else if (r == ROW_CONTROLS) {
-        gridOpen = true;
-        gridRow = 0;
-        menuSound(0);
+        gridShow(0);
+    } else if (r == ROW_KEYS) {
+        gridShow(MENU_PLAYERS);
+    } else if (r == ROW_SPLIT || r == ROW_BACK) {
+        splitShow(r == ROW_SPLIT);
     } else if (r == ROW_REPLAYS) {
         listOpen = true;
         listRow = listTop = 0;
@@ -231,7 +271,7 @@ static void rowPress(int r)
         cdPlayer.Again();
         waiting = true;
     } else if (r == ROW_DEFAULTS) {
-        for (i = 0; i < ROWS; i++)
+        for (i = 0; i < ROWS_ALL; i++)
             if (rows[i].first)
                 valueSet(i, rows[i].first);
         menuSound(0);
@@ -244,7 +284,7 @@ void pageSave(void)
     int i;
 
     saveFailed = false;
-    for (i = 0; i < ROWS; i++) {
+    for (i = 0; i < ROWS_ALL; i++) {
         if (changed[i]) {
             changed[i] = !optionSave(rows[i].name, valueNow(i).c_str());
             saveFailed = saveFailed || changed[i];
@@ -260,6 +300,12 @@ void pageSave(void)
     }
 }
 
+/* As controls.cpp counts them. */
+static int columnOf(int column)
+{
+    return column == 2 ? CONTROL_PAD : gridFirst + column;
+}
+
 static bool steersAlways(int r, int column)
 {
     return column == 2 && (r == ACTION_LEFT || r == ACTION_RIGHT);
@@ -268,14 +314,14 @@ static bool steersAlways(int r, int column)
 /* Do something to the keys and buttons, and remember which options are others now. */
 template <class Change> static void controlsChange(Change change)
 {
-    std::string before[COLUMNS][ACTIONS];
+    std::string before[CONTROL_PAD + 1][ACTIONS];
     int i, j;
 
-    for (i = 0; i < COLUMNS; i++)
+    for (i = 0; i <= CONTROL_PAD; i++)
         for (j = 0; j < ACTIONS; j++)
             before[i][j] = controlGet(controlName(i, j).c_str());
     change();
-    for (i = 0; i < COLUMNS; i++)
+    for (i = 0; i <= CONTROL_PAD; i++)
         for (j = 0; j < ACTIONS; j++)
             if (controlGet(controlName(i, j).c_str()) != before[i][j])
                 controlsChanged.insert(controlName(i, j));
@@ -341,7 +387,7 @@ static void gridClear(void)
         if (gridColumn == 2)
             buttonAssign(gridRow, none);
         else
-            keyAssign(gridColumn, gridRow, KEY_NONE);
+            keyAssign(columnOf(gridColumn), gridRow, KEY_NONE);
     });
     menuSound(3);
 }
@@ -358,7 +404,7 @@ static void gridCapture(void)
             if (gridColumn == 2)
                 buttonAssign(gridRow, buttons);
             else
-                keyAssign(gridColumn, gridRow, key);
+                keyAssign(columnOf(gridColumn), gridRow, key);
         });
     } else if (!done && !keysPressed[DIK_ESCAPE] && !(mouseLeft && !leftBefore) && !(mouseRight && !rightBefore))
         return;
@@ -476,14 +522,18 @@ static void listKeys(void)
 
 static void pageKeys(void)
 {
-    int over;
+    int over, first = splitOpen ? ROWS : 0, count = splitOpen ? SPLIT_ROWS : ROWS;
 
+    if (splitOpen && (keysPressed[DIK_ESCAPE] || keysPressed[DIK_BACK])) {
+        splitShow(false);
+        return;
+    }
     if (keysPressed[DIK_ESCAPE] || keysPressed[DIK_BACK] || keysPressed[DIK_F1]) {
         pageClose();
         return;
     }
     if (keysPressed[DIK_UP] || keysPressed[DIK_DOWN]) {
-        row = (row + (keysPressed[DIK_UP] ? ROWS - 1 : 1)) % ROWS;
+        row = first + (row - first + (keysPressed[DIK_UP] ? count - 1 : 1)) % count;
         menuSound(1);
     }
     if (keysPressed[DIK_LEFT])
@@ -495,8 +545,9 @@ static void pageKeys(void)
         return;
     }
     over = mouseX >= LEFT && mouseX < RIGHT && mouseY >= FIRST_ROW ? (mouseY - FIRST_ROW) / ROW_H : -1;
-    if (over < 0 || over >= ROWS)
+    if (over < 0 || over >= count)
         return;
+    over += first;
     if (mouseX != hoverX || mouseY != hoverY)
         row = over;
     if (mouseLeft && !leftBefore)
@@ -595,7 +646,7 @@ static std::string shortened(const std::string &line)
 
 static void gridDraw(SDL_Renderer *renderer)
 {
-    static const char *const titles[COLUMNS] = {"Player 1", "Player 2", "Gamepads"};
+    const char *const titles[COLUMNS] = {gridFirst ? "Player 3" : "Player 1", gridFirst ? "Player 4" : "Player 2", "Gamepads"};
     std::string help;
     int i, j;
 
@@ -624,11 +675,11 @@ static void gridDraw(SDL_Renderer *renderer)
             text(renderer, RIGHT - 14 - textWidth(value.c_str()), y + 2, value.c_str());
         }
         for (j = 0; i < ACTIONS && j < COLUMNS; j++) {
-            std::string value = steersAlways(i, j) ? "Stick, D-pad" : j == 2 ? buttonText(i) : keyText(settings.controls[j].keys[i]);
+            std::string value = steersAlways(i, j) ? "Stick, D-pad" : j == 2 ? buttonText(i) : keyText(settings.controls[columnOf(j)].keys[i]);
 
             if (capturing && i == gridRow && j == gridColumn)
                 value = "...";
-            else if (optionFixed(controlName(j, i).c_str()))
+            else if (optionFixed(controlName(columnOf(j), i).c_str()))
                 value += " *";
             small(renderer, (float)(GRID_LEFT + j * COLUMN_W + 4), y + 4, shortened(value));
         }
@@ -639,7 +690,7 @@ static void gridDraw(SDL_Renderer *renderer)
         help = gridColumn == 2 ? "Press a button. Start or Esc to cancel." : "Press a key. Esc to cancel.";
     else if (gridRow < ACTIONS && steersAlways(gridRow, gridColumn))
         help = "The left stick and D-pad always steer.";
-    else if (gridRow < ACTIONS && optionFixed(controlName(gridColumn, gridRow).c_str()))
+    else if (gridRow < ACTIONS && optionFixed(controlName(columnOf(gridColumn), gridRow).c_str()))
         help = "* Set on the command line, so it comes back next time.";
     else if (gridRow < ACTIONS && gridColumn == 2 && !joystickCount)
         help = "Connect a gamepad to change its buttons.";
@@ -694,7 +745,7 @@ void pageDraw(SDL_Renderer *renderer)
 {
     static const SDL_FRect whole = {0, 0, 640, 480}, page = {LEFT, TOP, RIGHT - LEFT, BOTTOM - TOP};
     const char *help;
-    int i, j;
+    int i, j, first = splitOpen ? ROWS : 0, count = splitOpen ? SPLIT_ROWS : ROWS;
 
     if (mainFunc != menuRun)
         return;
@@ -718,9 +769,9 @@ void pageDraw(SDL_Renderer *renderer)
         listDraw(renderer);
         return;
     }
-    text(renderer, LEFT + 14, TOP + 14, "MORE OPTIONS");
-    for (i = 0; i < ROWS; i++) {
-        float y = FIRST_ROW + i * ROW_H;
+    text(renderer, LEFT + 14, TOP + 14, splitOpen ? "SPLIT SCREEN" : "MORE OPTIONS");
+    for (i = first; i < first + count; i++) {
+        float y = FIRST_ROW + (i - first) * ROW_H;
         std::string value;
 
         if (i == row) {
@@ -753,7 +804,7 @@ void pageDraw(SDL_Renderer *renderer)
            rows[row].name && optionFixed(rows[row].name) ? "* Set on the command line, so it comes back next time." : rows[row].help;
     SDL_SetRenderDrawColor(renderer, 255, 190, 40, 255);
     SDL_SetRenderScale(renderer, 1, 1);
-    SDL_RenderDebugText(renderer, LEFT + 14, FIRST_ROW + ROWS * ROW_H + 5, help);
+    SDL_RenderDebugText(renderer, LEFT + 14, FIRST_ROW + count * ROW_H + 8, help);
     SDL_SetRenderDrawColor(renderer, 180, 190, 220, 255);
     if (!exportText.empty() && !exportFolder.empty()) {
         size_t most = (RIGHT - LEFT - 28) / SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;
@@ -762,5 +813,6 @@ void pageDraw(SDL_Renderer *renderer)
         return;
     }
     small(renderer, LEFT + 14, BOTTOM - 18, joystickCount ? "D-pad: select, change   " + gamepadText(SDL_GAMEPAD_BUTTON_SOUTH) + ": next   " +
-          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + ": close" : "Arrows: select, change   Enter: next   Esc: close");
+          gamepadText(SDL_GAMEPAD_BUTTON_EAST) + (splitOpen ? ": back" : ": close") :
+          std::string("Arrows: select, change   Enter: next   Esc: ") + (splitOpen ? "back" : "close"));
 }

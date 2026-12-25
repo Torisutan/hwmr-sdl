@@ -30,7 +30,7 @@ static short idlePicture = -1;
 // GLOBAL: HOTWHEELS 0x0046164c
 static int turnStage = -1;         /* counts to 24 while the board turns */
 // GLOBAL: HOTWHEELS 0x0046c3e0
-static Object *leaveControls[PLAYERS];
+static Object *leaveControls[MENU_PLAYERS];
 // GLOBAL: HOTWHEELS 0x0046c3e8
 static Object *wheelsSplit[3];
 // GLOBAL: HOTWHEELS 0x0046c3f4
@@ -56,7 +56,7 @@ Menu menuMain;
 // GLOBAL: HOTWHEELS 0x004715b0
 Object *menuCamera;
 // GLOBAL: HOTWHEELS 0x004715b4
-static Object *leaveCars[PLAYERS];
+static Object *leaveCars[MENU_PLAYERS];
 // GLOBAL: HOTWHEELS 0x004715c0
 Records records("data\\menu\\highscore.dat");
 // GLOBAL: HOTWHEELS 0x00471e44
@@ -404,7 +404,9 @@ int menuExit()
         joystickOpen(0, 0);
     if (settings.twoPlayers == 1) {
         j = 0;
-        for (i = 0; i < PLAYERS; i++) {
+        for (i = MENU_PLAYERS; i < PLAYERS; i++)
+            settings.controls[i].device = options.gamepads[i - MENU_PLAYERS] ? CONTROL_MOUSE + 1 : CONTROL_KEYBOARD;
+        for (i = 0; i < options.players; i++) {
             if (settings.controls[i].device == CONTROL_MOUSE + 1)
                 joystickOpen(j++, i);
         }
@@ -642,7 +644,7 @@ int menuRun()
     menuSpin(menu);
     menuSwing();
     menuTurn(NULL);
-    soundPlayer.Step(10, NULL, NULL);
+    soundPlayer.Step(10, NULL, 0);
     return 1;
 }
 
@@ -888,7 +890,7 @@ int menuLeave()
                 leaveCars[1] = objectFind("GFX_TURBOFLAME2__");
             if (settings.controls[1].kind == 6)
                 leaveCars[1] = objectFind("GFX_WHATADRAG2__");
-            for (i = 0; i < PLAYERS; i++) {
+            for (i = 0; i < MENU_PLAYERS; i++) {
                 objectAttach(leaveControls[i], leaveObject, 0);
                 objectAttach(leaveCars[i], leaveObject, 0);
                 if (settings.gameMode == 0) {
@@ -949,7 +951,7 @@ int menuLeave()
             portMillis() - leaveTime > 5000 || PRESSED(DIK_ESCAPE) || PRESSED(DIK_NUMPADENTER)) {
             leaving = false;
             if (settings.twoPlayers == 1) {
-                for (i = 0; i < PLAYERS; i++) {
+                for (i = 0; i < MENU_PLAYERS; i++) {
                     objectAttach(leaveControls[i], treeWorld, 0);
                     objectAttach(leaveCars[i], treeWorld, 0);
                     leaveControls[i]->unk01 = 0;

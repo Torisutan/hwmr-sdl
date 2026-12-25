@@ -20,10 +20,11 @@ def play(name, command, data):
             folder.mkdir(parents=True)
             (folder / 'settings.dat').write_bytes(settings.read_bytes())
         result = pathlib.Path(user, 'result')
+        more = HERE / 'scenarios' / (name + '.args')
         start = time.time()
         try:
             run = subprocess.run(command + ['--headless', f'--data={data}', f'--user={user}', f'--script={HERE / "scenarios" / (name + ".txt")}',
-                                            f'--hash={result}'], capture_output=True, timeout=600)
+                                            f'--hash={result}'] + (more.read_text().split() if more.exists() else []), capture_output=True, timeout=600)
         except subprocess.TimeoutExpired:
             return name, None, 'took more than 10 minutes', 600
         text = result.read_bytes().replace(b'\r', b'') if result.exists() else b''

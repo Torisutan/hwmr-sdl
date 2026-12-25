@@ -84,7 +84,7 @@ public:
     void StopAll();
     void Free(Sound *sound);
     void Exit();
-    void Step(short most, struct Object *camera, struct Object *camera2);      /* camera2 = 0: one player */
+    void Step(short most, struct Object *const *cameras, int cameraCount);      /* one for each player */
     void Stop(Sound *sound);
     void Play(struct Object *source, Sound *sound, int volume, int rate, char loop);     /* source 0 = the same everywhere */
     void Remove(int i) { count--; for (int j = i; j < count; j++) list[j] = list[j + 1]; }

@@ -1,6 +1,7 @@
 /* Trails behind a car with an extra push: ribbons of quads that get narrow with time. "Serpentine" is the original's word for a trail; the other
    names are inferred. */
 #include <math.h>
+#include <SDL3/SDL.h>
 extern "C" {
 #include "car.h"
 #include "object.h"
@@ -32,6 +33,7 @@ Trails::Trails()
 {
     list = 0;
     next = 0;
+    count = 0;
 }
 
 // FUNCTION: HOTWHEELS 0x0044d910
@@ -45,8 +47,9 @@ void Trails::Init()
 {
     int i;
 
-    list = new Trail *[TRAILS];
-    for (i = 0; i < TRAILS; i++)
+    count = TRAILS_PLAYER * SDL_max(2, settings.twoPlayers + 1);
+    list = new Trail *[count];
+    for (i = 0; i < count; i++)
         list[i] = 0;
     next = 0;
 }
@@ -58,7 +61,7 @@ void Trails::Exit()
     Trail *trail, *next;
 
     if (list) {
-        for (i = 0; i < TRAILS; i++) {
+        for (i = 0; i < count; i++) {
             trail = list[i];
             while (trail) {
                 next = trail->next;
@@ -94,7 +97,7 @@ int Trails::Add(int number, Vec3 *pos, Vec3f *dir, int life)
             return number & 0xff000000 | last->id;
         }
     }
-    if (next >= TRAILS)
+    if (next >= count)
         next = 0;
     trail = list[next];
     while (trail) {
@@ -115,7 +118,7 @@ void Trails::Step(int time)
     int i;
     Trail *trail, *after;
 
-    for (i = 0; i < TRAILS; i++) {
+    for (i = 0; i < count; i++) {
         if (list[i]) {
             list[i]->Step(time, 0);
             trail = list[i];
@@ -171,7 +174,7 @@ void Trails::Draw(Object *camera)
     gte_rtir();
     gte_stclmv(&viewRot, 2);
     gte_SetRotMatrix(&viewRot);
-    for (i = 0; i < TRAILS; i++) {
+    for (i = 0; i < count; i++) {
         place = 76.0f;          /* along the texture */
         scale = 0.0f;
         if (list[i])

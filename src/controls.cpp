@@ -21,9 +21,8 @@ Buttons padButtons[ACTIONS] = {
     {BIT(SOUTH) | BUTTON_RIGHT_TRIGGER, 1 << 0}, {BIT(WEST) | BUTTON_LEFT_TRIGGER, 1 << 1}, {0, 0}, {0, 0},
     {BIT(EAST) | BIT(RIGHT_SHOULDER), 1 << 2}, {BIT(NORTH) | BIT(LEFT_SHOULDER), 1 << 3}
 };
-static int keysGiven[PLAYERS][ACTIONS] = {
-    {KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME}, {KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME}
-};
+#define KEYS_GAME {KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME, KEY_GAME}
+static int keysGiven[PLAYERS][ACTIONS] = {KEYS_GAME, KEYS_GAME, KEYS_GAME, KEYS_GAME};
 static int keysDefault[PLAYERS][ACTIONS];
 
 /* The first name of a code is written, all are read; keyNames has the rest. */
@@ -139,14 +138,14 @@ template <class Each> static void split(const char *text, Each each)
 /* The column and action of an option. */
 static bool nameRead(const char *name, int *column, int *action)
 {
-    const char *const columns[] = {"key1-", "key2-", "pad-"};
+    const char *const columns[] = {"key1-", "key2-", "key3-", "key4-", "pad-"};
     int i, j;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i <= CONTROL_PAD; i++) {
         size_t size = strlen(columns[i]);
 
         for (j = 0; j < ACTIONS; j++) {
-            if (!strncmp(name, columns[i], size) && !strcmp(name + size, actionNames[j]) && !(i == 2 && (j == ACTION_LEFT || j == ACTION_RIGHT))) {
+            if (!strncmp(name, columns[i], size) && !strcmp(name + size, actionNames[j]) && !(i == CONTROL_PAD && (j == ACTION_LEFT || j == ACTION_RIGHT))) {
                 *column = i;
                 *action = j;
                 return true;
@@ -158,7 +157,7 @@ static bool nameRead(const char *name, int *column, int *action)
 
 std::string controlName(int column, int action)
 {
-    return std::string(column == 2 ? "pad-" : column ? "key2-" : "key1-") + actionNames[action];
+    return (column == CONTROL_PAD ? "pad-" : "key" + std::to_string(column + 1) + "-") + actionNames[action];
 }
 
 bool isControl(const char *name)
@@ -178,7 +177,7 @@ bool controlSet(const char *name, const char *text)
 
     if (!nameRead(name, &column, &action))
         return false;
-    if (column < 2) {
+    if (column < CONTROL_PAD) {
         split(text, [&](const std::string &word) {
             if (key == KEY_NONE)
                 key = keyFind(word);
@@ -220,7 +219,7 @@ std::string controlGet(const char *name)
 
     if (!nameRead(name, &column, &action))
         return "";
-    if (column < 2)
+    if (column < CONTROL_PAD)
         return keyWord(settings.controls[column].keys[action]);
     for (const auto &known : buttonWords)
         if (padButtons[action].gamepad & known.bit)

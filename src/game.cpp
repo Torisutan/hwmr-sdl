@@ -20,6 +20,7 @@ extern "C" {
 #include "replay.h"
 #include "input.h"
 #include "dd.h"
+#include "options.h"
 
 extern "C" void logPrint(char *title, char *text);
 extern "C" int treeExit(void);
@@ -69,7 +70,7 @@ unsigned int unk468f8c;
 // GLOBAL: HOTWHEELS 0x00468f90
 unsigned int unk468f90;
 // GLOBAL: HOTWHEELS 0x00468f94
-Object *playerCameras[2];
+Object *playerCameras[PLAYERS];
 // GLOBAL: HOTWHEELS 0x00468fa8
 static Object *turnedCamera;       /* a second view of the first player, shown with the key C */
 // GLOBAL: HOTWHEELS 0x00468fac
@@ -116,6 +117,66 @@ FILE *fileFind(char *name, char **folders)
     return 0;
 }
 
+bool hudSmall(void)
+{
+    return settings.screenSize == 0 && settings.twoPlayers == 1 || settings.twoPlayers > 1;
+}
+
+void playersSet(void)
+{
+    int i, j, kind;
+
+    if (replayOn() || settings.twoPlayers != 1)
+        return;
+    settings.twoPlayers = options.players - 1;
+    for (i = MENU_PLAYERS; i < PLAYERS; i++) {
+        kind = options.kinds[i - MENU_PLAYERS];
+        if (kind >= 0 && prizeLocked(kind))
+            kind = -1;
+        for (j = 0; j < i; j++)         /* there is only one of each */
+            if (kind == settings.controls[j].kind)
+                kind = -1;
+        settings.controls[i].kind = kind;
+    }
+}
+
+static void viewSet(int player, int x0, int y0, int x1, int y1, bool quarter)
+{
+    Camera *camera = CAMERA(playerCameras[player]);
+
+    camera->x0 = x0;
+    camera->y0 = y0;
+    camera->x1 = x1;
+    camera->y1 = y1;
+    camera->unk04 = screenMode->h * 4 / 3 * 4500 / 320 / (quarter ? 2 : 1);
+}
+
+void viewsLayout(void)
+{
+    int w = screenMode->w, h = screenMode->h, i;
+
+    if (!settings.twoPlayers) {
+        viewSet(0, 0, 0, w, h, false);
+    } else if (settings.twoPlayers == 1) {
+        int left = settings.raceTwoPlayers == 1;        /* the second one, whose keys are there; with more they are in order */
+
+        viewSet(left, 0, 0, w / 2 - 1, h, false);
+        viewSet(left ^ 1, w / 2, 0, w, h, false);
+    } else {
+        for (i = 0; i <= settings.twoPlayers; i++)
+            viewSet(i, i & 1 ? w / 2 : 0, i & 2 ? h / 2 : 0, i & 1 ? w : w / 2 - 1, i & 2 ? h : h / 2 - 1, true);
+    }
+}
+
+void viewsOne(void)
+{
+    int i;
+
+    for (i = 1; i <= settings.twoPlayers; i++)
+        cameraHide(playerCameras[i]);
+    viewSet(0, 0, 0, screenMode->w, screenMode->h, false);
+}
+
 /* Load everything for a race. */
 // FUNCTION: HOTWHEELS 0x004111b0
 int gameInit(void)
@@ -126,6 +187,7 @@ int gameInit(void)
     int i;
     ScreenEffect *effect;
 
+    playersSet();
     replayRaceInit();
     if (settings.world == 1)
         settings.world = 2;
@@ -136,10 +198,10 @@ int gameInit(void)
     raceQuit = 0;
     settings.raceTwoPlayers = settings.twoPlayers;
     gameHeap = memHeapCreate("GAME");
-    renderInit(4000);
+    renderInit(settings.twoPlayers > 1 ? 8000 : 4000);
     animInit(100, 10);
     treeInit(200);
-    cameraInit(14, 12, 17, 10);
+    cameraInit(14, 12, 17 + 6 * SDL_max(settings.twoPlayers - 1, 0), 10);
     textInit(30, 255);
     skidInit();
     trails.Init();
@@ -163,7 +225,7 @@ int gameInit(void)
             object->unk01 = 0;
     }
     if (settings.world == 0) {
-        if (settings.twoPlayers == 1 && settings.screenSize == 0)
+        if (hudSmall())
             tga = fileLoad(gameHeap, "data\\wave\\hud_low.tga");
         else
             tga = fileLoad(gameHeap, "data\\wave\\hud_high.tga");
@@ -175,7 +237,7 @@ int gameInit(void)
         animPlay(0, objectFind("GFS_VATTEN2"), animSetFind("ANM_WATER0"), 0x800, 8);
     }
     if (settings.world == 1) {
-        if (settings.twoPlayers == 1 && settings.screenSize == 0)
+        if (hudSmall())
             tga = fileLoad(gameHeap, "data\\slumber\\hud_low.tga");
         else
             tga = fileLoad(gameHeap, "data\\slumber\\hud_high.tga");
@@ -185,7 +247,7 @@ int gameInit(void)
         fontLarge = fontLoad("data\\slumber\\hw_medium.txt", hudTexture, 0, 237);
     }
     if (settings.world == 2) {
-        if (settings.twoPlayers == 1 && settings.screenSize == 0)
+        if (hudSmall())
             tga = fileLoad(gameHeap, "data\\office\\hud_low.tga");
         else
             tga = fileLoad(gameHeap, "data\\office\\hud_high.tga");
@@ -253,7 +315,7 @@ int gameInit(void)
     if (settings.gameMode == 0 || settings.gameMode == 1 || settings.gameMode == 2)
         carCount = 4;
     else if (settings.gameMode == 3)
-        carCount = settings.twoPlayers ? 2 : 1;
+        carCount = settings.twoPlayers + 1;
     if (settings.gameMode == 1)
         carCount = SDL_min(carCount, settings.twoPlayers + 1 + replayOpponents());
     carTotal = carCount;
@@ -261,7 +323,7 @@ int gameInit(void)
     raceInit();
     aiInit();
     ghostRaceInit();
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < SDL_max(2, settings.twoPlayers + 1); i++) {
         playerCameras[i] = cameraCreate((Coord *)startObject->root->owner);
         CAMERA(playerCameras[i])->unk00 = 18000;
         CAMERA(playerCameras[i])->unk00 = RACE_FAR;
@@ -276,27 +338,14 @@ int gameInit(void)
             radiusScale = 7000;
         }
     }
-    if (!settings.twoPlayers) {
-        cameraShow(playerCameras[0], 1);
-        startCalls[0] = cameraAddCall(playerCameras[0], startCamera, cars, 0, 1);
-        cameraCalls1[0] = cameraAddCall(playerCameras[0], raceHud, cars, 0, 1);
-        cameraAddCall(playerCameras[0], playerMark, cars, 0, 1);
-    } else {
-        cameraShow(playerCameras[0], 1);
-        cameraShow(playerCameras[1], 1);
-        CAMERA(playerCameras[1])->x0 = 0;
-        CAMERA(playerCameras[1])->y0 = 0;
-        CAMERA(playerCameras[1])->x1 = screenMode->w / 2 - 1;
-        CAMERA(playerCameras[1])->y1 = screenMode->h;
-        CAMERA(playerCameras[0])->x0 = screenMode->w / 2;
-        CAMERA(playerCameras[0])->y0 = 0;
-        CAMERA(playerCameras[0])->x1 = screenMode->w;
-        CAMERA(playerCameras[0])->y1 = screenMode->h;
-        for (i = 0; i < 2; i++) {
-            startCalls[i] = cameraAddCall(playerCameras[i], startCamera, cars + i, 0, 1);
-            cameraCalls1[i] = cameraAddCall(playerCameras[i], raceHud, cars + i, 0, 1);
-            cameraAddCall(playerCameras[i], playerMark, cars + i, 0, 1);
-        }
+    if (settings.twoPlayers)
+        viewsLayout();
+    for (i = 0; i <= settings.twoPlayers; i++)
+        cameraShow(playerCameras[i], 1);
+    for (i = 0; i <= settings.twoPlayers; i++) {
+        startCalls[i] = cameraAddCall(playerCameras[i], startCamera, cars + i, 0, 1);
+        cameraCalls1[i] = cameraAddCall(playerCameras[i], raceHud, cars + i, 0, 1);
+        cameraAddCall(playerCameras[i], playerMark, cars + i, 0, 1);
     }
     turnedCamera = cameraCreate((Coord *)playerCameras[0]);
     cameraAddCall(turnedCamera, freeCamera, playerCameras[0], 0, 1);
@@ -335,7 +384,7 @@ static void padsRumble(void)
     int i;
 
     for (i = 0; i < settings.twoPlayers + 1; i++) {
-        int pad = firstOut == 1 ? 1 : i;
+        int pad = playerPads[i];
 
         if (cars[i].off && !offBefore[i])
             padRumble(pad, 255, 500);
@@ -423,10 +472,7 @@ int gameUpdate(void)
     aiUpdate();
     logPrint("gameUpdate", "aiUpdate");
     animsUpdate();
-    if (settings.twoPlayers == 1)
-        soundPlayer.Step(10, playerCameras[0], playerCameras[1]);
-    else
-        soundPlayer.Step(10, playerCameras[0], 0);
+    soundPlayer.Step(settings.twoPlayers > 1 ? 16 : 10, playerCameras, settings.twoPlayers + 1);
     logPrint("gameUpdate", "sound (ny olov)");
     padsDrive();
     raceFunc();
@@ -504,7 +550,7 @@ void fadeDraw(void)
     if (step < 0)
         return;
     for (i = 0; i <= settings.twoPlayers; i++) {
-        if (i == 1 && unk468fc0 == 1)
+        if (i && unk468fc0 == 1)
             return;
         camera = playerCameras[i];
         p = (POLY_FT4 *)db->prim;
@@ -537,6 +583,8 @@ void fadeDraw(void)
 // FUNCTION: HOTWHEELS 0x004123d0
 int gameExit(void)
 {
+    int i;
+
     replayRaceEnd();
     soundPlayer.StopAll();
     soundPlayer.Free(sounds[0]);
@@ -590,8 +638,10 @@ int gameExit(void)
     dd.Flip();
     dd.OffscreenToBack();
     dd.Flip();
-    cameraDelete(playerCameras[0]);
-    cameraDelete(playerCameras[1]);
+    for (i = 0; i < PLAYERS; i++) {
+        cameraDelete(playerCameras[i]);
+        playerCameras[i] = 0;
+    }
     cameraDelete(turnedCamera);
     delete screenEffect;
     screenEffect = 0;
@@ -609,6 +659,8 @@ int gameExit(void)
         settings.world = 2;
     else if (settings.world == 2)
         settings.world = 1;
+    if (settings.raceTwoPlayers > 1)
+        settings.twoPlayers = 1;    /* the menu knows no more */
     replayRaceExit();
     mainFunc = menuInit;
     mainExit = 0;
@@ -787,9 +839,7 @@ void padsDrive(void)
 
     for (i = 0; i < settings.twoPlayers + 1; i++) {
         car = cars + i;
-        pad = i;
-        if (firstOut == 1)
-            pad = 1;
+        pad = playerPads[i];
         if (pads[pad].x)
             car->steerWish = pads[pad].x * 45 >> 15;
         else if (pads[pad].buttons & PADRleft)

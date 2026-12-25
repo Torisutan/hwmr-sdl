@@ -18,7 +18,13 @@ int bodiesTurn(void);
 // GLOBAL: HOTWHEELS 0x00467678
 short prizeKinds[3] = {4, 2, 6};
 // GLOBAL: HOTWHEELS 0x00473538
-static int shrink;              /* how much smaller the star gets with the next step */
+static int shrinks[2];          /* how much smaller the star gets with the next step; the second is for the second room if there are more than two players */
+
+/* With more than two players both rooms can be in use when another one comes, so they share. The original's rules are only for two. */
+static bool many(void)
+{
+    return settings.raceTwoPlayers > 1;
+}
 
 // FUNCTION: HOTWHEELS 0x0044cc20
 HiddenStars::HiddenStars()
@@ -59,18 +65,18 @@ void HiddenStars::Init()
     rooms[1] = objectFind("NUL_HIDDEN2");
     stars[0] = objectFind("GFX_STAR");
     stars[1] = objectFind("GFX_STAR2");
-    touched[0] = touched[1] = 0;
-    fade[0] = fade[1] = -1;
+    for (i = 0; i < PLAYERS; i++) {
+        touched[i] = 0;
+        fade[i] = -1;
+        place[i] = -1;
+        room[i] = -1;
+    }
     starX[0] = stars[0]->coord->local.vx;
     starY[0] = stars[0]->coord->local.vy;
     starZ[0] = stars[0]->coord->local.vz;
     starX[1] = stars[1]->coord->local.vx;
     starY[1] = stars[1]->coord->local.vy;
     starZ[1] = stars[1]->coord->local.vz;
-    place[0] = -1;
-    place[1] = -1;
-    room[0] = -1;
-    room[1] = -1;
 }
 
 // FUNCTION: HOTWHEELS 0x0044cd80
@@ -124,7 +130,8 @@ bool HiddenStars::Enter(short car)
 // FUNCTION: HOTWHEELS 0x0044cf20
 bool HiddenStars::Touch(short car)
 {
-    int other, dx, dz;
+    int i, other, dx, dz;
+    bool turns, taken;
 
     if (cars[car].fallen) {
         inside[car] = 0;
@@ -134,11 +141,23 @@ bool HiddenStars::Touch(short car)
     }
     other = car == 0;
     /* only one of two players in the same room turns the star */
-    if (place[car] != place[other] || car == 0)
+    turns = place[car] != place[other] || car == 0;
+    taken = place[car] == place[other] && touched[other];
+    if (many()) {
+        turns = true;
+        taken = false;
+        for (i = 0; i <= settings.twoPlayers; i++) {
+            if (i == car || !inside[i] || room[i] != room[car])
+                continue;
+            turns = turns && car < i;
+            taken = taken || touched[i];
+        }
+    }
+    if (turns)
         objectRotate(stars[room[car]], 0, unk468f90 * (2 * DEGREE) >> 11, 0, 1);
     dx = (stars[room[car]]->coord->pos.vx - cars[car].model->coord->pos.vx) >> 4;
     dz = (stars[room[car]]->coord->pos.vz - cars[car].model->coord->pos.vz) >> 4;
-    if (dx * dx + dz * dz >= 300 || place[car] == place[other] && touched[other])
+    if (dx * dx + dz * dz >= 300 || taken)
         return false;
     soundPlayer.Play(0, sounds[19], 0, 22050, 0);
     touched[car] = 1;
@@ -151,6 +170,7 @@ bool HiddenStars::Touch(short car)
 void HiddenStars::Fly(short car)
 {
     int x, y, z;
+    int &shrink = shrinks[many() ? room[car] : 0];
 
     objectRotate(stars[room[car]], 0, unk468f90 * (15 * DEGREE) >> 11, 0, 1);
     if (time[car] == 0)
@@ -182,19 +202,29 @@ void HiddenStars::Fly(short car)
 }
 
 // FUNCTION: HOTWHEELS 0x0044d250
-void HiddenStars::SecondToFirst()
+void HiddenStars::PlayerOut(short car)
 {
-    backX[0] = backX[1];
-    backY[0] = backY[1];
-    backZ[0] = backZ[1];
-    gate[0] = gate[1];
-    gateBehind[0] = gateBehind[1];
-    inside[0] = inside[1];
-    place[0] = place[1];
-    room[0] = room[1];
-    touched[0] = touched[1];
-    time[0] = time[1];
-    fade[0] = fade[1];
+    int i;
+
+    for (i = car; i < settings.twoPlayers; i++) {
+        backX[i] = backX[i + 1];
+        backY[i] = backY[i + 1];
+        backZ[i] = backZ[i + 1];
+        gate[i] = gate[i + 1];
+        gateBehind[i] = gateBehind[i + 1];
+        inside[i] = inside[i + 1];
+        place[i] = place[i + 1];
+        room[i] = room[i + 1];
+        touched[i] = touched[i + 1];
+        time[i] = time[i + 1];
+        fade[i] = fade[i + 1];
+    }
+    if (many()) {
+        inside[i] = 0;
+        place[i] = -1;
+        touched[i] = 0;
+        fade[i] = -1;
+    }
 }
 
 // FUNCTION: HOTWHEELS 0x0044d2a0
@@ -266,7 +296,20 @@ void HiddenStars::Go(short car, short number)
     cars[car].unk3e6 = 0;
     place[car] = number;
     other = car == 0;
-    if (place[car] == place[other])
+    if (many()) {
+        int i, count[2] = {0, 0};
+
+        room[car] = -1;
+        for (i = 0; i <= settings.twoPlayers; i++) {
+            if (i == car || !inside[i])
+                continue;
+            count[room[i]]++;
+            if (place[i] == number)
+                room[car] = room[i];
+        }
+        if (room[car] == -1)
+            room[car] = count[1] < count[0];
+    } else if (place[car] == place[other])
         room[car] = room[other];
     else
         room[car] = room[other] == -1 ? car : room[other] == 0;
@@ -315,7 +358,7 @@ void HiddenStars::Draw()
     Camera *view;
     POLY_FT4 *p;
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < PLAYERS; i++) {
         if (fade[i] == -1)
             continue;
         step = fade[i];

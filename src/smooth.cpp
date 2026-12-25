@@ -65,7 +65,7 @@ struct Effects {
     std::unordered_map<int, Ribbon> ribbons;            /* by the numbers of the pieces */
     std::unordered_map<Shard *, std::pair<int, Vec3>> shards;     /* time left, place */
     std::vector<Mark> marks;                            /* one for each wheel */
-    int waveTimes[2];           /* -1 = no wave */
+    int waveTimes[PLAYERS];           /* -1 = no wave */
 };
 
 /* A number that changed in the last step. */
@@ -162,7 +162,7 @@ static void trailsCompare(Effects &before, Effects &now)
     Trail *trail;
 
     now.ribbons.clear();
-    for (i = 0; trails.list && i < TRAILS; i++) {
+    for (i = 0; trails.list && i < trails.count; i++) {
         for (trail = trails.list[i]; trail; trail = trail->next) {
             std::unordered_map<int, Ribbon>::iterator old = before.ribbons.find(trail->id);
             Ribbon &r = now.ribbons[trail->id];
@@ -228,10 +228,10 @@ static void marksCompare(Effects &before, Effects &now)
 
 static void wavesCompare(Effects &before, Effects &now)
 {
-    int i, kind = screenEffect ? screenEffect->kind : 0;
+    int i;
 
-    for (i = 0; i < 2; i++) {
-        now.waveTimes[i] = kind == 4 || (i ? kind == 3 : kind == 1 || kind == 2) ? screenEffect->time[i] : -1;
+    for (i = 0; i < PLAYERS; i++) {
+        now.waveTimes[i] = screenEffect && screenEffect->Runs(i) ? screenEffect->time[i] : -1;
         if (now.waveTimes[i] >= 0)
             changedAdd(changed, &screenEffect->time[i], before.waveTimes[i] < 0 || before.waveTimes[i] > now.waveTimes[i] ? 0 : before.waveTimes[i]);
     }

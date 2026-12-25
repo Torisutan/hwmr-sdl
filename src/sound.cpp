@@ -1,6 +1,9 @@
 /* Sounds; louder and more to one side according to the place of the source. All names are inferred. */
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
+#include <SDL3/SDL.h>
+#include "settings.h"
 #include "sound.h"
 extern "C" {
 #include "object.h"
@@ -93,12 +96,10 @@ void SoundPlayer::Exit()
 
 /* Take out what has ended, work out how loud the rest is, and start what is new; if there are too many, stop the most quiet. */
 // FUNCTION: HOTWHEELS 0x0044f400
-void SoundPlayer::Step(short most, Object *camera, Object *camera2)
+void SoundPlayer::Step(short most, Object *const *cameras, int cameraCount)
 {
-    short views[2][3][3];
-    int i, j, x, x2, volume, volume2, pan;
+    int i, j, x, y, z, pan;
     Vec3 d;                 /* from the camera to the source */
-    int px, y, z;           /* the same, seen by the camera */
     short silent;
     Sound *sound;
 
@@ -114,83 +115,35 @@ void SoundPlayer::Step(short most, Object *camera, Object *camera2)
             }
         }
     }
-    if (camera) {
-        views[0][0][0] = camera->coord->rot.m[0][0];
-        views[0][0][1] = camera->coord->rot.m[1][0];
-        views[0][0][2] = camera->coord->rot.m[2][0];
-        views[0][1][0] = camera->coord->rot.m[0][1];
-        views[0][1][1] = camera->coord->rot.m[1][1];
-        views[0][1][2] = camera->coord->rot.m[2][1];
-        views[0][2][0] = camera->coord->rot.m[0][2];
-        views[0][2][1] = camera->coord->rot.m[1][2];
-        views[0][2][2] = camera->coord->rot.m[2][2];
-    }
-    if (camera2) {
-        views[1][0][0] = camera2->coord->rot.m[0][0];
-        views[1][0][1] = camera2->coord->rot.m[1][0];
-        views[1][0][2] = camera2->coord->rot.m[2][0];
-        views[1][1][0] = camera2->coord->rot.m[0][1];
-        views[1][1][1] = camera2->coord->rot.m[1][1];
-        views[1][1][2] = camera2->coord->rot.m[2][1];
-        views[1][2][0] = camera2->coord->rot.m[0][2];
-        views[1][2][1] = camera2->coord->rot.m[1][2];
-        views[1][2][2] = camera2->coord->rot.m[2][2];
-    }
-    if (camera || camera2) {
-        for (i = 0; i < count; i++) {
-            if (!list[i] || !list[i]->source)
-                continue;
-            volume = SILENT;
-            volume2 = SILENT;
-            x = 0;
-            x2 = 0;
-            if (camera) {
-                d.vx = list[i]->source->coord->pos.vx - camera->coord->pos.vx;
-                d.vy = list[i]->source->coord->pos.vy - camera->coord->pos.vy;
-                d.vz = list[i]->source->coord->pos.vz - camera->coord->pos.vz;
-                px = (views[0][0][0] * d.vx + views[0][0][1] * d.vy + views[0][0][2] * d.vz) >> 14;
-                y = (views[0][1][0] * d.vx + views[0][1][1] * d.vy + views[0][1][2] * d.vz) >> 14;
-                z = (views[0][2][0] * d.vx + views[0][2][1] * d.vy + views[0][2][2] * d.vz) >> 14;
-                volume = FTOI(sqrt(z * z + y * y + px * px));
-                if (volume > 0)
-                    volume = -volume;
-                if (volume < SILENT)
-                    volume = SILENT;
-                x = px;
-            }
-            if (camera2) {
-                d.vx = list[i]->source->coord->pos.vx - camera2->coord->pos.vx;
-                d.vy = list[i]->source->coord->pos.vy - camera2->coord->pos.vy;
-                d.vz = list[i]->source->coord->pos.vz - camera2->coord->pos.vz;
-                px = (views[1][0][0] * d.vx + views[1][0][1] * d.vy + views[1][0][2] * d.vz) >> 14;
-                y = (views[1][1][0] * d.vx + views[1][1][1] * d.vy + views[1][1][2] * d.vz) >> 14;
-                z = (views[1][2][0] * d.vx + views[1][2][1] * d.vy + views[1][2][2] * d.vz) >> 14;
-                volume2 = FTOI(sqrt(z * z + y * y + px * px));
-                if (volume2 > 0)
-                    volume2 = -volume2;
-                if (volume2 < SILENT)
-                    volume2 = SILENT;
-                x2 = px;
-            }
-            if (volume > volume2)
-                list[i]->heard = list[i]->volume / 2 + volume;
-            else
-                list[i]->heard = list[i]->volume / 2 + volume2;
-            if (list[i]->heard < SILENT)
-                list[i]->heard = SILENT;
-            if (list[i]->heard > 0)
-                list[i]->heard = 0;
-            list[i]->Buffer()->SetVolume(list[i]->heard);
-            volume += 10000;
-            volume2 += 10000;
-            if (volume + volume2 > 0) {
-                pan = x2 * volume2 / (volume + volume2) + x * volume / (volume + volume2);
-                if (pan < -10000)
-                    pan = -10000;
-                else if (pan > 10000)
-                    pan = 10000;
-                list[i]->Buffer()->SetPan(pan);
-            }
+    for (i = 0; cameraCount && i < count; i++) {
+        int volumes[PLAYERS], xs[PLAYERS], loudest = SILENT, all = 0;
+
+        if (!list[i] || !list[i]->source)
+            continue;
+        for (j = 0; j < cameraCount; j++) {
+            const short (*rot)[3] = cameras[j]->coord->rot.m;
+
+            d.vx = list[i]->source->coord->pos.vx - cameras[j]->coord->pos.vx;
+            d.vy = list[i]->source->coord->pos.vy - cameras[j]->coord->pos.vy;
+            d.vz = list[i]->source->coord->pos.vz - cameras[j]->coord->pos.vz;
+            x = (rot[0][0] * d.vx + rot[1][0] * d.vy + rot[2][0] * d.vz) >> 14;
+            y = (rot[0][1] * d.vx + rot[1][1] * d.vy + rot[2][1] * d.vz) >> 14;
+            z = (rot[0][2] * d.vx + rot[1][2] * d.vy + rot[2][2] * d.vz) >> 14;
+            volumes[j] = -abs(FTOI(sqrt(z * z + y * y + x * x)));
+            if (volumes[j] < SILENT)
+                volumes[j] = SILENT;
+            xs[j] = x;
+            loudest = SDL_max(loudest, volumes[j]);
+            volumes[j] += 10000;
+            all += volumes[j];
+        }
+        list[i]->heard = SDL_clamp(list[i]->volume / 2 + loudest, SILENT, 0);
+        list[i]->Buffer()->SetVolume(list[i]->heard);
+        if (all > 0) {
+            pan = 0;
+            for (j = 0; j < cameraCount; j++)
+                pan += xs[j] * volumes[j] / all;
+            list[i]->Buffer()->SetPan(SDL_clamp(pan, -10000, 10000));
         }
     }
     for (i = 0; i < count; i++) {

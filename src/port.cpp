@@ -33,6 +33,9 @@ static bool windowAuto(void)
     return launched && mode && !strcmp(mode, "desktop");
 }
 
+/* By kind. */
+static const char *const carWords[] = {"deora", "track-t", "hauler", "semifast", "tail-dragger", "turbo-flame", "whatta-drag"};
+
 /* Returns false if there is no such option. */
 bool optionSet(const char *name, const char *value)
 {
@@ -77,7 +80,21 @@ bool optionSet(const char *name, const char *value)
         options.smooth = readBool(value);
     else if (!strcmp(name, "opponents"))
         options.opponents = SDL_clamp(atoi(text), 0, 3);
-    else if (!strcmp(name, "ghost"))
+    else if (!strcmp(name, "players"))
+        options.players = SDL_clamp(atoi(text), 2, 4);
+    else if (!strcmp(name, "player3") || !strcmp(name, "player4")) {
+        if (SDL_strcasecmp(text, "gamepad") && SDL_strcasecmp(text, "keyboard"))
+            return false;
+        options.gamepads[name[6] - '3'] = !SDL_strcasecmp(text, "gamepad");
+    } else if (!strcmp(name, "car3") || !strcmp(name, "car4")) {
+        int i;
+
+        for (i = -1; i < (int)SDL_arraysize(carWords) && SDL_strcasecmp(text, i < 0 ? "random" : carWords[i]); i++)
+            ;
+        if (i == SDL_arraysize(carWords))
+            return false;
+        options.kinds[name[3] - '3'] = i;
+    } else if (!strcmp(name, "ghost"))
         options.ghost = readBool(value);
     else if (!strcmp(name, "replay"))
         SDL_strlcpy(options.replay, text, sizeof(options.replay));
@@ -183,6 +200,15 @@ std::string optionGet(const char *name)
         return options.vsync ? "1" : "0";
     if (!strcmp(name, "opponents"))
         return std::to_string(options.opponents);
+    if (!strcmp(name, "players"))
+        return std::to_string(options.players);
+    if (!strcmp(name, "player3") || !strcmp(name, "player4"))
+        return options.gamepads[name[6] - '3'] ? "gamepad" : "keyboard";
+    if (!strcmp(name, "car3") || !strcmp(name, "car4")) {
+        int kind = options.kinds[name[3] - '3'];
+
+        return kind < 0 ? "random" : carWords[kind];
+    }
     if (!strcmp(name, "ghost"))
         return options.ghost ? "1" : "0";
     if (!strcmp(name, "rumble"))
@@ -326,6 +352,9 @@ void optionsRead(int argc, char **argv)
     options.scaleMode = SDL_SCALEMODE_LINEAR;
     options.textures = true;
     options.opponents = 3;
+    options.players = 2;
+    options.gamepads[0] = options.gamepads[1] = true;
+    options.kinds[0] = options.kinds[1] = -1;
     options.soundVolume = 100;
     options.musicVolume = 100;
     options.rumbleStrength = 100;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- Split screen for 3 and 4 players (F1, then Split screen), in all game modes
+- Fixed replays of two player pursuits going wrong after player 1 was knocked out
+- Fixed a read past the end of a table at top speed
+
 ## 0.5.0 (2026-12-25)
 
 - Replays: watch your last five races again and save the ones you want to keep (F1, then Replays). You can pause, fast forward and follow the other

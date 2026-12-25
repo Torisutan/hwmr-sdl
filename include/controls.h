@@ -1,4 +1,4 @@
-/* Which keys and buttons drive: the options "key1-...", "key2-..." and "pad-...". Of the port, not of the original, whose keys were fixed. */
+/* Which keys and buttons drive: the options "key1-..." to "key4-..." and "pad-...". Of the port, not of the original, whose keys were fixed. */
 #ifndef CONTROLS_H
 #define CONTROLS_H
 
@@ -31,7 +31,8 @@ bool controlSet(const char *name, const char *text);    /* false if there is no 
 std::string controlGet(const char *name);
 void controlsApply(void);                               /* after optionsDefault: what the options say */
 void controlsReset(void);
-std::string controlName(int column, int action);        /* column: 0, 1 = keys of a player, 2 = gamepad */
+std::string controlName(int column, int action);        /* column: keys of a player, or: */
+#define CONTROL_PAD PLAYERS
 void keyAssign(int player, int action, int key);        /* another action with this key gets the old one */
 void buttonAssign(int action, Buttons pressed);         /* also with none */
 std::string keyText(int key);                           /* for the player, as it is written on the keyboard */

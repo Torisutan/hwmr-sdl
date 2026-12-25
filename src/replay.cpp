@@ -25,6 +25,8 @@ uint32_t stateHash(FILE *details);
 #include "replay.h"
 
 #define MAGIC 0x31525748        /* HWR1 */
+#define MAGIC_MANY 0x32525748   /* HWR2: more than two players, with MORE numbers at the end of the file */
+#define MORE 5
 #define SESSION_MAX 5           /* races that are kept until the game ends */
 #define STEPS_MIN 600           /* shorter ones are not kept: 15 seconds, with the start */
 #define STEPS_AFTER 160         /* after the finish */
@@ -36,7 +38,7 @@ uint32_t stateHash(FILE *details);
 
 const char *const trackNames[3] = {"Wave Watch", "At the Office", "Slumber Summit"};
 const char *const levelNames[3] = {"Easy", "Medium", "Hard"};
-static const char *const carNames[KINDS] = {"Deora 2", "Track T", "Screamin Hauler", "Semifast", "Tail Dragger", "Turbo Flame", "Whatta Drag"};
+const char *const carNames[KINDS] = {"Deora 2", "Track T", "Screamin Hauler", "Semifast", "Tail Dragger", "Turbo Flame", "Whatta Drag"};
 
 /* What the game changes from race to race. */
 typedef struct {
@@ -57,7 +59,7 @@ typedef struct {
     int64_t date;               /* seconds since 1970 */
     uint32_t seed;
     int fixes, oneLap, world, level, mode, twoPlayers, opponents;
-    int kinds[PLAYERS];
+    int kinds[PLAYERS];         /* -1 = any, from the third player on */
     int finished;               /* else the player gave up */
     int times[PLAYERS], places[PLAYERS];
     Tables tables;
@@ -192,7 +194,7 @@ static void put(std::vector<uint8_t> &to, uint32_t value)
 
 static bool fileWrite(const Replay &r, const std::string &path)
 {
-    const int numbers[NUMBERS] = {MAGIC, (int)(uint32_t)r.date, (int)(r.date >> 32), (int)r.seed, r.fixes, r.oneLap, r.world, r.level, r.mode,
+    const int numbers[NUMBERS] = {r.twoPlayers > 1 ? MAGIC_MANY : MAGIC, (int)(uint32_t)r.date, (int)(r.date >> 32), (int)r.seed, r.fixes, r.oneLap, r.world, r.level, r.mode,
                                   r.twoPlayers, r.opponents, r.kinds[0], r.kinds[1], r.finished, r.times[0], r.times[1],
                                   r.places[0] | r.places[1] << 16};
     uint32_t table[sizeof(Tables) / 4];
@@ -210,6 +212,9 @@ static bool fileWrite(const Replay &r, const std::string &path)
     all.insert(all.end(), r.steps.begin(), r.steps.end());
     for (uint32_t hash : r.hashes)
         put(all, hash);
+    if (r.twoPlayers > 1)
+        for (int number : {r.kinds[2], r.kinds[3], r.times[2], r.times[3], r.places[2] | r.places[3] << 16})
+            put(all, number);
     file = pathOpen(path.c_str(), "wb");
     if (!file)
         return false;
@@ -225,14 +230,18 @@ static bool usable(const Replay &r)
 {
     size_t at = 0;
     Step step;
-    int i, count = 0;
+    int i, j, count = 0;
 
-    if (r.world < 0 || r.world > 2 || r.level < 0 || r.level > 2 || r.mode < 0 || r.mode > 3 || r.twoPlayers < 0 || r.twoPlayers > 1 ||
+    if (r.world < 0 || r.world > 2 || r.level < 0 || r.level > 2 || r.mode < 0 || r.mode > 3 || r.twoPlayers < 0 || r.twoPlayers >= PLAYERS ||
         r.opponents < 0 || r.opponents > 3 || r.stepCount < 1)
         return false;
     for (i = 0; i < PLAYERS; i++)
-        if (r.kinds[i] < 0 || r.kinds[i] >= KINDS || r.places[i] < 0 || r.places[i] > 3 || r.times[i] < 0)
+        if (r.kinds[i] < (i < MENU_PLAYERS ? 0 : -1) || r.kinds[i] >= KINDS || r.places[i] < 0 || r.places[i] > 3 || r.times[i] < 0)
             return false;
+    for (i = MENU_PLAYERS; i <= r.twoPlayers; i++)
+        for (j = 0; j < i; j++)
+            if (r.kinds[i] >= 0 && r.kinds[i] == r.kinds[j])
+                return false;
     for (i = 0; i < KINDS; i++) {
         const Tables &t = r.tables;
 
@@ -260,6 +269,7 @@ static bool fileRead(Replay *r, const std::string &path)
 
     if (!file)
         return false;
+    *r = Replay();
     while (all.size() < FILE_MAX && (got = fread(block, 1, sizeof(block), file)) > 0)
         all.insert(all.end(), block, block + got);
     fclose(file);
@@ -267,7 +277,7 @@ static bool fileRead(Replay *r, const std::string &path)
         return false;
     for (i = 0; i < SDL_arraysize(n); i++)
         n[i] = all[i * 4] | all[i * 4 + 1] << 8 | all[i * 4 + 2] << 16 | (uint32_t)all[i * 4 + 3] << 24;
-    if (n[0] != MAGIC)
+    if (n[0] != MAGIC && n[0] != MAGIC_MANY)
         return false;
     r->date = (int64_t)((uint64_t)n[2] << 32 | n[1]);
     r->seed = n[3];
@@ -285,6 +295,23 @@ static bool fileRead(Replay *r, const std::string &path)
     r->times[1] = n[15];
     r->places[0] = n[16] & 0xffff;
     r->places[1] = n[16] >> 16;
+    if (n[0] == MAGIC_MANY) {
+        uint32_t more[MORE];
+        size_t at = all.size() - MORE * 4;
+
+        if (r->twoPlayers < 2 || all.size() < sizeof(n) + MORE * 4)
+            return false;
+        for (i = 0; i < MORE; i++)
+            more[i] = all[at + i * 4] | all[at + i * 4 + 1] << 8 | all[at + i * 4 + 2] << 16 | (uint32_t)all[at + i * 4 + 3] << 24;
+        r->kinds[2] = more[0];
+        r->kinds[3] = more[1];
+        r->times[2] = more[2];
+        r->times[3] = more[3];
+        r->places[2] = more[4] & 0xffff;
+        r->places[3] = more[4] >> 16;
+        all.resize(at);
+    } else if (r->twoPlayers > 1)
+        return false;
     memcpy(&r->tables, n + NUMBERS, sizeof(Tables));
     r->stepCount = n[SDL_arraysize(n) - 2];
     size = n[SDL_arraysize(n) - 1];
@@ -356,14 +383,18 @@ std::string replayText(int i)
 {
     Replay *r = entry(i);
     char date[40], text[160], time[40];
-    int winner;
+    std::string who;
+    int j, winner = 0;
 
     if (!r)
         return "";
     dateText(*r, "%04d-%02d-%02d %02d:%02d", date, sizeof(date));
-    winner = r->twoPlayers && r->places[1] < r->places[0];
+    for (j = 1; j <= r->twoPlayers; j++)
+        if (r->places[j] < r->places[winner])
+            winner = j;
+    who = r->twoPlayers ? std::to_string(r->twoPlayers + 1) + " players" : carNames[r->kinds[0]];
     timeText(time, r->times[winner]);
-    SDL_snprintf(text, sizeof(text), "%-16s  %-14s  %-15s  %s", date, trackNames[r->world], r->twoPlayers ? "2 players" : carNames[r->kinds[0]],
+    SDL_snprintf(text, sizeof(text), "%-16s  %-14s  %-15s  %s", date, trackNames[r->world], who.c_str(),
                  r->finished ? time : "quit");
     return text;
 }
@@ -475,8 +506,8 @@ void replayRaceInit(void)
         settings.gameLevel = now.level;
         settings.gameMode = now.mode;
         settings.twoPlayers = now.twoPlayers;
-        settings.controls[0].kind = now.kinds[0];
-        settings.controls[1].kind = now.kinds[1];
+        for (int i = 0; i < PLAYERS; i++)
+            settings.controls[i].kind = now.kinds[i];
         fixBugs = now.fixes;
         cheats.oneLap = now.oneLap != 0;
         tablesSet(&now.tables);
@@ -499,8 +530,8 @@ void replayRaceInit(void)
     now.mode = settings.gameMode;
     now.twoPlayers = settings.twoPlayers;
     now.opponents = options.opponents;
-    now.kinds[0] = settings.controls[0].kind;
-    now.kinds[1] = settings.controls[1].kind;
+    for (int i = 0; i < PLAYERS; i++)
+        now.kinds[i] = i < MENU_PLAYERS || i <= settings.twoPlayers ? settings.controls[i].kind : 0;
     tablesGet(&now.tables);
 }
 
@@ -538,8 +569,8 @@ static void record(void)
         now.hashes.push_back(stateHash(NULL));
     step.time = unk468f8c;
     for (i = 0; i < PLAYERS; i++) {
-        step.pads[i].x = i <= settings.twoPlayers ? pads[i].x : 0;
-        step.pads[i].buttons = i <= settings.twoPlayers ? pads[i].buttons & 0xffff : 0;
+        step.pads[i].x = i <= settings.raceTwoPlayers ? pads[i].x : 0;
+        step.pads[i].buttons = i <= settings.raceTwoPlayers ? pads[i].buttons & 0xffff : 0;
     }
     stepWrite(step);
     now.stepCount = ++stepNumber;
@@ -666,8 +697,8 @@ void replayRaceExit(void)
     settings.gameMode = savedSettings.gameMode;
     settings.twoPlayers = savedSettings.twoPlayers;
     settings.raceTwoPlayers = savedSettings.raceTwoPlayers;
-    settings.controls[0].kind = savedSettings.controls[0].kind;
-    settings.controls[1].kind = savedSettings.controls[1].kind;
+    for (int i = 0; i < PLAYERS; i++)
+        settings.controls[i].kind = savedSettings.controls[i].kind;
     settings.raceWon = savedSettings.raceWon;
     fixBugs = savedFixes;
     cheats.oneLap = savedOneLap;

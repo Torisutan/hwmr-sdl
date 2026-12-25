@@ -3,7 +3,8 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
-#define PLAYERS 2
+#define PLAYERS 4
+#define MENU_PLAYERS 2      /* as many as the menu and settings.dat know; the others come from the options, see playersSet */
 #define JOYSTICKS 10
 #define KINDS 7             /* of cars */
 
@@ -30,8 +31,8 @@ typedef struct {
     int gameLevel;                                  /* 008 how hard the computer drives: 0 to 2 */
     PlayerControls controls[PLAYERS];               /* 00c */
     JoystickSettings joystickSettings[JOYSTICKS];   /* 144 */
-    int twoPlayers;                                 /* 20c */
-    int raceTwoPlayers;                             /* 210 */
+    int twoPlayers;                                 /* 20c 1 = two; in a race the number of players still in it, less one: up to 3 */
+    int raceTwoPlayers;                             /* 210 the same at the start of the race */
     int gameMode;                                   /* 214 0 = championship, 1 = single race, 2 = the last car is taken out after each lap */
     int world;                                      /* 218 */
     int kindsUnlocked[KINDS];                       /* 21c */

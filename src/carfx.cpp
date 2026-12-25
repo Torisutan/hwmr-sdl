@@ -2,6 +2,7 @@
    those of their models (GFX_DUST, GFX_FAN, GFX_VIMPEL, GFX_ZUG, GFX_BOLL); the others are inferred. */
 #include <math.h>
 #include <stdlib.h>
+#include <SDL3/SDL.h>
 extern "C" {
 #include "car.h"
 #include "object.h"
@@ -53,8 +54,7 @@ int ballTime;
 int pennantTime;
 // GLOBAL: HOTWHEELS 0x004692d0
 short knockOutLap;          /* the last lap in which a car was taken out */
-// GLOBAL: HOTWHEELS 0x004692d2
-char firstOut;              /* the first player is out, the second goes on */
+int playerPads[PLAYERS];
 // GLOBAL: HOTWHEELS 0x004692d8
 Dust dusts[DUSTS];
 // GLOBAL: HOTWHEELS 0x00469f58
@@ -435,22 +435,20 @@ void carsKnockOut(void)
                     endCall = cameraAddCall(endCamera, placesShow, 0, 0, 1);
                     raceStage = 3;
                 }
-                if (settings.twoPlayers == 1 && j < 2 && !cars[j].computer) {
-                    if (j == 0) {
-                        hiddenStars.SecondToFirst();
-                        firstOut = 1;
-                        cameraCalls0[0]->work[4] = 1;
+                if (settings.twoPlayers && j <= settings.twoPlayers && !cars[j].computer) {
+                    hiddenStars.PlayerOut(j);
+                    screenEffect->PlayerOut(j);
+                    for (i = j; i < settings.twoPlayers; i++) {     /* the others move up, as their cars do below */
+                        playerPads[i] = playerPads[i + 1];
+                        cameraCalls0[i]->work[4] = 1;
                     }
-                    settings.twoPlayers = 0;
-                    cameraRemoveCall(playerCameras[1], cameraCalls0[1]);
-                    cameraCalls0[1] = 0;
-                    cameraRemoveCall(playerCameras[1], cameraCalls1[1]);
-                    cameraCalls1[1] = 0;
-                    cameraHide(playerCameras[1]);
-                    CAMERA(playerCameras[0])->x0 = 0;
-                    CAMERA(playerCameras[0])->y0 = 0;
-                    CAMERA(playerCameras[0])->x1 = screenMode->w;
-                    CAMERA(playerCameras[0])->y1 = screenMode->h;
+                    i = settings.twoPlayers--;
+                    cameraRemoveCall(playerCameras[i], cameraCalls0[i]);
+                    cameraCalls0[i] = 0;
+                    cameraRemoveCall(playerCameras[i], cameraCalls1[i]);
+                    cameraCalls1[i] = 0;
+                    cameraHide(playerCameras[i]);
+                    viewsLayout();
                 }
                 soundPlayer.Stop(sounds[engineSounds[cars[j].kind].low]);
                 soundPlayer.Stop(sounds[engineSounds[cars[j].kind].high]);
@@ -495,7 +493,7 @@ void carsKnockOut(void)
     }
 }
 
-/* Trails behind the wheels of the two players while they get an extra push. */
+/* Trails behind the wheels of the players while they get an extra push. */
 // FUNCTION: HOTWHEELS 0x0041b350
 void trailsStep(void)
 {
@@ -504,7 +502,7 @@ void trailsStep(void)
     Vec3f dir;
     float scale;
 
-    for (i = 0; i < 2 && i < carTotal; i++) {
+    for (i = 0; i < SDL_max(2, settings.raceTwoPlayers + 1) && i < carTotal; i++) {
         if (cars[i].unk05a && cars[i].unk06c != 1 && !cars[i].off && cars[i].lap < lapCount) {
             objectRotate(cars[i].model, 0, 0, -cars[i].unk064, MOVE_BY);
             coordUpdate(cars[i].model->coord);

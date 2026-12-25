@@ -154,23 +154,23 @@ static short pushWidth[2] = { 3, 3 };
 // GLOBAL: HOTWHEELS 0x00469190
 static short placeWanted[5];
 // GLOBAL: HOTWHEELS 0x0046919c
-CameraCall *cameraCalls1[2];
+CameraCall *cameraCalls1[PLAYERS];
 // GLOBAL: HOTWHEELS 0x004690e0
 static short placeY[5];
 // GLOBAL: HOTWHEELS 0x004690ec
 CameraCall *endCall;
 // GLOBAL: HOTWHEELS 0x00469128
-static short signShown[2];
+static short signShown[PLAYERS];
 // GLOBAL: HOTWHEELS 0x0046912c
 CameraCall *resultCall;
 // GLOBAL: HOTWHEELS 0x004690d4
-static int signTime[2];
+static int signTime[PLAYERS];
 // GLOBAL: HOTWHEELS 0x004690dc
 char numberShown[3];
 // GLOBAL: HOTWHEELS 0x00468fc8
-static int lapTime[2];
+static int lapTime[PLAYERS];
 // GLOBAL: HOTWHEELS 0x00468f34
-static Object *timeTexts[2];
+static Object *timeTexts[PLAYERS];
 // GLOBAL: HOTWHEELS 0x004691d4
 static int resultShown;
 // GLOBAL: HOTWHEELS 0x004691d8
@@ -180,7 +180,7 @@ static short gaugeX;
 // GLOBAL: HOTWHEELS 0x0046921a
 static short gaugeY;
 // GLOBAL: HOTWHEELS 0x0046921c
-static short needleAngle[2];
+static short needleAngle[PLAYERS];
 // GLOBAL: HOTWHEELS 0x00469220
 static int gaugeTime;
 // GLOBAL: HOTWHEELS 0x00469230
@@ -215,13 +215,15 @@ void raceHud(Object *camera, CameraCall *call, char event)
 {
     Car *car;
     char text[12];
-    short x0, x1, y1;
+    short x0, y0, x1, y1;
     short sign, step, left, result;
-    int i, lap, state, x, y, w, shakeX, shakeY, place, prize;
+    int i, lap, state, x, y, w, shakeX, shakeY, place, prize, down;
 
     x0 = CAMERA(camera)->x0;
+    y0 = CAMERA(camera)->y0;
     x1 = CAMERA(camera)->x1;
     y1 = CAMERA(camera)->y1;
+    down = settings.raceTwoPlayers > 1 ? y1 - screenMode->h : 0;     /* the lower edge of a view that ends above that of the screen */
     switch (event) {
     case CALL_ADD:
         car = (Car *)call->data;
@@ -231,15 +233,17 @@ void raceHud(Object *camera, CameraCall *call, char event)
             timeTexts[car->index] = textCreate(0x40, fontLarge, (Coord *)camera);
         memset(placeY, 0, sizeof(placeY));
         memset(placeWanted, 0, sizeof(placeWanted));
-        signShown[0] = signShown[1] = -1;
-        lapTime[0] = lapTime[1] = 0;
+        for (i = 0; i < PLAYERS; i++) {
+            signShown[i] = -1;
+            lapTime[i] = 0;
+        }
         break;
     case CALL_RUN:
         car = (Car *)call->data;
         if (hudLayout == 0)
-            objectMove(timeTexts[car->index], timeParts[0].u1 - timeParts[0].u0 + x0 + 2, 4, 0, MOVE_LOCAL);
+            objectMove(timeTexts[car->index], timeParts[0].u1 - timeParts[0].u0 + x0 + 2, y0 + 4, 0, MOVE_LOCAL);
         else
-            objectMove(timeTexts[car->index], timeParts[hudLayout].u1 - timeParts[hudLayout].u0 + x0 + 2, 5, 0, MOVE_LOCAL);
+            objectMove(timeTexts[car->index], timeParts[hudLayout].u1 - timeParts[hudLayout].u0 + x0 + 2, y0 + 5, 0, MOVE_LOCAL);
         timeText(text, car->time);
         if (replayOther())
             text[0] = 0;
@@ -253,7 +257,7 @@ void raceHud(Object *camera, CameraCall *call, char event)
                 signTime[car->index] = 0x6000;
             if (signTime[car->index] > 0x2800 || !signTime[car->index]) {
                 w = (signParts[hudLayout][sign].u1 - signParts[hudLayout][sign].u0) / 2;
-                hudDraw(camera, hudTexture, PART(signParts[hudLayout][sign]), (x1 - x0) / 2 - w + x0, 20, 0);
+                hudDraw(camera, hudTexture, PART(signParts[hudLayout][sign]), (x1 - x0) / 2 - w + x0, y0 + 20, 0);
             }
             signTime[car->index] -= unk468f90;
             if (signTime[car->index] < 0)
@@ -262,7 +266,7 @@ void raceHud(Object *camera, CameraCall *call, char event)
         signShown[car->index] = sign;
 
         gaugeDraw(camera, car);
-        hudDraw(camera, hudTexture, PART(timeParts[hudLayout]), x0 + 1, 1, 1);
+        hudDraw(camera, hudTexture, PART(timeParts[hudLayout]), x0 + 1, y0 + 1, 1);
 
         lap = car->lap < lapCount ? car->lap + 1 : lapCount;
         for (i = 0; i < lapCount; i++) {
@@ -280,7 +284,7 @@ void raceHud(Object *camera, CameraCall *call, char event)
                     state = 1;
             }
             hudDraw(camera, hudTexture, PART(lapParts[hudLayout][state]), lapParts[hudLayout][state].u0 - lapParts[hudLayout][state].u1 + x1,
-                    (lapParts[hudLayout][state].v1 - lapParts[hudLayout][state].v0 + 1) * i, 1);
+                    (lapParts[hudLayout][state].v1 - lapParts[hudLayout][state].v0 + 1) * i + y0, 1);
         }
 
         for (i = 0; i < carCount; i++)
@@ -315,11 +319,11 @@ void raceHud(Object *camera, CameraCall *call, char event)
                 shakeY += -(shakeY / 2);
             }
             hudDraw(camera, hudTexture, PART(placeParts[hudLayout][cars[i].kind]), i == car->index ? left + x0 + shakeX : x0 + shakeX + 4,
-                    shakeY + placeY[i], 1);
+                    shakeY + placeY[i] + down, 1);
             hudDraw(camera, hudTexture, PART(placeFrames[hudLayout][cars[i].kind]), i == car->index ? left + x0 + shakeX - 1 : x0 + shakeX + 3,
-                    shakeY + placeY[i] - 1, 2);
+                    shakeY + placeY[i] + down - 1, 2);
         }
-        hudDraw(camera, hudTexture, PART(markParts[hudLayout]), x0 + 2, placeY[car->index] + 7, 1);
+        hudDraw(camera, hudTexture, PART(markParts[hudLayout]), x0 + 2, placeY[car->index] + down + 7, 1);
 
         result = hiddenStars.Count();
         prize = prizeKinds[settings.world];
@@ -401,7 +405,7 @@ void playerMark(Object *camera, CameraCall *call, char event)
     case CALL_RUN:
         car = (Car *)call->data;
         c = CAMERA(camera);
-        n = settings.twoPlayers == 1 ? car->index + 1 : 0;
+        n = settings.twoPlayers && car->index < MENU_PLAYERS ? car->index + 1 : 0;
         viewSet(c, camera->coord);
         placeSet(car->unk1ac->coord, camera->coord);
         gteV0.vx = 0;
@@ -438,7 +442,7 @@ static Object *timeCameras[ROWS];
 // GLOBAL: HOTWHEELS 0x00468fd0
 static Object *timeModels[ROWS];
 // GLOBAL: HOTWHEELS 0x00468fe0
-CameraCall *cameraCalls0[2];
+CameraCall *cameraCalls0[PLAYERS];
 // GLOBAL: HOTWHEELS 0x004691b4
 static int timeShown[ROWS];
 // GLOBAL: HOTWHEELS 0x004691c4
@@ -468,7 +472,7 @@ static int placeTime;
 // GLOBAL: HOTWHEELS 0x00469058
 static Object *bestCameras[BEST];
 // GLOBAL: HOTWHEELS 0x0046906c
-CameraCall *startCalls[2];
+CameraCall *startCalls[PLAYERS];
 // GLOBAL: HOTWHEELS 0x00469110
 static Object *bestModels[BEST];
 // GLOBAL: HOTWHEELS 0x00469124
@@ -490,11 +494,21 @@ static Object *prizeSparks2[SPARKS];
 // GLOBAL: HOTWHEELS 0x004691c8
 static int prizeTime;
 // GLOBAL: HOTWHEELS 0x004691cc
-CameraCall *winCalls[2];
+CameraCall *winCalls[PLAYERS];
 // GLOBAL: HOTWHEELS 0x00469208
 static short prizeAngle;
 // GLOBAL: HOTWHEELS 0x00469210
 static double prizePhase;
+
+static bool playerWon(void)
+{
+    int i;
+
+    for (i = 0; i <= settings.twoPlayers; i++)
+        if (cars[i].finalPlace == 0)
+            return true;
+    return false;
+}
 
 /* After a race: the cars that have finished, with their times. A time that is good enough is kept. */
 // FUNCTION: HOTWHEELS 0x00413d50
@@ -590,11 +604,11 @@ void timesShow(Object *camera, CameraCall *call, char event)
         }
         hudDraw(camera, hudTexture, PART(titleParts[hudLayout]),
                 (CAMERA(camera)->x1 - CAMERA(camera)->x0) / 2 - (titleParts[hudLayout].u1 - titleParts[hudLayout].u0) / 2, ROWS_X1(camera) / 160 * 3, 1);
-        if (settings.twoPlayers == 0 && cars[0].finalPlace == 0 || settings.twoPlayers == 1 && (cars[0].finalPlace == 0 || cars[1].finalPlace == 0))
+        if (playerWon())
             settings.raceWon = 1;
         break;
     case CALL_REMOVE:
-        if (settings.twoPlayers == 0 && cars[0].finalPlace == 0 || settings.twoPlayers == 1 && (cars[0].finalPlace == 0 || cars[1].finalPlace == 0))
+        if (playerWon())
             settings.raceWon = 1;
         for (i = 0; i < ROWS; i++) {
             if (timeModels[i])
@@ -956,7 +970,7 @@ void padDrive(Object *camera, CameraCall *call, char event)
 
 /* Which way a player's camera looks along the track, from 1 to -1; it swings round after an extra push. */
 // GLOBAL: HOTWHEELS 0x0045ff08
-static float lookSide[2] = { 1.0f, 1.0f };
+static float lookSide[PLAYERS] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 /* The camera behind a player's car. It is drawn towards one object and looks at another that is drawn towards a place before the car. */
 // FUNCTION: HOTWHEELS 0x00415610
@@ -1443,7 +1457,7 @@ int raceInit(void)
         cars[i].time = 0;
         cars[i].finalPlace = -1;
     }
-    if (settings.screenSize == 0 && settings.twoPlayers == 1)
+    if (hudSmall())
         hudLayout = 0;
     else
         hudLayout = 1;
@@ -1523,7 +1537,8 @@ int raceInit(void)
     objectFind("GFX_SPAR");
     hiddenStars.Init();
     knockOutLap = 0;
-    firstOut = 0;
+    for (i = 0; i < PLAYERS; i++)
+        playerPads[i] = i;
     winnerSound = 0;
     return 1;
 }
@@ -1575,26 +1590,17 @@ int raceRun(void)
                 finished++;
             }
         }
-        if ((settings.twoPlayers == 0 && finished == 1 || settings.twoPlayers == 1 && finished == 2) && !replayOn()) {
+        if (finished == settings.twoPlayers + 1 && !replayOn()) {
             raceStage = 3;
-            if (settings.twoPlayers == 1) {
+            if (settings.twoPlayers)
                 unk468fc0 = 1;
-                cameraHide(playerCameras[1]);
-                CAMERA(playerCameras[0])->x0 = 0;
-                CAMERA(playerCameras[0])->y0 = 0;
-                CAMERA(playerCameras[0])->x1 = screenMode->w;
-                CAMERA(playerCameras[0])->y1 = screenMode->h;
-            }
+            viewsOne();
             endTarget = objectCreate(1, 0, 0, 0, treeRoot);
             endCamera = cameraCreate((Coord *)endTarget);
             CAMERA(endCamera)->unk00 = 18000;
             cameraShow(endCamera, 1);
             objectMove(endCamera, 50000, 500000, 500000, MOVE_LOCAL);
             CAMERA(endCamera)->unk23 = 1;
-            CAMERA(playerCameras[0])->x0 = 0;
-            CAMERA(playerCameras[0])->y0 = 0;
-            CAMERA(playerCameras[0])->x1 = screenMode->w;
-            CAMERA(playerCameras[0])->y1 = screenMode->h;
             if (settings.screenSize == 0)
                 CAMERA(endCamera)->unk04 = 0x1000;
             else if (settings.screenSize == 1)
@@ -2011,13 +2017,7 @@ void pushesStep(void)
                 pos.vx = cars[i].model->coord->pos.vx;
                 pos.vy = cars[i].model->coord->pos.vy;
                 pos.vz = cars[i].model->coord->pos.vz;
-                if (!settings.twoPlayers) {
-                    if (screenEffect->State() == 0)
-                        screenEffect->Start(1, &pos);
-                } else {
-                    if (screenEffect->State() != i + 2 && screenEffect->State() != 4)
-                        screenEffect->Start(i + 2, &pos);
-                }
+                screenEffect->Begin(i, &pos);
             }
             if (!cars[i].unk05a) {
                 j = cars[i].unk068 % 10;
@@ -2146,13 +2146,7 @@ void blastsStep(void)
                     pos.vx = cars[i].model->coord->pos.vx;
                     pos.vy = cars[i].model->coord->pos.vy;
                     pos.vz = cars[i].model->coord->pos.vz;
-                    if (!settings.twoPlayers) {
-                        if (screenEffect->State() == 0)
-                            screenEffect->Start(1, &pos);
-                    } else {
-                        if (screenEffect->State() != i + 2 && screenEffect->State() != 4)
-                            screenEffect->Start(i + 2, &pos);
-                    }
+                    screenEffect->Begin(i, &pos);
                 }
             }
             first = cars[i].blastTimes[0] / FALL_FRAME;

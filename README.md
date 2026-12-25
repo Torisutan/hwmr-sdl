@@ -23,9 +23,10 @@ By default it plays and looks like the original. These are all optional:
 - replays that you can save and share
 - a ghost of your best run
 - 0 to 3 opponents in single races
+- split screen for 3 and 4 players
 - fixes for some of the original's bugs
 
-Press F1 in the menu to change them. Split screen for two players works as before, and the old software renderer is still there.
+Press F1 in the menu to change them. And the old software renderer is still there.
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed between versions.
 
@@ -71,6 +72,11 @@ Copying music straight from a CD drive is new and only tested on Linux with a si
 The gamepad buttons are Xbox names; on other pads it's the button in the same position. In single player the first gamepad works alongside the
 keyboard, and so does the mouse (left button gas, right brake, both for the extra push, middle for the camera). For two players, pick who uses what
 in the options menu.
+
+For 3 or 4 players, press F1, go to "Split screen" and set how many you are. Then start a two player game from the menu as usual. Players 1 and 2
+pick their cars in the menu, players 3 and 4 on the F1 page. Player 3 has the numpad (8, 5, 4, 6, 0 to push, period for the camera) and player 4 has
+I, K, J, L, U and O, or they can use gamepads. Gamepads go to the players who chose one, in order. Many keyboards can't handle that many keys at once,
+so use gamepads if you can.
 
 To rebind things, press F1 in the menu (Back on a gamepad) and go to Controls. Steering and Start on the gamepad are fixed.
 
@@ -118,13 +124,16 @@ The game folder itself is never written to. Alt+Enter toggles fullscreen.
 | `vsync` | V-sync |
 | `filter` | how the software renderer's picture is scaled up: `linear`, `sharp` or `nearest` |
 | `sound-volume`, `music-volume` | 0 to 100 |
-| `key1-gas`, `key1-brake`, `key1-left`, `key1-right`, `key1-push`, `key1-camera` | keys for player 1. Player 2 is `key2-...` |
+| `key1-gas`, `key1-brake`, `key1-left`, `key1-right`, `key1-push`, `key1-camera` | keys for player 1. The others are `key2-...` to `key4-...` |
 | `pad-gas`, `pad-brake`, `pad-push`, `pad-camera` | gamepad buttons |
 | `dead-zone` | stick dead zone in percent, default 25 |
 | `stick-steering`, `mouse-steering` | steering sensitivity in percent, 10 to 300 |
 | `rumble`, `rumble-strength` | rumble on or off, and how strong (0 to 100) |
 | `fixes` | bug fixes, see below |
-| `opponents` | opponents in single races, 0 to 3. With two players it's 2 at most |
+| `opponents` | opponents in single races, 0 to 3. There are never more than 4 cars |
+| `players` | players in split screen, 2 to 4 |
+| `player3`, `player4` | `gamepad` (default) or `keyboard` |
+| `car3`, `car4` | `random` (default), `deora`, `track-t`, `hauler`, `semifast`, `tail-dragger`, `turbo-flame` or `whatta-drag` |
 | `ghost` | 1 shows your best run as a ghost |
 | `replay` | play this replay file on start |
 | `renderer` | force an SDL render driver, e.g. `vulkan` or `opengl` |
@@ -193,8 +202,8 @@ section from `CHANGELOG.md`.
 
     tests/run.py --data /path/to/game build/hwmr
 
-This replays recorded races without a window and compares every frame with the expected result. Every build has to match to the pixel. If you changed
-something on purpose, `--update` saves the new results.
+This plays recorded races without a window and compares every frame with the expected result. Every build has to match to the pixel. If you changed
+something on purpose, `--update` saves the new results. A scenario can have a `.args` file with more options.
 
 `tests/replay.py` takes the same arguments. It saves a replay of each race, plays it and compares the cars in every step.
 

@@ -551,7 +551,7 @@ int inputRead(void)
     uint32_t time;
     bool left, right, middle;
     int move;
-    int i, j;
+    int i, j, keyboards = 0;
 
     memcpy(keysBefore, keys, sizeof(keys));
     for (i = 0; i < 256; i++) {
@@ -582,8 +582,10 @@ int inputRead(void)
         }
     }
 
+    for (i = 0; settings.raceTwoPlayers && i <= settings.raceTwoPlayers; i++)
+        keyboards += settings.controls[i].device == CONTROL_KEYBOARD;
     for (i = 0; i < PLAYERS; i++) {
-        if (!settings.raceTwoPlayers && i == 1)
+        if (i > settings.raceTwoPlayers)
             break;
         pads[i].buttons = 0;
         pads[i].x = 0;
@@ -618,8 +620,8 @@ int inputRead(void)
             pads[i].buttons |= PADRup;
         if (pads[i].y > 0)
             pads[i].buttons |= PADRdown;
-        /* two players on one keyboard need not hold the accelerator */
-        if (settings.raceTwoPlayers == 1 && settings.controls[0].device == CONTROL_KEYBOARD && settings.controls[1].device == CONTROL_KEYBOARD)
+        /* two or more players on one keyboard need not hold the accelerator */
+        if (keyboards > 1 && settings.controls[i].device == CONTROL_KEYBOARD)
             pads[i].buttons |= PADRup;
     }
     return 1;

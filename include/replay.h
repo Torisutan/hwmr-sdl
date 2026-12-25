@@ -35,6 +35,7 @@ bool replayWentWrong(void);             /* the last one did not run as it was re
 std::string userFolder(const char *name);       /* in the user's folder */
 extern const char *const trackNames[3];         /* by Settings.world as the menu has it */
 extern const char *const levelNames[3];
+extern const char *const carNames[];    /* by kind */
 
 void ghostRaceInit(void);
 void ghostStep(void);                   /* after the cars have moved */

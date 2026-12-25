@@ -44,7 +44,8 @@ def test(name, command, data, options):
         keep += [f'{at + 10} tap RETURN', f'{at + 20} tap S', f'{at + 40} quit']
         (folder / 'drive.txt').write_text('\n'.join(keep) + '\n')
         try:
-            driven = race(run(command, data, user, folder / 'drive.txt', folder / 'driven'))
+            more = HERE / 'scenarios' / (name + '.args')
+            driven = race(run(command, data, user, folder / 'drive.txt', folder / 'driven', *(more.read_text().split() if more.exists() else [])))
             files = list((user / 'replays').glob('*.replay')) if (user / 'replays').exists() else []
             if len(files) != 1:
                 return name, f'{len(files)} replays were saved'

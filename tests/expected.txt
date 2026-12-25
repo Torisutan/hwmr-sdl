@@ -3,7 +3,9 @@ beach-640 d655a954af35bff6c726e1cba178c95d
 beach-800 579de9c686c25a95466b399c387b8c27
 beach-kinds ce1ed6c3453ed8c23f500712e74f37ba
 beach-long c8438d447bb2fa447544786a2acfc16a
+beach-three-players 5c84129a818a9c1e1e9d5a43f2f613ba
 menu e3434112dd11dc6bc545469fc82a2495
+office-four-players 4eb3b552d753406d4cc4fab5b95ac1f7
 office-single 709af7851b53705f317a9e111da5fd99
 office-two-players 7efbdc9ec829b6fda73dba68251d43e1
 playroom-single f079952fcfd44892ce5f2ccfcf5aee31

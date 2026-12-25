@@ -5,6 +5,13 @@
 #include "object.h"
 #include "trig.h"
 
+#define POWERS 2000     /* entries in acc.dat. The speed can be 2000 too; the original then took the byte behind the table. */
+
+static int carPower(const Car *car)
+{
+    return carKinds[car->kind].power[car->speed < POWERS ? car->speed : POWERS - 1];
+}
+
 // GLOBAL: HOTWHEELS 0x00472358
 Vec3 lastPlaces[8];
 // GLOBAL: HOTWHEELS 0x0047545c
@@ -1318,7 +1325,7 @@ int motorPush(Car *car, int share, Vec3 *speed, u_char surface)
     turn.vz = 0x1000;
     state = &((Body *)car->body->type)->state;
     if (car->speed / 10 < topSpeeds[car->kind] && (car->gas || car->reverse)) {
-        power = carKinds[car->kind].power[car->speed] * 60;
+        power = carPower(car) * 60;
         if (car->speed > 650)
             power = 0;
         limit = (surfaceFactors[(surface & 0x3f) - 1] * motorPushes[car->kind]) >> 12;
@@ -1393,7 +1400,7 @@ int motorStep(Car *car)
         if (car->motor < 0)
             car->motor = 0;
     } else {
-        car->motor += car->unk3fd ? 100 : ((motorFactors[car->unk405] * carKinds[car->kind].power[car->speed]) >> 12) * 4;
+        car->motor += car->unk3fd ? 100 : ((motorFactors[car->unk405] * carPower(car)) >> 12) * 4;
         if (car->motor > (motorLimits[car->unk405] * limit) >> 12)
             car->motor = (motorLimits[car->unk405] * limit) >> 12;
     }

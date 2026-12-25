@@ -31,6 +31,7 @@ says that it does not have one.
 | `bodyGround` `0x0042c040` | notes the polys near a car in an array of 256 (`polysFound`) without checking the number. `wallsFind` checks its own array of 256, but only after filling it | more than 256 polys in range would overwrite the arrays behind it. Whether a track has such a place was not checked |
 | `carWalls` `0x0042c7b0` | notes the walls that a car touches in an array of 32 on the stack without checking the number; up to 256 walls can be near the car | touching more than 32 wall triangles at once would overwrite the stack. Whether a track has such a place was not checked |
 | `lodTransform` `0x0040bd70` (suspected) | after `gte_rtpt`, vertex 0 gets the screen position of vertex 2 and the other way round; the depths are paired correctly. The other renderers read the three positions in the same reversed order, but there `DrawPrim` reverses the texture corners too | in every group of three vertices of a detail-level mesh, two would trade places on screen, unless the model files number them that way. Not checked in the game |
+| `motorStep` `0x00438180` and the push of the motor | take the power from a table of 2000 entries (`acc.dat`) by the speed, which can be 2000 | at top speed the byte behind the table is used. Repaired always: the last entry is taken |
 
 ## In code that nothing calls
 

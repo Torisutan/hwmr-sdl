@@ -28,6 +28,9 @@ typedef struct {
     int stickSteering;          /* 100 = the wheels are fully turned when the stick is */
     int mouseSteering;
     int opponents;              /* in a single race: 0 to 3; with two players at most 2 */
+    int players;                /* in split screen: 2 to 4 */
+    bool gamepads[2];           /* players 3 and 4 have one; their keys work anyway */
+    int kinds[2];               /* .. and their cars, -1 = any */
     bool ghost;                 /* see ghost.cpp */
     int soundVolume;            /* percent */
     int musicVolume;

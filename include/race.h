@@ -33,7 +33,7 @@ typedef struct {
 
 
 /* Each track has three hidden places that lead into a room with a star. Who finds all three on a track unlocks something. The pairs are for the
-   two players. */
+   two rooms; more than two players share them. */
 class HiddenStars {
 public:
     HiddenStars();
@@ -43,7 +43,7 @@ public:
     bool Enter(short car);          /* if it is at a hidden place */
     bool Touch(short car);
     void Fly(short car);            /* the star, for one step after it was touched */
-    void SecondToFirst();
+    void PlayerOut(short car);      /* those after it move up */
     short Count();                  /* of the stars that were found */
     void Found(short car, short place);
     void Go(short car, short place);        /* into the room */
@@ -52,18 +52,18 @@ public:
 
     char found[3];
     char inside[4];                 /* 03 the car is in a room */
-    short place[2];                 /* 08 through which it came, or -1 */
-    short room[2];                  /* 0c the other one if the other player is in one already; -1 = never in one */
-    char touched[2];                /* 10 */
-    float time[2];                  /* 14 steps since then */
-    int fade[2];                    /* 1c darkness, or -1 */
+    short place[PLAYERS];                 /* 08 through which it came, or -1 */
+    short room[PLAYERS];                  /* 0c the other one if another player is in one already; -1 = never in one */
+    char touched[PLAYERS];                /* 10 */
+    float time[PLAYERS];                  /* 14 steps since then */
+    int fade[PLAYERS];                    /* 1c darkness, or -1 */
     Object *places[3];              /* 24 */
     Object *rooms[2];               /* 30 */
     Object *stars[2];               /* 38 */
     int starX[2], starY[2], starZ[2];       /* 40 where the stars belong */
-    int backX[2], backY[2], backZ[2];       /* 58 where the cars came from */
-    Gate *gate[2];                  /* 70 their gates there */
-    Gate *gateBehind[2];
+    int backX[PLAYERS], backY[PLAYERS], backZ[PLAYERS];       /* 58 where the cars came from */
+    Gate *gate[PLAYERS];                  /* 70 their gates there */
+    Gate *gateBehind[PLAYERS];
 };
 
 /* A piece of the ribbon that a trail is: a quad from one place to the next. */
@@ -89,7 +89,7 @@ public:
     int id;                         /* 70 */
 };
 
-#define TRAILS 10
+#define TRAILS_PLAYER 5
 #define TRAIL_LENGTH_MAX 750    /* of a piece */
 
 /* The trails of an extra push (GFX_SPAR). */
@@ -103,8 +103,9 @@ public:
     void Step(int time);
     void Draw(Object *camera);
 
-    Trail **list;                   /* of TRAILS; the first piece of each */
+    Trail **list;                   /* of count; the first piece of each */
     int next;                       /* the entry for the next new trail */
+    int count;                      /* for two players, or as many as there are */
 };
 
 /* A shock wave that runs over the picture like a ring on water. The software renderer bends the finished picture, one cell for every 2, 4 or 5 pixels;
@@ -113,6 +114,7 @@ public:
 #define WAVE_H 120
 #define WAVE_STAMP 256              /* size of the table with the shape of the ring */
 #define WAVE_LINES 800
+#define WAVES_MANY 5                /* kind, with more than two players: any of them. These are always drawn as squares. */
 
 class ScreenEffect {
 public:
@@ -120,6 +122,9 @@ public:
     ~ScreenEffect();
     void Clear();
     void Start(int kind, Vec3 *pos);        /* 1 = one player, 2 and 3 = first and second of two, 4 = both */
+    void Begin(int player, Vec3 *pos);      /* the wave of a player, if there is none yet */
+    bool Runs(int wave);
+    void PlayerOut(int player);
     int State();                            /* the kind; the top bit is set if the picture is bent */
     void Draw(Object *camera);              /* for each view, and with 0 at the end */
     void DrawSquare(Object *camera);
@@ -134,14 +139,15 @@ public:
 
     bool fits;                      /* the screen has just the size for the cells */
     int *stamp;                     /* 04 heights, WAVE_STAMP squared */
-    Vec3 pos[2];                    /* 08 where each wave starts */
-    Vec3 screen[2];                 /* 20 the same on the screen; x is -1 until it was calculated */
+    Vec3 pos[PLAYERS];              /* 08 where each wave starts */
+    Vec3 screen[PLAYERS];                 /* 20 the same on the screen; x is -1 until it was calculated */
     int lines[WAVE_LINES];          /* 38 offsets of the lines of the picture */
     int srcPitch;                   /* cb8 */
     int dstPitch;
     int size;                       /* cc0 pixels in a cell */
     int *heights[2][2];             /* cc4 of the cells; only the first of each pair is used */
-    int time[2];                    /* cd4 */
+    int time[PLAYERS];              /* cd4 */
+    bool running[PLAYERS];          /* only for WAVES_MANY */
     int unkcdc[2];                  /* cleared only */
     char second[2];                 /* ce4 which of the pair; never set */
     char kind;                      /* ce6 0 = no wave */
@@ -256,10 +262,14 @@ extern Records records;
 extern Trails trails;
 extern "C" Object *treeRoot;
 extern int raceStage;
-extern Object *playerCameras[2];
-extern CameraCall *cameraCalls0[2];
-extern CameraCall *cameraCalls1[2];
-extern CameraCall *winCalls[2];
+extern Object *playerCameras[PLAYERS];
+extern int playerPads[PLAYERS];     /* which pad drives the car; not the same number after a player was taken out */
+void playersSet(void);              /* what the menu does not know of more than two players */
+void viewsLayout(void);             /* a part of the screen for each player who is left */
+void viewsOne(void);                /* the whole screen for the first one, at the end */
+extern CameraCall *cameraCalls0[PLAYERS];
+extern CameraCall *cameraCalls1[PLAYERS];
+extern CameraCall *winCalls[PLAYERS];
 extern Object *endTarget;
 extern Object *endCamera;
 extern CameraCall *endCall;
@@ -285,14 +295,14 @@ extern Object *ballPlaces[3];
 extern int ballTime;
 extern int pennantTime;
 extern short knockOutLap;
-extern char firstOut;
 extern Dust dusts[DUSTS];
 extern ObjectType *dustFrames[DUST_FRAMES];
 extern ObjectType *dustFrames2[DUST_FRAMES];
 extern int (*raceFunc)(void);   /* what the main loop calls */
-extern short hudLayout;     /* 0 = small, for two players at the lowest screen mode */
+extern short hudLayout;     /* 0 = small, for two players at the lowest screen mode, or for more */
+bool hudSmall(void);
 extern char numberShown[];
-extern CameraCall *startCalls[2];   /* counts down to the start */
+extern CameraCall *startCalls[PLAYERS];   /* counts down to the start */
 extern CameraCall *resultCall;
 extern CameraCall *prizeCall;
 extern "C" Object *startObject;

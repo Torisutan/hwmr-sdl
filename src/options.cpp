@@ -53,6 +53,13 @@ void optionsDefault()
     settings.controls[1].keys[3] = DIK_H;
     settings.controls[1].keys[4] = DIK_LSHIFT;
     settings.controls[1].keys[5] = DIK_LCONTROL;
+    for (i = MENU_PLAYERS; i < PLAYERS; i++) {
+        static const int keys[PLAYERS - MENU_PLAYERS][6] = {
+            {DIK_NUMPAD8, DIK_NUMPAD5, DIK_NUMPAD4, DIK_NUMPAD6, DIK_NUMPAD0, DIK_DECIMAL}, {DIK_I, DIK_K, DIK_J, DIK_L, DIK_U, DIK_O}
+        };
+
+        memcpy(settings.controls[i].keys, keys[i - MENU_PLAYERS], sizeof(settings.controls[i].keys));
+    }
     settings.levelsOpen = 0;
     for (i = 0; i < KINDS; i++)
         settings.kindsUnlocked[i] = 0;
@@ -90,7 +97,7 @@ void optionsLoad()
         file >> settings.twoPlayers;
         file >> settings.gameMode;
         file >> settings.world;
-        for (i = 0; i < PLAYERS; i++) {
+        for (i = 0; i < MENU_PLAYERS; i++) {
             file >> settings.controls[i].kind;
             file >> settings.controls[i].device;
         }
@@ -98,13 +105,13 @@ void optionsLoad()
             file >> settings.kindsUnlocked[i];
         file >> settings.levelsOpen;
     }
-    for (i = 0; i < PLAYERS; i++) {
+    for (i = 0; i < MENU_PLAYERS; i++) {
         if (settings.controls[i].device > joystickCount + 1)
             settings.controls[i].device = CONTROL_KEYBOARD;
     }
     for (i = 0; i < JOYSTICKS; i++)
         settings.joystickSettings[i].used = 0;
-    for (i = 0; i < PLAYERS; i++) {
+    for (i = 0; i < MENU_PLAYERS; i++) {
         if (settings.controls[i].device)
             settings.joystickSettings[settings.controls[i].device - 1].used = 1;
     }
@@ -123,7 +130,7 @@ void optionsSave()
     file << settings.twoPlayers << "\n";
     file << settings.gameMode << "\n";
     file << settings.world << "\n";
-    for (i = 0; i < PLAYERS; i++) {
+    for (i = 0; i < MENU_PLAYERS; i++) {
         file << settings.controls[i].kind << "\n";
         file << settings.controls[i].device << "\n";
     }

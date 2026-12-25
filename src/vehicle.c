@@ -182,6 +182,10 @@ int carsInit(void)
     for (i = 0; i < KINDS; i++)
         used[i] = 0;
     used[i] = 1;
+    for (i = MENU_PLAYERS; i <= settings.twoPlayers; i++) {     /* what a player chose is not for others who get any car */
+        if (settings.controls[i].kind >= 0)
+            used[settings.controls[i].kind] = 1;
+    }
     for (i = 0; i < carCount; i++) {
         if (settings.twoPlayers == 0) {
             if (i == 0) {
@@ -197,14 +201,14 @@ int carsInit(void)
             car = &cars[i];
             used[car->kind] = 1;
         } else {
-            if (i <= 1) {
+            if (i <= settings.twoPlayers && settings.controls[i].kind >= 0) {
                 cars[i].computer = 0;
                 cars[i].kind = settings.controls[i].kind;
             } else {
                 kind = KINDS;
                 while (used[kind])
                     kind = portRand() % KINDS;
-                cars[i].computer = 1;
+                cars[i].computer = i > settings.twoPlayers;
                 cars[i].kind = kind;
             }
             car = &cars[i];
